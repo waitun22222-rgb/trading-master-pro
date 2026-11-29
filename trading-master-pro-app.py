@@ -200,6 +200,13 @@ def fetch_news(query, n=4):
 # ==========================================
 TV_MAP = {"NVDAUSDT": "NASDAQ:NVDA", "SNDKUSDT": "NASDAQ:SNDK"}
 
+# ProRealTime Android app — one tap opens the installed app directly (Chrome intent);
+# if not installed, Chrome falls back to the Play Store page. Laptop users get the
+# web platform link from the caption below instead (intent: URLs do nothing on desktop).
+PRT_APP_INTENT = ("intent://#Intent;action=android.intent.action.MAIN;"
+                  "category=android.intent.category.LAUNCHER;package=com.prorealtime.prtmobile;"
+                  "S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.prorealtime.prtmobile;end")
+
 def chart_link_buttons(pair):
     """Chart routes for a pair: TradingView + Binance open the pair directly;
     ProRealTime + GoCharting open the platform (search the pair inside).
@@ -215,7 +222,7 @@ def chart_link_buttons(pair):
         with c1:
             st.link_button("📈 TradingView", f"https://www.tradingview.com/chart/?symbol={tv_sym}")
         with c2:
-            st.link_button("📊 ProRealTime Web", "https://www.prorealtime.com/en/web")
+            st.link_button("📊 ProRealTime App", PRT_APP_INTENT)
         with c3:
             st.link_button("📉 GoCharting", "https://gocharting.com/")
     else:
@@ -227,11 +234,11 @@ def chart_link_buttons(pair):
         with c2:
             st.link_button("🟡 Binance Chart", f"https://www.binance.com/en/futures/{pair}")
         with c3:
-            st.link_button("📊 ProRealTime Web", "https://www.prorealtime.com/en/web")
+            st.link_button("📊 ProRealTime App", PRT_APP_INTENT)
         with c4:
             st.link_button("📉 GoCharting", "https://gocharting.com/")
-    st.caption(t("📱 ဖုန်းမှာ ProRealTime နဲ့ GoCharting က App နဲ့မှ ပိုအဆင်ပြေတယ် — [ProRealTime App](https://play.google.com/store/apps/details?id=com.prorealtime.prtmobile) · [GoCharting App](https://play.google.com/store/apps/details?id=com.gocharting.gocharting) (အလကား)။ GoCharting က ပထမတစ်ခါ Free Account ဖွင့်ရတယ် (Email နဲ့ တစ်ခါတည်း)။ ProRealTime က Account မလိုဘူး။ Laptop မှာဆို ခလုတ်နှိပ်တာနဲ့ ၄ ခုလုံး Browser မှာပွင့်တယ်။",
-                 "📱 On a phone, ProRealTime and GoCharting work better as apps — [ProRealTime App](https://play.google.com/store/apps/details?id=com.prorealtime.prtmobile) · [GoCharting App](https://play.google.com/store/apps/details?id=com.gocharting.gocharting) (free). GoCharting needs a free account the first time (email once). ProRealTime needs no account. On a laptop, all 4 open in the browser from the buttons."))
+    st.caption(t("ProRealTime ခလုတ် နှိပ်တာနဲ့ App တိုက်ရိုက်ပွင့်တယ် (မသွင်းရသေးရင် Play Store ကိုရောက်မယ် — App မရှိသေးရင် [ProRealTime App](https://play.google.com/store/apps/details?id=com.prorealtime.prtmobile) သွင်းပါ)။ GoCharting က [App](https://play.google.com/store/apps/details?id=com.gocharting.gocharting) သွင်းပြီး ပထမတစ်ခါ Free Account ဖွင့်ရတယ်။ Laptop မှာ ProRealTime က ဒီ [Web](https://www.prorealtime.com/en/web) ကနေ ဖွင့်ပါ။",
+                 "ProRealTime button opens the app directly (Play Store if not installed — get the [ProRealTime App](https://play.google.com/store/apps/details?id=com.prorealtime.prtmobile) if you don't have it). GoCharting needs its [app](https://play.google.com/store/apps/details?id=com.gocharting.gocharting) + a free account the first time. On a laptop, open ProRealTime on the [Web](https://www.prorealtime.com/en/web)."))
 
 @st.cache_data(ttl=300)
 def fetch_klines(symbol, interval, limit=250):
