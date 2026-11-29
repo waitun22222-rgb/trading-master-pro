@@ -215,7 +215,7 @@ def chart_link_buttons(pair):
         with c1:
             st.link_button("📈 TradingView", f"https://www.tradingview.com/chart/?symbol={tv_sym}")
         with c2:
-            st.link_button("📊 ProRealTime Web", "https://www4.prorealtime.com/en/")
+            st.link_button("📊 ProRealTime Web", "https://www.prorealtime.com/en/web")
         with c3:
             st.link_button("📉 GoCharting", "https://gocharting.com/")
     else:
@@ -227,11 +227,11 @@ def chart_link_buttons(pair):
         with c2:
             st.link_button("🟡 Binance Chart", f"https://www.binance.com/en/futures/{pair}")
         with c3:
-            st.link_button("📊 ProRealTime Web", "https://www4.prorealtime.com/en/")
+            st.link_button("📊 ProRealTime Web", "https://www.prorealtime.com/en/web")
         with c4:
             st.link_button("📉 GoCharting", "https://gocharting.com/")
-    st.caption(t("ProRealTime Web (Free): Indicator 25 ခု, Chart 10 ခု, Crypto + ရွှေ + Forex Real-time။ GoCharting (Free): Indicator အကန့်အသတ်မရှိ, Replay + Paper Trading။",
-                 "ProRealTime Web (free): 25 indicators, 10 charts, real-time crypto + gold + Forex. GoCharting (free): unlimited indicators, replay + paper trading."))
+    st.caption(t("App သွင်းစရာ မလိုပါ — ၄ ခုလုံး Browser မှာပဲ ဖွင့်လို့ရ။ ProRealTime က Account မလိုပဲ Chart ကြည့်လို့ရ (Chart သိမ်းချင်မှ Sign in လိုတယ်)။ GoCharting က Free Account တစ်ခု ဖွင့်ရတယ် (Email နဲ့ တစ်ခါတည်း, Card မလိုဘူး)။ ProRealTime Web (Free): Indicator 25 ခု, Chart 10 ခု, Crypto + ရွှေ + Forex Real-time။ GoCharting (Free): Indicator အကန့်အသတ်မရှိ, Replay + Paper Trading။",
+                 "No app install needed — all open in the browser. ProRealTime works without an account (sign in only to save charts). GoCharting needs a free account (email once, no card). ProRealTime Web (free): 25 indicators, 10 charts, real-time crypto + gold + Forex. GoCharting (free): unlimited indicators, replay + paper trading."))
 
 @st.cache_data(ttl=300)
 def fetch_klines(symbol, interval, limit=250):
