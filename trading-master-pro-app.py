@@ -3,6 +3,7 @@ import streamlit.components.v1 as components
 import pandas as pd
 import requests
 import os
+import json
 import xml.etree.ElementTree as ET
 from urllib.parse import quote
 from email.utils import parsedate_to_datetime
@@ -45,13 +46,68 @@ components.html(_clock_html, height=45)
 
 st.markdown("---")
 
+# ==========================================
+# Pairs — 70 verified live on Binance Futures (2026-11-29).
+# SNDK/SPCX/NVDA/XAU are TRADIFI_PERPETUAL. PEPE/SHIB/BONK/EOS/TON/MKR
+# and TSLA/AAPL/MSFT etc. are NOT listed on Binance Futures — excluded.
+# ==========================================
+DEFAULT_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "HYPEUSDT", "SUIUSDT",
+                 "COMPUSDT", "SNDKUSDT", "SPCXUSDT", "NVDAUSDT", "XAUUSDT", "BNBUSDT"]
+ALL_PAIRS = DEFAULT_PAIRS + ["AAVEUSDT", "ACTUSDT", "ADAUSDT", "AIXBTUSDT",
+    "ALGOUSDT", "APTUSDT", "ARBUSDT", "ATOMUSDT", "AVAXUSDT", "AXSUSDT",
+    "BCHUSDT", "CHZUSDT", "DASHUSDT", "DOGEUSDT", "DOTUSDT", "EIGENUSDT",
+    "ENAUSDT", "ENJUSDT", "ETCUSDT", "FARTCOINUSDT", "FETUSDT", "FILUSDT",
+    "FLOWUSDT", "GOATUSDT", "GRTUSDT", "HBARUSDT", "ICPUSDT", "IMXUSDT",
+    "INJUSDT", "JUPUSDT", "KASUSDT", "LDOUSDT", "LINKUSDT", "LTCUSDT",
+    "MANAUSDT", "MOVEUSDT", "NEARUSDT", "ONDOUSDT", "OPUSDT", "PENDLEUSDT",
+    "PNUTUSDT", "RENDERUSDT", "SANDUSDT", "SEIUSDT", "STXUSDT", "TAOUSDT",
+    "THETAUSDT", "TIAUSDT", "TRXUSDT", "UNIUSDT", "VETUSDT", "VIRTUALUSDT",
+    "WIFUSDT", "WLDUSDT", "XLMUSDT", "XMRUSDT", "XRPUSDT", "XTZUSDT", "ZECUSDT"]
+WHITELIST_FILE = "pair_whitelist.json"
+
+def load_whitelist():
+    try:
+        if os.path.exists(WHITELIST_FILE):
+            with open(WHITELIST_FILE) as f:
+                saved = json.load(f)
+            wl = [p for p in saved if p in ALL_PAIRS]
+            if wl:
+                return wl
+    except Exception:
+        pass
+    return list(DEFAULT_PAIRS)
+
+def save_whitelist(pairs):
+    try:
+        with open(WHITELIST_FILE, "w") as f:
+            json.dump(pairs, f)
+    except Exception:
+        pass
+
+st.sidebar.subheader("⭐ Pair Whitelist")
+st.sidebar.write(t("Pair ရွေးစရာမှာ ပေါ်စေချင်တဲ့ Pair တွေကို ရွေးပါ — မရွေးထားတဲ့ Pair တွေ မပေါ်ဘူး။",
+                   "Choose which pairs appear in the pair dropdown — unpicked pairs stay hidden."))
+if "whitelist" not in st.session_state:
+    st.session_state["whitelist"] = load_whitelist()
+wl = st.sidebar.multiselect(t("Whitelist Pairs", "Whitelist Pairs"), ALL_PAIRS,
+                            key="whitelist")
+if st.sidebar.button(t("💾 Whitelist သိမ်းမယ်", "💾 Save Whitelist")):
+    save_whitelist(wl)
+    st.sidebar.success(t("သိမ်းပြီးပါပြီ။", "Saved."))
+if st.sidebar.button(t("↩️ မူလ 11 ခု ပြန်ထား", "↩️ Reset to the original 11")):
+    st.session_state["whitelist"] = list(DEFAULT_PAIRS)
+    save_whitelist(list(DEFAULT_PAIRS))
+    st.rerun()
+st.sidebar.caption(t("Whitelist ကို App ဖိုင်ထဲ သိမ်းထားပါတယ်။ App ပြန်တင်ရင် (redeploy) မူလ 11 ခု ပြန်ဖြစ်သွားနိုင်ပါတယ်။",
+                     "The whitelist is saved in a file next to the app. It may reset to the original 11 on redeploy."))
+PA_PAIRS = wl if wl else list(DEFAULT_PAIRS)
+
 tabs = st.tabs([
     t("📊 1. Technical Analysis", "📊 1. Technical Analysis"),
     t("🌍 2. Fundamental Analysis", "🌍 2. Fundamental Analysis"),
     t("🧠 3. Trading Psychology", "🧠 3. Trading Psychology"),
     t("📓 4. Trading Diary", "📓 4. Trading Diary"),
-    t("🧮 5. Lot Size Calculator", "🧮 5. Lot Size Calculator"),
-    t("💰 6. SMC (Smart Money)", "💰 6. SMC (Smart Money)")
+    t("🧮 5. Lot Size Calculator", "🧮 5. Lot Size Calculator")
 ])
 
 tv_symbols = {
@@ -130,8 +186,6 @@ def fetch_news(query, n=4):
 # TAB 1: Technical Analysis — Price Action Toolkit (no embedded chart;
 # Wai does charting directly in TradingView)
 # ==========================================
-PA_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "HYPEUSDT", "SUIUSDT",
-            "COMPUSDT", "SNDKUSDT", "SPCXUSDT", "NVDAUSDT", "XAUUSDT", "BNBUSDT"]
 TV_MAP = {"NVDAUSDT": "NASDAQ:NVDA", "SNDKUSDT": "NASDAQ:SNDK"}
 
 def chart_link_buttons(pair):
@@ -198,25 +252,6 @@ def detect_patterns(closed):
         out.append("Bearish Engulfing")
     return out
 
-def find_sr_levels(closed, window=5, tol=0.005):
-    """Pivot highs/lows clustered within tol -> (resistance levels, support levels)."""
-    highs, lows = [], []
-    for i in range(window, len(closed) - window):
-        h, l = closed[i][1], closed[i][2]
-        if h == max(k[1] for k in closed[i - window:i + window + 1]):
-            highs.append(h)
-        if l == min(k[2] for k in closed[i - window:i + window + 1]):
-            lows.append(l)
-    def cluster(levels):
-        groups = []
-        for lv in sorted(levels):
-            if groups and abs(lv - groups[-1][-1]) / groups[-1][-1] <= tol:
-                groups[-1].append(lv)
-            else:
-                groups.append([lv])
-        return [sum(g) / len(g) for g in groups]
-    return cluster(highs), cluster(lows)
-
 def fmt_p(p):
     p = float(p)
     if p >= 10000:
@@ -227,109 +262,7 @@ def fmt_p(p):
         return f"${p:,.2f}"
     return f"${p:,.4f}"
 
-with tabs[0]:
-    st.header(t("📊 Technical Analysis — Price Action Toolkit", "📊 Technical Analysis — Price Action Toolkit"))
-    st.write(t("Chart ကို အောက်က လမ်းကြောင်း ၄ ခုထဲက ကြိုက်ရာမှာ ဖွင့်ပြီး Analysis လုပ်ပါ — ဒီ Tab က Support/Resistance, MA200, Candle Pattern နဲ့ H1 Entry တို့ကို တွက်ချက်ပေးပါတယ်။",
-               "Open the chart in any of the 4 routes below and do your analysis — this tab calculates Support/Resistance, MA200, candle patterns and H1 entries for you."))
-    pa_pair = st.selectbox(t("Pair ရွေးပါ", "Select Pair"), PA_PAIRS, key="pa_pair")
-    chart_link_buttons(pa_pair)
-
-    k1d = fetch_klines(pa_pair, "1d", 250)
-    k4h = fetch_klines(pa_pair, "4h", 250)
-    k1h = fetch_klines(pa_pair, "1h", 30)
-    if not k1d or not k4h:
-        st.warning(t("Binance က Data ဆွဲမရပါ — အင်တာနက် စစ်ပြီး Refresh လုပ်ပါ။",
-                     "Could not fetch Binance data — check your connection and refresh."))
-    else:
-        c1d, c4h = closed_candles(k1d), closed_candles(k4h)
-        price = c1d[-1][3]
-        ma200_d1 = sma([k[3] for k in c1d], 200)
-        ma200_h4 = sma([k[3] for k in c4h], 200)
-        votes = []
-        if ma200_d1 is not None:
-            votes.append(1 if price > ma200_d1 else -1)
-        if ma200_h4 is not None:
-            votes.append(1 if price > ma200_h4 else -1)
-        pat4h = detect_patterns(c4h)
-        pat1d = detect_patterns(c1d)
-        for p in pat4h + pat1d:
-            votes.append(1 if p in ("Hammer", "Bullish Engulfing") else -1)
-        s = sum(votes)
-        bias = t("📈 Bullish", "📈 Bullish") if s > 0 else (t("📉 Bearish", "📉 Bearish") if s < 0 else t("➖ Neutral / Mixed", "➖ Neutral / Mixed"))
-        st.subheader(t(f"{pa_pair} — လက်ရှိအခြေအနေ", f"{pa_pair} — Current Picture"))
-        b1, b2, b3, b4 = st.columns(4)
-        b1.metric(t("လက်ရှိဈေး", "Price"), fmt_p(price))
-        if ma200_d1 is not None:
-            b2.metric("MA200 (D1)", fmt_p(ma200_d1), f"{(price / ma200_d1 - 1) * 100:+.1f}%")
-        else:
-            b2.metric("MA200 (D1)", "—")
-        if ma200_h4 is not None:
-            b3.metric("MA200 (H4)", fmt_p(ma200_h4), f"{(price / ma200_h4 - 1) * 100:+.1f}%")
-        else:
-            b3.metric("MA200 (H4)", "—")
-        b4.metric(t("Price Action Bias", "Price Action Bias"), bias)
-        st.caption(t("Bias က MA200 (D1+H4) အပေါ်/အောက် + H4/D1 Pattern တွေကို ပေါင်းပြီး တွက်ထားတာပါ — Trade ဝင်ဖို့ အမိန့်မဟုတ်ပါ၊ ကိုယ့် Analysis နဲ့ အတည်ပြုပါ။",
-                     "Bias combines price vs MA200 (D1+H4) and H4/D1 patterns — it is not a trade call; confirm with your own analysis."))
-        st.subheader(t("🧱 Support & Resistance", "🧱 Support & Resistance"))
-        for label, closed in ((t("Daily (D1)", "Daily (D1)"), c1d), (t("4H", "4H"), c4h)):
-            highs, lows = find_sr_levels(closed)
-            res = sorted([x for x in highs if x > price])[:3]
-            sup = sorted([x for x in lows if x < price], reverse=True)[:3]
-            st.write(f"**{label}**")
-            rc1, rc2 = st.columns(2)
-            with rc1:
-                st.write(t("🔴 Resistance (အပေါ်)", "🔴 Resistance (above)"))
-                if res:
-                    for r in res:
-                        st.write(f"• {fmt_p(r)}  ({(r / price - 1) * 100:+.1f}%)")
-                else:
-                    st.write("—")
-            with rc2:
-                st.write(t("🟢 Support (အောက်)", "🟢 Support (below)"))
-                if sup:
-                    for sp in sup:
-                        st.write(f"• {fmt_p(sp)}  ({(sp / price - 1) * 100:+.1f}%)")
-                else:
-                    st.write("—")
-        st.subheader(t("🎯 H1 Entry Check", "🎯 H1 Entry Check"))
-        st.write(t("H4/D1 က Direction သတ်မှတ်ပြီး H1 မှာ Entry Timing ရှာပါ — H1 Pattern က H4/D1 Bias နဲ့ တူတဲ့ ဘက်ဖြစ်ရမယ်။",
-                   "H4/D1 set the direction; H1 times the entry — the H1 pattern must agree with the H4/D1 bias."))
-        if k1h:
-            c1h = closed_candles(k1h)
-            h1_trend = t("Up", "Up") if c1h[-1][3] > c1h[-6][3] else t("Down", "Down")
-            h1_pat = detect_patterns(c1h)
-            st.write(t(f"H1 Trend (နောက် 5 Candle): **{h1_trend}** • နောက်ဆုံး H1 Pattern: **{', '.join(h1_pat) if h1_pat else '—'}**",
-                       f"H1 Trend (last 5 candles): **{h1_trend}** • Last H1 pattern: **{', '.join(h1_pat) if h1_pat else '—'}**"))
-            rows = []
-            for k in c1h[-5:]:
-                rows.append({"Time (Yangon)": datetime.fromtimestamp(k[4] / 1000, ZoneInfo("Asia/Yangon")).strftime("%m-%d %H:%M"),
-                             "Open": fmt_p(k[0]), "High": fmt_p(k[1]), "Low": fmt_p(k[2]), "Close": fmt_p(k[3])})
-            st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
-
-    st.subheader(t("🕯️ Candle Pattern Scanner — H4 & D1 (Pair ၁၁ ခု)", "🕯️ Candle Pattern Scanner — H4 & D1 (11 pairs)"))
-    st.write(t("နောက်ဆုံး ပိတ်ပြီးသား H4/D1 Candle မှာ Hammer, Shooting Star, Bullish/Bearish Engulfing ပေါ်တဲ့ Pair တွေ — နာရီတိုင်း Alert ပို့တဲ့ Watch နဲ့ အတူတူပဲ။",
-               "Last closed H4/D1 candles showing Hammer, Shooting Star, Bullish/Bearish Engulfing — same rules as the hourly alert watch."))
-    scan_rows = []
-    for sym in PA_PAIRS:
-        k4 = fetch_klines(sym, "4h", 8)
-        k1 = fetch_klines(sym, "1d", 8)
-        row = {"Pair": sym, "H4": "—", "D1": "—", "SL ref": "—"}
-        if k4:
-            cc = closed_candles(k4)
-            pp = detect_patterns(cc)
-            if pp:
-                row["H4"] = ", ".join(pp)
-                row["SL ref"] = fmt_p(cc[-1][2]) if pp[0] in ("Hammer", "Bullish Engulfing") else fmt_p(cc[-1][1])
-        if k1:
-            cc = closed_candles(k1)
-            pp = detect_patterns(cc)
-            if pp:
-                row["D1"] = ", ".join(pp)
-                if row["SL ref"] == "—":
-                    row["SL ref"] = fmt_p(cc[-1][2]) if pp[0] in ("Hammer", "Bullish Engulfing") else fmt_p(cc[-1][1])
-        scan_rows.append(row)
-    st.dataframe(pd.DataFrame(scan_rows), use_container_width=True, hide_index=True)
-
+def show_pa_rules():
     st.subheader(t("📏 Price Action Rules", "📏 Price Action Rules"))
     st.markdown(t("""
 - **Trend နဲ့အတူ Trade လုပ်ပါ** — ဈေးက MA200 (D1+H4) အပေါ်မှာဆို Long Bias ပဲ၊ အောက်မှာဆို Short Bias ပဲ။
@@ -358,7 +291,7 @@ with tabs[0]:
 - **Zone နဲ့ ဆွဲပါ** — S/R က တိကျတဲ့ မျဉ်းမဟုတ်, ဈေးတန်း (Zone) ပါ။ Zone အကျယ် ≈ ATR ရဲ့ 0.5–1%။
 - **ထိလေ အားကောင်းလေ** — 2 ကြိမ်ထိတာ အတည်ပြုတယ်, 3+ ကြိမ်က အားကောင်းတယ်။ ဒါပေမဲ့ ထိများလေ ဖောက်ထွက်နိုင်ခြေ များလေ (Order တွေ ကုန်သွားလို့)။
 - **Timeframe ကြီးလေ အားကောင်းလေ** — D1 S/R > H4 S/R > H1 S/R။
-- **Role Reversal** — Resistance ဖောက်ထွက်ပြီးရင် Support ဖြစ်သွားတယ်, Support ဖောက်ကျပြီးရင် Resistance ဖြစ်သွားတယ်။ ဖောက်ပြီး Retest လာစမ်းတာ အတည်ပြုချက်ပဲ။
+- **Role Reversal** — Resistance ဖောက်ထွက်ပြီးရင် Support ဖြစ်သွားတယ်, Support ဖောက်ကျပြီးရင် Resistance ဖြစ်သွားတယ်။ ဖောက်ပြီး ပြန်လာထိတဲ့ Retest က အတည်ပြုချက်ပဲ။
 - **Break အတည်ပြုချက်** — Candle ပိတ်ပြီးမှ ဖောက်တယ်လို့ ယူပါ။ Wick ပဲ ဖောက်ပြီး ပြန်ဝင်လာရင် Fakeout ပါ။
 - **Fresh Zone က အကောင်းဆုံး** — တစ်ခါမှ မထိရသေးတဲ့ Zone မှာ Order တွေ ကျန်သေးတယ်။ ထိပြီးသား Zone က အားနည်းလာတယ်။
 - **ရှေ့မှာ S/R ရှိနေရင် မဝင်ပါနဲ့** — Target လမ်းမှာ Resistance/Support ပိတ်နေရင် အမြတ် မရောက်နိုင်ဘူး။
@@ -378,10 +311,10 @@ with tabs[0]:
     st.markdown(t("""
 - **MA200 = Trend Bias** — ဈေး MA200 အပေါ်မှာ = Long Bias ပဲ, အောက်မှာ = Short Bias ပဲ။ D1 MA200 က အရေးအကြီးဆုံးပါ။
 - **MA အစီအစဉ်** — MA20 > MA50 > MA200 = Uptrend အားကောင်း။ ပြောင်းပြန်ဆို Downtrend အားကောင်း။ MA တွေ ရောထွေးနေရင် Range ပါ။
-- **MA Slope** — MA တက်နေရင် Uptrend, ကျစ်နေရင် Downtrend, ပြားနေရင် Range။ Slope ပြားနေချိန် MA Signal ကို မယုံပါနဲ့။
+- **MA Slope** — MA တက်နေရင် Uptrend, ကျဆင်းနေရင် Downtrend, ပြားနေရင် Range။ Slope ပြားနေချိန် MA Signal ကို မယုံပါနဲ့။
 - **MA = Dynamic S/R** — Uptrend မှာ ဈေးကျလာပြီး MA20/MA50 မှာ ရပ်ပြီး ပြန်တက်တာ ဝယ်ဖို့ အခွင့်အရေး။ MA အောက် ပိတ်ကျသွားရင် Trend အားနည်းပြီ။
 - **Golden / Death Cross** — MA50 က MA200 ကို အပေါ်/အောက် ဖောက်တာ။ နောက်ကျတဲ့ Signal မို့ အတည်ပြုချက်အဖြစ်ပဲ သုံးပါ, Entry Signal အဖြစ် မသုံးပါနဲ့။
-- **ဈေးနဲ့ MA ဝေးနေရင် သတိထား** — ဈေး MA200 နဲ့ အရမ်းဝေးနေရင် ပြန်ဆွဲခြင်း (Mean Reversion) ဖြစ်နိုင်တယ်။ လိုက်မဝင်ပါနဲ့, Pullback စောင့်ပါ။
+- **ဈေးနဲ့ MA ဝေးနေရင် သတိထား** — ဈေး MA200 နဲ့ အရမ်းဝေးနေရင် ပျမ်းမျှဈေးဆီ ပြန်ရောက်ခြင်း (Mean Reversion) ဖြစ်နိုင်တယ်။ လိုက်မဝင်ပါနဲ့, Pullback စောင့်ပါ။
 - **MA + S/R ပေါင်းသုံးပါ** — MA200 နဲ့ S/R Zone တိုက်ဆိုင်တဲ့နေရာက Confluence အကောင်းဆုံးပါ။
 """,
 """
@@ -449,6 +382,198 @@ with tabs[0]:
 - ☐ **Do you know the invalidation?** (At what price is this idea wrong?)
 - ☐ **Are you calm?** (Not FOMO / revenge — Tab 3 checklist)
 """))
+
+def show_smc_rules():
+    st.subheader(t("🏗️ 1. Market Structure — BOS / CHOCH", "🏗️ 1. Market Structure — BOS / CHOCH"))
+    st.markdown(t("""
+- **HH / HL = Uptrend** — High ပိုမြင့်, Low ပိုမြင့် ဆက်တိုက်ဖြစ်နေတာ။ **LH / LL = Downtrend** — High ပိုနိမ့်, Low ပိုနိမ့် ဆက်တိုက်ဖြစ်နေတာ။
+- **BOS (Break of Structure)** — Trend ဆက်သွားတဲ့ အတည်ပြုချက်။ Uptrend မှာ HH အသစ် ဖောက်တာ, Downtrend မှာ LL အသစ် ဖောက်တာ။
+- **CHOCH (Change of Character)** — Trend ပြောင်းနိုင်တဲ့ ပထမလက္ခဏာ။ Uptrend မှာ HL ဖောက်ကျတာ, Downtrend မှာ LH ဖောက်တက်တာ။
+- **CHOCH တစ်ခုတည်းနဲ့ Reversal မယူပါနဲ့** — Liquidity Sweep + OB/FVG နဲ့ ပေါင်းအတည်ပြုမှ ယူပါ။
+- **Structure ကို D1/H4 မှာ ဆွဲပါ, H1 မှာ အတည်ပြုပါ။** D1 Swing > H4 Swing — Timeframe ကြီးတဲ့ Swing က ပိုအရေးကြီးတယ်။
+- **BOS/CHOCH အတည်ပြုချက်** — Candle ပိတ်ပြီးမှ ယူပါ။ Wick ပဲ ဖောက်ပြီး ပြန်ဝင်လာတာ အတည်မယူပါနဲ့။
+""",
+"""
+- **HH / HL = uptrend** — higher highs and higher lows in a row. **LH / LL = downtrend** — lower highs and lower lows in a row.
+- **BOS (Break of Structure)** — confirmation the trend continues. A new HH in an uptrend, a new LL in a downtrend.
+- **CHOCH (Change of Character)** — the first sign the trend may change. A HL broken down in an uptrend, a LH broken up in a downtrend.
+- **Never take a reversal on CHOCH alone** — confirm it with a liquidity sweep + OB/FVG.
+- **Draw structure on D1/H4, confirm on H1.** D1 swings matter more than H4 swings.
+- **Confirm BOS/CHOCH** — only after the candle CLOSES beyond the level. A wick poking through and coming back does not count.
+"""))
+
+    st.subheader(t("💧 2. Liquidity — Sweep / Stop Hunt", "💧 2. Liquidity — Sweep / Stop Hunt"))
+    st.markdown(t("""
+- **Liquidity ဆိုတာ** — လူတွေ SL ထားတဲ့ နေရာ။ Swing High/Low အပေါ်/အောက်, Equal High/Low (ဈေးနှုန်းတူ ၂ ခုနှင့်အထက်), Round Number, မနေ့က High/Low, Asia Range High/Low။
+- **Sweep / Stop Hunt** — ဈေးက Liquidity ကို Wick နဲ့ ဖောက်ယူပြီး Body ပြန်ဝင်လာတာ။ Sweep ပြီးရင် ပြောင်းပြန်ဘက် ရွေ့ဖို့ အလားအလာများတယ်။
+- **Inducement** — Liquidity ယူဖို့ ဆွဲဆောင်တဲ့ အတုအယောင် ရွေ့လျားမှု။ Trend ဆက်မယ်လို့ ထင်အောင် လုပ်ပြီး ပြန်လှည့်တာ။
+- **Sweep မရှိဘဲ Reversal မယူပါနဲ့** — Sweep က Smart Money ဝင်တဲ့ လက္ခဏာ။
+- **Equal High/Low ကို ရှာပါ** — အဲဒီနေရာမှာ SL တွေ စုနေလို့ ဈေး လာယူတတ်တယ်။
+""",
+"""
+- **Liquidity is where people put their stop-losses** — above/below swing highs/lows, equal highs/lows (2+ at the same price), round numbers, yesterday's high/low, Asia range high/low.
+- **Sweep / stop hunt** — price grabs liquidity with a wick, then the body comes back inside. After a sweep, a move in the opposite direction is likely.
+- **Inducement** — a fake move that lures traders in so liquidity can be taken (looks like the trend continues, then it reverses).
+- **No reversal without a sweep** — the sweep is the sign smart money has entered.
+- **Look for equal highs/lows** — stop-losses pile up there, so price often comes to take them.
+"""))
+
+    st.subheader(t("🧱 3. Order Block (OB)", "🧱 3. Order Block (OB)"))
+    st.markdown(t("""
+- **Bullish OB** — ကျဆင်းမှု မစခင် နောက်ဆုံး Down Candle ရဲ့ Range။ ဈေး အဲဒီကို ပြန်လာရင် ဝယ်ဖို့ Zone။
+- **Bearish OB** — တက်မှု မစခင် နောက်ဆုံး Up Candle ရဲ့ Range။ ဈေး အဲဒီကို ပြန်လာရင် ရောင်းဖို့ Zone။
+- **OB အတည်ပြုချက်** — OB ကနေ ထွက်သွားတဲ့ ရွေ့လျားမှုက BOS ဖြစ်ရမယ်။ BOS မဖြစ်တဲ့ OB က အားနည်းတယ်။
+- **Mitigation** — ဈေး OB ကို ပြန်လာထိပြီး ပြန်ထွက်သွားတာ။ OB ကို တစ်ခါ Mitigate ပြီးရင် ဒုတိယအကြိမ် အားနည်းသွားတယ် — Fresh OB က အကောင်းဆုံး။
+- **OB + FVG ပေါင်းတဲ့နေရာ = Entry Zone အကောင်းဆုံး။** OB တစ်ခုတည်းနဲ့ မဝင်ပါနဲ့။
+- **OB ကို Rectangle နဲ့ ဆွဲပါ** — Body + Wick အပြည့် ပါဝင်အောင်။ H4/D1 OB က H1 OB ထက် အားကောင်းတယ်။
+""",
+"""
+- **Bullish OB** — the range of the last down candle before the move up. When price comes back there, it is a buying zone.
+- **Bearish OB** — the range of the last up candle before the move down. When price comes back there, it is a selling zone.
+- **Confirm the OB** — the move away from the OB must be a BOS. An OB without a BOS is weak.
+- **Mitigation** — price comes back to the OB and leaves again. After one mitigation the OB is weaker the second time — a fresh OB is best.
+- **OB + FVG together = the best entry zone.** Never enter on an OB alone.
+- **Draw OBs as rectangles** — include the full body + wick. H4/D1 OBs are stronger than H1 OBs.
+"""))
+
+    st.subheader(t("🕳️ 4. FVG (Fair Value Gap)", "🕳️ 4. FVG (Fair Value Gap)"))
+    st.markdown(t("""
+- **FVG ဆိုတာ** — ၃ ဖယောင်းတိုင် ဆက်တိုက်မှာ အလယ်ဖယောင်းတိုင်ရဲ့ Wick တွေကြား ကွက်လပ်။ Candle 1 High < Candle 3 Low = Bullish FVG။ Candle 1 Low > Candle 3 High = Bearish FVG။
+- **ဈေးက FVG ကို ပြန်လာဖြည့်တတ်တယ်** — အထူးသဖြင့် 50% (CE — Consequent Encroachment)။ CE မှာ Entry ရှာပါ။
+- **IFVG (Inversion FVG)** — FVG ကို ဖောက်ပိတ်သွားရင် ဆန့်ကျင်ဘက် FVG ဖြစ်သွားတယ် (Bullish FVG ဖောက်ကျရင် Bearish IFVG)။
+- **FVG + OB ပေါင်းတဲ့နေရာ = High Probability Entry။**
+- **FVG တစ်ခုတည်းနဲ့ မဝင်ပါနဲ့** — Liquidity Sweep / CHOCH နဲ့ ပေါင်းအတည်ပြုပါ။
+""",
+"""
+- **FVG (Fair Value Gap)** — a gap between the wicks of the middle candle in 3 candles in a row. Candle 1 high < candle 3 low = bullish FVG. Candle 1 low > candle 3 high = bearish FVG.
+- **Price often comes back to fill the FVG** — especially the 50% level (CE — Consequent Encroachment). Look for entries at the CE.
+- **IFVG (Inversion FVG)** — when an FVG is closed through, it flips to the opposite side (a bullish FVG broken down becomes a bearish IFVG).
+- **FVG + OB together = high-probability entry.**
+- **Never enter on an FVG alone** — confirm with a liquidity sweep / CHOCH.
+"""))
+
+    st.subheader(t("⚖️ 5. Premium / Discount + OTE", "⚖️ 5. Premium / Discount + OTE"))
+    st.markdown(t("""
+- **Equilibrium (50%)** — Dealing Range ရဲ့ အလယ်။ အပေါ်ပိုင်း = Premium (ဈေးကြီးတဲ့ Zone — ရောင်းဖို့), အောက်ပိုင်း = Discount (ဈေးပေါတဲ့ Zone — ဝယ်ဖို့)။
+- **Premium မှာ မဝယ်ပါနဲ့, Discount မှာ မရောင်းပါနဲ့** — SMC ရဲ့ အခြေခံစည်းမျဉ်းပါ။
+- **OTE (Optimal Trade Entry)** — Fibonacci 62%–79% Retracement Zone။ Discount/Premium ထဲက OTE မှာ Entry အကောင်းဆုံး။
+- **Fib ဆွဲနည်း** — Uptrend Pullback အတွက် Range High ကနေ Low အထိ, Downtrend Pullback အတွက် Low ကနေ High အထိ။
+""",
+"""
+- **Equilibrium (50%)** — the middle of the dealing range. Above it = premium (expensive zone — sell there), below it = discount (cheap zone — buy there).
+- **Never buy in premium, never sell in discount** — the basic rule of SMC.
+- **OTE (Optimal Trade Entry)** — the Fibonacci 62%–79% retracement zone. The best entries are at an OTE inside discount/premium.
+- **How to draw the Fib** — from range high to low for an uptrend pullback; from low to high for a downtrend pullback.
+"""))
+
+    st.subheader(t("🕐 6. Session / Killzone", "🕐 6. Session / Killzone"))
+    st.markdown(t("""
+- **London Open (13:30 Yangon), New York Open (19:30 Yangon)** — Volatility အများဆုံး, SMC Setup အများဆုံး ပေါ်တတ်တယ်။
+- **Asia Session (05:30–13:30)** — Range ဖြစ်တတ်တယ်။ Asia High/Low က Liquidity ဖြစ်ပြီး London Open မှာ Sweep လုပ်တတ်တယ်။
+- **Killzone မှာ Entry ရှာပါ** — Asia Session အလယ်မှာ Entry မရှာပါနဲ့။
+- **သတင်းကြီး (CPI/FOMC/NFP) အချိန်မှာ Killzone လည်း မဝင်ပါနဲ့။**
+""",
+"""
+- **London open (13:30 Yangon), New York open (19:30 Yangon)** — the most volatile times, when most SMC setups appear.
+- **Asia session (05:30–13:30)** — usually ranging. Asia high/low is liquidity that often gets swept at the London open.
+- **Look for entries in killzones** — do not hunt entries in the middle of the Asia session.
+- **Do not enter even in a killzone around big news (CPI / FOMC / NFP).**
+"""))
+
+    st.subheader(t("🎯 7. SMC Entry Model — အဆင့်ဆင့်", "🎯 7. SMC Entry Model — Step by Step"))
+    st.markdown(t("""
+- **အဆင့် 1** — D1/H4 Trend နဲ့ Structure သိပါ (HH/HL သို့မဟုတ် LH/LL)။
+- **အဆင့် 2** — Liquidity Sweep စောင့်ပါ (Swing High/Low, Equal High/Low ကို ဖောက်ယူပြီး ပြန်ဝင်လာတာ)။
+- **အဆင့် 3** — CHOCH အတည်ပြုပါ (Candle ပိတ်ပြီးမှ)။
+- **အဆင့် 4** — OB + FVG ပေါင်းတဲ့ Zone မှာ Entry ရှာပါ (Discount မှာ Long, Premium မှာ Short)။
+- **အဆင့် 5** — SL = Sweep Low/High အပြင် (OB အောက်/အပေါ် အနည်းငယ်), TP = ဆန့်ကျင်ဘက် Liquidity (နောက် Swing High/Low)။
+- **အဆင့် 6** — R:R အနည်းဆုံး 1:2 စစ်ပါ, Risk 1–2% ပဲ (Tab 5 Calculator)။
+- **Invalidation** — ဈေး OB/FVG ကို ဖောက်ပိတ်သွားရင် Idea မှားပြီ, ထွက်ပါ။ SL ကို ရွှေ့မပစ်ပါနဲ့။
+""",
+"""
+- **Step 1** — Know the D1/H4 trend and structure (HH/HL or LH/LL).
+- **Step 2** — Wait for a liquidity sweep (a swing high/low or equal high/low taken out, then price coming back inside).
+- **Step 3** — Confirm the CHOCH (after the candle closes).
+- **Step 4** — Look for an entry where OB + FVG overlap (long in discount, short in premium).
+- **Step 5** — SL beyond the sweep low/high (just past the OB), TP at the opposing liquidity (the next swing high/low).
+- **Step 6** — Check R:R is at least 1:2, risk only 1–2% (Tab 5 calculator).
+- **Invalidation** — if price closes through the OB/FVG, the idea is wrong: exit. Never move the SL away.
+"""))
+
+    st.subheader(t("✅ SMC Checklist", "✅ SMC Checklist"))
+    st.markdown(t("""
+- ☐ **D1/H4 Structure သိပြီလား?** (BOS/CHOCH ဘယ်မှာလဲ)
+- ☐ **Liquidity Sweep ဖြစ်ပြီလား?** (ဘယ် Swing ကို ယူသွားလဲ)
+- ☐ **OB + FVG ပေါင်းတဲ့ Zone ရှိလား?**
+- ☐ **Premium/Discount မှန်လား?** (Discount = Long, Premium = Short)
+- ☐ **OTE (62–79%) ထဲမှာ ရှိလား?**
+- ☐ **Killzone အချိန်လား?** (London / NY Open)
+- ☐ **R:R 1:2+ ရှိလား?** (SL = Sweep အပြင်, TP = ဆန့်ကျင်ဘက် Liquidity)
+- ☐ **သတင်းကြီး မရှိဘူးလား?** (CPI / FOMC / NFP)
+- ☐ **Invalidation သိလား?** (ဘယ်ဈေးရောက်ရင် Idea မှားပြီလဲ)
+""",
+"""
+- ☐ **Do you know the D1/H4 structure?** (Where is the BOS/CHOCH?)
+- ☐ **Has liquidity been swept?** (Which swing was taken?)
+- ☐ **Is there an OB + FVG overlap zone?**
+- ☐ **Is it the right premium/discount side?** (Discount = long, premium = short)
+- ☐ **Is it inside the OTE (62–79%)?**
+- ☐ **Is it killzone time?** (London / NY open)
+- ☐ **Is R:R 1:2 or better?** (SL beyond the sweep, TP at opposing liquidity)
+- ☐ **Is there no big news?** (CPI / FOMC / NFP)
+- ☐ **Do you know the invalidation?** (At what price is this idea wrong?)
+"""))
+
+with tabs[0]:
+    st.header(t("📊 Technical Analysis", "📊 Technical Analysis"))
+    st.write(t("Chart ကို အောက်က လမ်းကြောင်း ၄ ခုထဲက ကြိုက်ရာမှာ ဖွင့်ပြီး Analysis လုပ်ပါ — ဒီ Tab မှာ စည်းမျဉ်းတွေပဲ ရှိပါတယ်။ S/R, MA, Candle နဲ့ SMC Structure တွေကို ကိုယ့်ဘာသာ ရှာပါ။",
+               "Open the chart in any of the 4 routes below and do your analysis — this tab holds the rules only. Find the S/R, MA, candle and SMC structures yourself."))
+    if st.session_state.get("pa_pair") not in PA_PAIRS:
+        st.session_state["pa_pair"] = PA_PAIRS[0]
+    pa_pair = st.selectbox(t("Pair ရွေးပါ", "Select Pair"), PA_PAIRS, key="pa_pair")
+    chart_link_buttons(pa_pair)
+
+    k1d = fetch_klines(pa_pair, "1d", 250)
+    k4h = fetch_klines(pa_pair, "4h", 250)
+    if not k1d or not k4h:
+        st.warning(t("Binance က Data ဆွဲမရပါ — အင်တာနက် စစ်ပြီး Refresh လုပ်ပါ။",
+                     "Could not fetch Binance data — check your connection and refresh."))
+    else:
+        c1d, c4h = closed_candles(k1d), closed_candles(k4h)
+        price = c1d[-1][3]
+        ma200_d1 = sma([k[3] for k in c1d], 200)
+        ma200_h4 = sma([k[3] for k in c4h], 200)
+        votes = []
+        if ma200_d1 is not None:
+            votes.append(1 if price > ma200_d1 else -1)
+        if ma200_h4 is not None:
+            votes.append(1 if price > ma200_h4 else -1)
+        pat4h = detect_patterns(c4h)
+        pat1d = detect_patterns(c1d)
+        for p in pat4h + pat1d:
+            votes.append(1 if p in ("Hammer", "Bullish Engulfing") else -1)
+        s = sum(votes)
+        bias = t("📈 Bullish", "📈 Bullish") if s > 0 else (t("📉 Bearish", "📉 Bearish") if s < 0 else t("➖ Neutral / Mixed", "➖ Neutral / Mixed"))
+        st.subheader(t(f"{pa_pair} — လက်ရှိအခြေအနေ", f"{pa_pair} — Current Picture"))
+        b1, b2, b3, b4 = st.columns(4)
+        b1.metric(t("လက်ရှိဈေး", "Price"), fmt_p(price))
+        if ma200_d1 is not None:
+            b2.metric("MA200 (D1)", fmt_p(ma200_d1), f"{(price / ma200_d1 - 1) * 100:+.1f}%")
+        else:
+            b2.metric("MA200 (D1)", "—")
+        if ma200_h4 is not None:
+            b3.metric("MA200 (H4)", fmt_p(ma200_h4), f"{(price / ma200_h4 - 1) * 100:+.1f}%")
+        else:
+            b3.metric("MA200 (H4)", "—")
+        b4.metric(t("Price Action Bias", "Price Action Bias"), bias)
+        st.caption(t("Bias က MA200 (D1+H4) အပေါ်/အောက် + H4/D1 Pattern တွေကို ပေါင်းပြီး တွက်ထားတာပါ — Trade ဝင်ဖို့ အမိန့်မဟုတ်ပါ၊ ကိုယ့် Analysis နဲ့ အတည်ပြုပါ။",
+                     "Bias combines price vs MA200 (D1+H4) and H4/D1 patterns — it is not a trade call; confirm with your own analysis."))
+    ta_mode = st.radio(t("Analysis Mode ရွေးပါ", "Choose Analysis Mode"),
+                       ["Price Action", "SMC (Smart Money)"], horizontal=True, key="ta_mode")
+    if ta_mode == "Price Action":
+        show_pa_rules()
+    else:
+        show_smc_rules()
 
 # ==========================================
 # TAB 2: Fundamental Analysis (live data)
@@ -715,13 +840,12 @@ with tabs[4]:
     st.write(t("Account Balance နဲ့ Risk % ပေါ်မူတည်ပြီး ဘယ်လောက် Lot (Quantity) ဝင်ရမလဲ တွက်ပေးပါတယ် — SL ထိရင် ဆုံးရှုံးမယ့်ငွေက Risk Amount အတိအကျပဲ ဖြစ်မယ်။",
                "Calculates how much to buy/sell (quantity) from your account balance and risk % — if the stop-loss is hit, you lose exactly the risk amount."))
 
-    ls_symbols = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "HYPEUSDT", "SUIUSDT",
-                  "COMPUSDT", "SNDKUSDT", "SPCXUSDT", "NVDAUSDT", "XAUUSDT", "BNBUSDT"]
-
     in_col, out_col = st.columns([1, 1])
     with in_col:
         st.subheader(t("📝 ထည့်သွင်းရန်", "📝 Inputs"))
-        ls_pair = st.selectbox(t("Pair", "Pair"), ls_symbols, key="ls_pair")
+        if st.session_state.get("ls_pair") not in PA_PAIRS:
+            st.session_state["ls_pair"] = PA_PAIRS[0]
+        ls_pair = st.selectbox(t("Pair", "Pair"), PA_PAIRS, key="ls_pair")
         if st.button(t("📥 Live Price ယူမယ်", "📥 Get Live Price"), key="ls_live_btn"):
             lp, _lp_chg = fetch_binance_ticker(ls_pair)
             if lp is not None:
@@ -801,153 +925,3 @@ with tabs[4]:
                              "⚠️ Margin is over 50% of your balance — the position is large, be careful."))
             st.caption(t("💡 Quantity ကို Exchange ရဲ့ Step Size အတိုင်း အောက်ကို ချပြီး ရိုက်ပါ (ဥပမာ 0.0123 → 0.012)။ Fee (ကော်မရှင်) မပါဝင်သေးပါ။",
                          "💡 Round the quantity DOWN to the exchange's step size (e.g. 0.0123 → 0.012). Trading fees are not included."))
-
-# ==========================================
-# TAB 6: SMC — Smart Money Concepts (rules only; Wai does his own analysis)
-# ==========================================
-with tabs[5]:
-    st.header(t("💰 SMC — Smart Money Concepts", "💰 SMC — Smart Money Concepts"))
-    st.write(t("SMC ဆိုတာ Bank နဲ့ Institution ကြီးတွေ ဈေးကို ဘယ်လို ရွှေ့လဲဆိုတဲ့ Framework ပါ။ ဒီ Tab က စည်းမျဉ်းတွေပဲ ပေးထားတယ် — Signal မပေးဘူး, Entry အမိန့် မပေးဘူး။ Structure, OB, FVG တွေကို ကိုယ့်ဘာသာ ရှာပြီး အောက်က စည်းမျဉ်းတွေနဲ့ အတည်ပြုပါ။",
-               "SMC (Smart Money Concepts) is the framework for how banks and institutions move price. This tab gives rules only — no signals, no entry calls. Find the structure, order blocks and FVGs yourself and confirm them against these rules."))
-    smc_pair = st.selectbox(t("Pair ရွေးပါ", "Select Pair"), PA_PAIRS, key="smc_pair")
-    chart_link_buttons(smc_pair)
-
-    st.subheader(t("🏗️ 1. Market Structure — BOS / CHOCH", "🏗️ 1. Market Structure — BOS / CHOCH"))
-    st.markdown(t("""
-- **HH / HL = Uptrend** — High ပိုမြင့်, Low ပိုမြင့် ဆက်တိုက်ဖြစ်နေတာ။ **LH / LL = Downtrend** — High ပိုနိမ့်, Low ပိုနိမ့် ဆက်တိုက်ဖြစ်နေတာ။
-- **BOS (Break of Structure)** — Trend ဆက်သွားတဲ့ အတည်ပြုချက်။ Uptrend မှာ HH အသစ် ဖောက်တာ, Downtrend မှာ LL အသစ် ဖောက်တာ။
-- **CHOCH (Change of Character)** — Trend ပြောင်းနိုင်တဲ့ ပထမလက္ခဏာ။ Uptrend မှာ HL ဖောက်ကျတာ, Downtrend မှာ LH ဖောက်တက်တာ။
-- **CHOCH တစ်ခုတည်းနဲ့ Reversal မယူပါနဲ့** — Liquidity Sweep + OB/FVG နဲ့ ပေါင်းအတည်ပြုမှ ယူပါ။
-- **Structure ကို D1/H4 မှာ ဆွဲပါ, H1 မှာ အတည်ပြုပါ။** D1 Swing > H4 Swing — Timeframe ကြီးတဲ့ Swing က ပိုအရေးကြီးတယ်။
-- **BOS/CHOCH အတည်ပြုချက်** — Candle ပိတ်ပြီးမှ ယူပါ။ Wick ပဲ ဖောက်ပြီး ပြန်ဝင်လာတာ မရေပါနဲ့။
-""",
-"""
-- **HH / HL = uptrend** — higher highs and higher lows in a row. **LH / LL = downtrend** — lower highs and lower lows in a row.
-- **BOS (Break of Structure)** — confirmation the trend continues. A new HH in an uptrend, a new LL in a downtrend.
-- **CHOCH (Change of Character)** — the first sign the trend may change. A HL broken down in an uptrend, a LH broken up in a downtrend.
-- **Never take a reversal on CHOCH alone** — confirm it with a liquidity sweep + OB/FVG.
-- **Draw structure on D1/H4, confirm on H1.** D1 swings matter more than H4 swings.
-- **Confirm BOS/CHOCH** — only after the candle CLOSES beyond the level. A wick poking through and coming back does not count.
-"""))
-
-    st.subheader(t("💧 2. Liquidity — Sweep / Stop Hunt", "💧 2. Liquidity — Sweep / Stop Hunt"))
-    st.markdown(t("""
-- **Liquidity ဆိုတာ** — လူတွေ SL ထားတဲ့ နေရာ။ Swing High/Low အပေါ်/အောက်, Equal High/Low (ဈေးတန်းတူ ၂ ခုအထက်), Round Number, မနေ့က High/Low, Asia Range High/Low။
-- **Sweep / Stop Hunt** — ဈေးက Liquidity ကို Wick နဲ့ ဖောက်ယူပြီး Body ပြန်ဝင်လာတာ။ Sweep ပြီးရင် ပြောင်းပြန်ဘက် ရွေ့ဖို့ အလားအလာများတယ်။
-- **Inducement** — Liquidity ယူဖို့ ဆွဲဆောင်တဲ့ အတုအယောင် ရွေ့လျားမှု။ Trend ဆက်မယ်လို့ ထင်အောင် လုပ်ပြီး ပြန်လှည့်တာ။
-- **Sweep မရှိဘဲ Reversal မယူပါနဲ့** — Sweep က Smart Money ဝင်တဲ့ လက္ခဏာ။
-- **Equal High/Low ကို ရှာပါ** — အဲဒီနေရာမှာ SL တွေ စုနေလို့ ဈေး လာယူတတ်တယ်။
-""",
-"""
-- **Liquidity is where people put their stop-losses** — above/below swing highs/lows, equal highs/lows (2+ at the same price), round numbers, yesterday's high/low, Asia range high/low.
-- **Sweep / stop hunt** — price grabs liquidity with a wick, then the body comes back inside. After a sweep, a move in the opposite direction is likely.
-- **Inducement** — a fake move that lures traders in so liquidity can be taken (looks like the trend continues, then it reverses).
-- **No reversal without a sweep** — the sweep is the sign smart money has entered.
-- **Look for equal highs/lows** — stop-losses pile up there, so price often comes to take them.
-"""))
-
-    st.subheader(t("🧱 3. Order Block (OB)", "🧱 3. Order Block (OB)"))
-    st.markdown(t("""
-- **Bullish OB** — ကျဆင်းမှု မစခင် နောက်ဆုံး Down Candle ရဲ့ Range။ ဈေး အဲဒီကို ပြန်လာရင် ဝယ်ဖို့ Zone။
-- **Bearish OB** — တက်မှု မစခင် နောက်ဆုံး Up Candle ရဲ့ Range။ ဈေး အဲဒီကို ပြန်လာရင် ရောင်းဖို့ Zone။
-- **OB အတည်ပြုချက်** — OB ကနေ ထွက်သွားတဲ့ ရွေ့လျားမှုက BOS ဖြစ်ရမယ်။ BOS မဖြစ်တဲ့ OB က အားနည်းတယ်။
-- **Mitigation** — ဈေး OB ကို ပြန်လာထိပြီး ပြန်ထွက်သွားတာ။ OB ကို တစ်ခါ Mitigate ပြီးရင် ဒုတိယအကြိမ် အားနည်းသွားတယ် — Fresh OB က အကောင်းဆုံး။
-- **OB + FVG ပေါင်းတဲ့နေရာ = Entry Zone အကောင်းဆုံး။** OB တစ်ခုတည်းနဲ့ မဝင်ပါနဲ့။
-- **OB ကို Rectangle နဲ့ ဆွဲပါ** — Body + Wick အပြည့် ပါဝင်အောင်။ H4/D1 OB က H1 OB ထက် အားကောင်းတယ်။
-""",
-"""
-- **Bullish OB** — the range of the last down candle before the move up. When price comes back there, it is a buying zone.
-- **Bearish OB** — the range of the last up candle before the move down. When price comes back there, it is a selling zone.
-- **Confirm the OB** — the move away from the OB must be a BOS. An OB without a BOS is weak.
-- **Mitigation** — price comes back to the OB and leaves again. After one mitigation the OB is weaker the second time — a fresh OB is best.
-- **OB + FVG together = the best entry zone.** Never enter on an OB alone.
-- **Draw OBs as rectangles** — include the full body + wick. H4/D1 OBs are stronger than H1 OBs.
-"""))
-
-    st.subheader(t("🕳️ 4. FVG (Fair Value Gap)", "🕳️ 4. FVG (Fair Value Gap)"))
-    st.markdown(t("""
-- **FVG ဆိုတာ** — ၃ ဖယောင်းတိုင် ဆက်တိုက်မှာ အလယ်ဖယောင်းတိုင်ရဲ့ Wick တွေကြား ကွက်လပ်။ Candle 1 High < Candle 3 Low = Bullish FVG။ Candle 1 Low > Candle 3 High = Bearish FVG။
-- **ဈေးက FVG ကို ပြန်လာဖြည့်တတ်တယ်** — အထူးသဖြင့် 50% (CE — Consequent Encroachment)။ CE မှာ Entry ရှာပါ။
-- **IFVG (Inversion FVG)** — FVG ကို ဖောက်ပိတ်သွားရင် ဆန့်ကျင်ဘက် FVG ဖြစ်သွားတယ် (Bullish FVG ဖောက်ကျရင် Bearish IFVG)။
-- **FVG + OB ပေါင်းတဲ့နေရာ = High Probability Entry။**
-- **FVG တစ်ခုတည်းနဲ့ မဝင်ပါနဲ့** — Liquidity Sweep / CHOCH နဲ့ ပေါင်းအတည်ပြုပါ။
-""",
-"""
-- **FVG (Fair Value Gap)** — a gap between the wicks of the middle candle in 3 candles in a row. Candle 1 high < candle 3 low = bullish FVG. Candle 1 low > candle 3 high = bearish FVG.
-- **Price often comes back to fill the FVG** — especially the 50% level (CE — Consequent Encroachment). Look for entries at the CE.
-- **IFVG (Inversion FVG)** — when an FVG is closed through, it flips to the opposite side (a bullish FVG broken down becomes a bearish IFVG).
-- **FVG + OB together = high-probability entry.**
-- **Never enter on an FVG alone** — confirm with a liquidity sweep / CHOCH.
-"""))
-
-    st.subheader(t("⚖️ 5. Premium / Discount + OTE", "⚖️ 5. Premium / Discount + OTE"))
-    st.markdown(t("""
-- **Equilibrium (50%)** — Dealing Range ရဲ့ အလယ်။ အပေါ်ပိုင်း = Premium (ဈေးကြီးတဲ့ Zone — ရောင်းဖို့), အောက်ပိုင်း = Discount (ဈေးပေါတဲ့ Zone — ဝယ်ဖို့)။
-- **Premium မှာ မဝယ်ပါနဲ့, Discount မှာ မရောင်းပါနဲ့** — SMC ရဲ့ အခြေခံစည်းမျဉ်းပါ။
-- **OTE (Optimal Trade Entry)** — Fibonacci 62%–79% Retracement Zone။ Discount/Premium ထဲက OTE မှာ Entry အကောင်းဆုံး။
-- **Fib ဆွဲနည်း** — Uptrend Pullback အတွက် Range High ကနေ Low အထိ, Downtrend Pullback အတွက် Low ကနေ High အထိ။
-""",
-"""
-- **Equilibrium (50%)** — the middle of the dealing range. Above it = premium (expensive zone — sell there), below it = discount (cheap zone — buy there).
-- **Never buy in premium, never sell in discount** — the basic rule of SMC.
-- **OTE (Optimal Trade Entry)** — the Fibonacci 62%–79% retracement zone. The best entries are at an OTE inside discount/premium.
-- **How to draw the Fib** — from range high to low for an uptrend pullback; from low to high for a downtrend pullback.
-"""))
-
-    st.subheader(t("🕐 6. Session / Killzone", "🕐 6. Session / Killzone"))
-    st.markdown(t("""
-- **London Open (13:30 Yangon), New York Open (19:30 Yangon)** — Volatility အများဆုံး, SMC Setup အများဆုံး ပေါ်တတ်တယ်။
-- **Asia Session (05:30–13:30)** — Range ဖြစ်တတ်တယ်။ Asia High/Low က Liquidity ဖြစ်ပြီး London Open မှာ Sweep လုပ်တတ်တယ်။
-- **Killzone မှာ Entry ရှာပါ** — Asia Session အလယ်မှာ Entry မရှာပါနဲ့။
-- **သတင်းကြီး (CPI/FOMC/NFP) အချိန်မှာ Killzone လည်း မဝင်ပါနဲ့။**
-""",
-"""
-- **London open (13:30 Yangon), New York open (19:30 Yangon)** — the most volatile times, when most SMC setups appear.
-- **Asia session (05:30–13:30)** — usually ranging. Asia high/low is liquidity that often gets swept at the London open.
-- **Look for entries in killzones** — do not hunt entries in the middle of the Asia session.
-- **Do not enter even in a killzone around big news (CPI / FOMC / NFP).**
-"""))
-
-    st.subheader(t("🎯 7. SMC Entry Model — အဆင့်ဆင့်", "🎯 7. SMC Entry Model — Step by Step"))
-    st.markdown(t("""
-- **အဆင့် 1** — D1/H4 Trend နဲ့ Structure သိပါ (HH/HL သို့မဟုတ် LH/LL)။
-- **အဆင့် 2** — Liquidity Sweep စောင့်ပါ (Swing High/Low, Equal High/Low ကို ဖောက်ယူပြီး ပြန်ဝင်လာတာ)။
-- **အဆင့် 3** — CHOCH အတည်ပြုပါ (Candle ပိတ်ပြီးမှ)။
-- **အဆင့် 4** — OB + FVG ပေါင်းတဲ့ Zone မှာ Entry ရှာပါ (Discount မှာ Long, Premium မှာ Short)။
-- **အဆင့် 5** — SL = Sweep Low/High အပြင် (OB အောက်/အပေါ် အနည်းငယ်), TP = ဆန့်ကျင်ဘက် Liquidity (နောက် Swing High/Low)။
-- **အဆင့် 6** — R:R အနည်းဆုံး 1:2 စစ်ပါ, Risk 1–2% ပဲ (Tab 5 Calculator)။
-- **Invalidation** — ဈေး OB/FVG ကို ဖောက်ပိတ်သွားရင် Idea မှားပြီ, ထွက်ပါ။ SL ကို ရွှေ့မပစ်ပါနဲ့။
-""",
-"""
-- **Step 1** — Know the D1/H4 trend and structure (HH/HL or LH/LL).
-- **Step 2** — Wait for a liquidity sweep (a swing high/low or equal high/low taken out, then price coming back inside).
-- **Step 3** — Confirm the CHOCH (after the candle closes).
-- **Step 4** — Look for an entry where OB + FVG overlap (long in discount, short in premium).
-- **Step 5** — SL beyond the sweep low/high (just past the OB), TP at the opposing liquidity (the next swing high/low).
-- **Step 6** — Check R:R is at least 1:2, risk only 1–2% (Tab 5 calculator).
-- **Invalidation** — if price closes through the OB/FVG, the idea is wrong: exit. Never move the SL away.
-"""))
-
-    st.subheader(t("✅ SMC Checklist", "✅ SMC Checklist"))
-    st.markdown(t("""
-- ☐ **D1/H4 Structure သိပြီလား?** (BOS/CHOCH ဘယ်မှာလဲ)
-- ☐ **Liquidity Sweep ဖြစ်ပြီလား?** (ဘယ် Swing ကို ယူသွားလဲ)
-- ☐ **OB + FVG ပေါင်းတဲ့ Zone ရှိလား?**
-- ☐ **Premium/Discount မှန်လား?** (Discount = Long, Premium = Short)
-- ☐ **OTE (62–79%) ထဲမှာ ရှိလား?**
-- ☐ **Killzone အချိန်လား?** (London / NY Open)
-- ☐ **R:R 1:2+ ရှိလား?** (SL = Sweep အပြင်, TP = ဆန့်ကျင်ဘက် Liquidity)
-- ☐ **သတင်းကြီး မရှိဘူးလား?** (CPI / FOMC / NFP)
-- ☐ **Invalidation သိလား?** (ဘယ်ဈေးရောက်ရင် Idea မှားပြီလဲ)
-""",
-"""
-- ☐ **Do you know the D1/H4 structure?** (Where is the BOS/CHOCH?)
-- ☐ **Has liquidity been swept?** (Which swing was taken?)
-- ☐ **Is there an OB + FVG overlap zone?**
-- ☐ **Is it the right premium/discount side?** (Discount = long, premium = short)
-- ☐ **Is it inside the OTE (62–79%)?**
-- ☐ **Is it killzone time?** (London / NY open)
-- ☐ **Is R:R 1:2 or better?** (SL beyond the sweep, TP at opposing liquidity)
-- ☐ **Is there no big news?** (CPI / FOMC / NFP)
-- ☐ **Do you know the invalidation?** (At what price is this idea wrong?)
-"""))
