@@ -193,6 +193,44 @@ def price_fmt(p):
         return "${:,.2f}"
     return "${:,.4f}"
 
+# --- Central bank calendar (Tab 2) ---
+FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+YGN = ZoneInfo("Asia/Yangon")
+CB_KEYWORDS = ["fomc", "federal reserve", "interest rate", "monetary policy",
+               "rate decision", "rate statement", "minutes", "press conference",
+               "ecb", "boj", "boe", "rba", "boc", "snb", "rbnz",
+               "powell", "lagarde", "ueda", "bailey", "bullock"]
+
+@st.cache_data(ttl=3600)
+def fetch_ff_calendar():
+    """Forex Factory this-week calendar: list of event dicts, or []."""
+    try:
+        r = requests.get(FF_CALENDAR_URL, timeout=10)
+        return r.json()
+    except Exception:
+        return []
+
+def impact_label(impact):
+    return {"High": t("🔴 အရေးကြီး", "🔴 High — Important"),
+            "Medium": t("🟡 အလယ်အလတ်", "🟡 Medium"),
+            "Low": t("⚪ သာမန်", "⚪ Low")}.get(impact, impact)
+
+# Next rate decisions — dates verified 2026-11-30 from the banks' official
+# calendars (via marketupdate.net / rora.trade / forexdecider.com).
+# Times are Yangon time. Rows auto-hide once their date has passed.
+# (bank_en, bank_mm, "YYYY-MM-DD HH:MM" Yangon or "YYYY-MM-DD", note)
+NEXT_RATE_DECISIONS = [
+    ("RBA — Australia", "RBA — သြစတြေးလျ", "2026-12-08 10:00", ""),
+    ("RBNZ — New Zealand", "RBNZ — နယူးဇီလန်", "2026-12-09 07:30", "Monetary Policy Statement"),
+    ("BoC — Canada", "BoC — ကနေဒါ", "2026-12-09 21:15", ""),
+    ("Fed (FOMC) — USA", "Fed (FOMC) — အမေရိကန်", "2026-12-10 01:30", "Statement + Dot Plot · Presser 02:00"),
+    ("SNB — Switzerland", "SNB — ဆွစ်ဇာလန်", "2026-12-10 15:00", ""),
+    ("BoE — UK", "BoE — ဗြိတိန်", "2026-12-17 18:30", ""),
+    ("ECB — Euro area", "ECB — ဥရောပ", "2026-12-17 19:45", "Staff projections · Presser ~20:15"),
+    ("BoJ — Japan", "BoJ — ဂျပန်", "2026-12-18", "အချိန်အတိအကျ မရှိ — နေ့လည် JST ဝန်းကျင်"),
+    ("Fed (FOMC) — USA", "Fed (FOMC) — အမေရိကန်", "2027-01-28 01:30", "2027 ပထမ Meeting (Jan 26–27)"),
+]
+
 @st.cache_data(ttl=600)
 def fetch_fear_greed():
     """Crypto Fear & Greed Index: (value, classification) or (None, None)."""
@@ -778,6 +816,53 @@ with tabs[1]:
     show_metric(fx1, fund_fx, fx_price, fx_chg, fmt=price_fmt(fx_price))
     st.caption(t("Forex ဈေးက Yahoo Finance ကပါ — DXY နဲ့ တွဲကြည့်ပါ။",
                  "Forex prices from Yahoo Finance — read them together with DXY."))
+
+    st.subheader(t("🏦 ဗဟိုဘဏ် Meeting များ", "🏦 Central Bank Meetings"))
+    now_ygn = datetime.now(YGN)
+    ff_events = fetch_ff_calendar()
+    rows = []
+    for e in ff_events:
+        title = e.get("title", "")
+        if not any(k in title.lower() for k in CB_KEYWORDS):
+            continue
+        try:
+            dt = datetime.fromisoformat(e["date"]).astimezone(YGN)
+        except Exception:
+            continue
+        if dt < now_ygn:
+            continue
+        rows.append({
+            t("နေ့ရက် · အချိန် (Yangon)", "Date · Time (Yangon)"): dt.strftime("%a %d %b, %H:%M"),
+            t("နိုင်ငံ", "Country"): e.get("country", ""),
+            "Event": title,
+            t("အရေးကြီးမှု", "Impact"): impact_label(e.get("impact", "")),
+        })
+    if rows:
+        st.write(t("📅 ဒီအပတ် ဗဟိုဘဏ် Event များ (Live)", "📅 This week's central bank events (live)"))
+        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+    else:
+        st.info(t("ဒီအပတ် ဗဟိုဘဏ် Event Calendar ဆွဲမရပါ — အောက်က လာမယ့် Rate Decision များကို ကြည့်ပါ။",
+                  "Could not load this week's central bank calendar — see the upcoming rate decisions below."))
+    upcoming = []
+    for bank_en, bank_mm, dt_str, note in NEXT_RATE_DECISIONS:
+        has_time = len(dt_str) > 10
+        dt = datetime.strptime(dt_str, "%Y-%m-%d %H:%M" if has_time else "%Y-%m-%d").replace(tzinfo=YGN)
+        if has_time and dt < now_ygn:
+            continue
+        if not has_time and dt.date() < now_ygn.date():
+            continue
+        upcoming.append({
+            t("နေ့ရက် · အချိန် (Yangon)", "Date · Time (Yangon)"):
+                dt.strftime("%a %d %b, %H:%M") if has_time else dt.strftime("%a %d %b"),
+            t("ဗဟိုဘဏ်", "Central bank"): t(bank_mm, bank_en),
+            t("မှတ်ချက်", "Note"): note,
+            t("အရေးကြီးမှု", "Impact"): t("🔴 အရေးကြီး", "🔴 High — Important"),
+        })
+    if upcoming:
+        st.write(t("📅 လာမယ့် Rate Decision များ", "📅 Upcoming rate decisions"))
+        st.dataframe(pd.DataFrame(upcoming), hide_index=True, use_container_width=True)
+    st.caption(t("အချိန်များအားလုံး Yangon Time ဖြစ်သည်။ Rate Decision ရက်စွဲများ 2026-11-30 မှာ ဗဟိုဘဏ်များ၏ တရားဝင် Calendar များမှ စစ်ပြီးသား — Fed (Dec 9, 14:00 ET), RBA (Dec 8), RBNZ + BoC (Dec 9), SNB (Dec 10), BoE + ECB (Dec 17), BoJ (Dec 18)။ 🔴 အရေးကြီးသော Event များက ဈေးကွက် အကြီးအကျယ် လှုပ်တတ်သည်။",
+                 "All times are Yangon Time. Rate decision dates verified 2026-11-30 from the central banks' official calendars — Fed (Dec 9, 14:00 ET), RBA (Dec 8), RBNZ + BoC (Dec 9), SNB (Dec 10), BoE + ECB (Dec 17), BoJ (Dec 18). 🔴 High-impact events can move markets sharply."))
 
     if dxy_price is None and btc_price is None:
         st.warning(t("Live Data ဆွဲမရပါ — အင်တာနက် စစ်ပြီး စာမျက်နှာကို Refresh လုပ်ပါ။",
