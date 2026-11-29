@@ -230,8 +230,8 @@ def chart_link_buttons(pair):
             st.link_button("📊 ProRealTime Web", "https://www.prorealtime.com/en/web")
         with c4:
             st.link_button("📉 GoCharting", "https://gocharting.com/")
-    st.caption(t("App သွင်းစရာ မလိုပါ — ၄ ခုလုံး Browser မှာပဲ ဖွင့်လို့ရ။ ProRealTime က Account မလိုပဲ Chart ကြည့်လို့ရ (Chart သိမ်းချင်မှ Sign in လိုတယ်)။ GoCharting က Free Account တစ်ခု ဖွင့်ရတယ် (Email နဲ့ တစ်ခါတည်း, Card မလိုဘူး)။ ProRealTime Web (Free): Indicator 25 ခု, Chart 10 ခု, Crypto + ရွှေ + Forex Real-time။ GoCharting (Free): Indicator အကန့်အသတ်မရှိ, Replay + Paper Trading။",
-                 "No app install needed — all open in the browser. ProRealTime works without an account (sign in only to save charts). GoCharting needs a free account (email once, no card). ProRealTime Web (free): 25 indicators, 10 charts, real-time crypto + gold + Forex. GoCharting (free): unlimited indicators, replay + paper trading."))
+    st.caption(t("📱 ဖုန်းမှာ ProRealTime နဲ့ GoCharting က App နဲ့မှ ပိုအဆင်ပြေတယ် — [ProRealTime App](https://play.google.com/store/apps/details?id=com.prorealtime.prtmobile) · [GoCharting App](https://play.google.com/store/apps/details?id=com.gocharting.gocharting) (အလကား)။ GoCharting က ပထမတစ်ခါ Free Account ဖွင့်ရတယ် (Email နဲ့ တစ်ခါတည်း)။ ProRealTime က Account မလိုဘူး။ Laptop မှာဆို ခလုတ်နှိပ်တာနဲ့ ၄ ခုလုံး Browser မှာပွင့်တယ်။",
+                 "📱 On a phone, ProRealTime and GoCharting work better as apps — [ProRealTime App](https://play.google.com/store/apps/details?id=com.prorealtime.prtmobile) · [GoCharting App](https://play.google.com/store/apps/details?id=com.gocharting.gocharting) (free). GoCharting needs a free account the first time (email once). ProRealTime needs no account. On a laptop, all 4 open in the browser from the buttons."))
 
 @st.cache_data(ttl=300)
 def fetch_klines(symbol, interval, limit=250):
