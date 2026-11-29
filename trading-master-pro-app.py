@@ -68,6 +68,13 @@ FX_PAIRS = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "NZDUSD", "USDCAD",
             "USDCHF", "EURJPY", "GBPJPY", "EURGBP", "AUDJPY", "EURAUD",
             "GBPCHF", "EURCHF", "AUDNZD", "CADJPY"]
 FX_YAHOO = {p: f"{p}=X" for p in FX_PAIRS}
+
+# Tab 2 pickers — US stocks, metals & oil (Yahoo Finance symbols).
+US_STOCKS = {"NVDA": "Nvidia", "SNDK": "SanDisk", "AAPL": "Apple", "MSFT": "Microsoft",
+             "AMZN": "Amazon", "GOOGL": "Alphabet (Google)", "META": "Meta", "TSLA": "Tesla",
+             "AMD": "AMD", "NFLX": "Netflix", "AVGO": "Broadcom", "PLTR": "Palantir"}
+METALS = {"GC=F": "Gold (XAU/USD)", "SI=F": "Silver (XAG/USD)", "PL=F": "Platinum"}
+OILS = {"BZ=F": "Brent", "CL=F": "WTI"}
 WHITELIST_FILE = "pair_whitelist.json"
 
 def load_whitelist():
@@ -160,6 +167,31 @@ def fetch_binance_ticker(symbol):
         return float(d["lastPrice"]), float(d["priceChangePercent"])
     except Exception:
         return None, None
+
+@st.cache_data(ttl=300)
+def fetch_futures_ticker(symbol):
+    """24h ticker for a Binance Futures pair — incl. stock/commodity perps
+    (SNDK/SPCX/NVDA/XAU) that have no Spot pair: Futures endpoint first,
+    Spot endpoint as fallback."""
+    for url in (f"https://www.binance.com/fapi/v1/ticker/24hr?symbol={symbol}",
+                f"https://data-api.binance.vision/api/v3/ticker/24hr?symbol={symbol}"):
+        try:
+            r = requests.get(url, timeout=10)
+            d = r.json()
+            return float(d["lastPrice"]), float(d["priceChangePercent"])
+        except Exception:
+            continue
+    return None, None
+
+def price_fmt(p):
+    """Dollar format by magnitude — for Tab 2 picker metrics."""
+    if p is None:
+        return "${:,.2f}"
+    if p >= 1000:
+        return "${:,.0f}"
+    if p >= 1:
+        return "${:,.2f}"
+    return "${:,.4f}"
 
 @st.cache_data(ttl=600)
 def fetch_fear_greed():
@@ -669,7 +701,6 @@ with tabs[1]:
     eth_price, eth_chg = fetch_binance_ticker("ETHUSDT")
     spx_price, spx_chg = fetch_yahoo("^GSPC")
     ndx_price, ndx_chg = fetch_yahoo("^IXIC")
-    gold_price, gold_chg = fetch_yahoo("GC=F")
     vix_price, vix_chg = fetch_yahoo("^VIX")
     fng_value, fng_class = fetch_fear_greed()
 
@@ -698,15 +729,55 @@ with tabs[1]:
         r2c3.metric(label=t("Fear & Greed Index", "Fear & Greed Index"), value="—")
     st.caption(t("Fear & Greed: 0-25 Extreme Fear (လူတွေ ကြောက်ပြီး ရောင်းနေချိန် — သတိထားဝယ်ဖို့ အခွင့်အရေး ဖြစ်တတ်တယ်)၊ 75-100 Extreme Greed (လူတွေ အရမ်းပျော်နေချိန် — သတိထားရမယ့်အချိန်)။",
                  "Fear & Greed: 0-25 Extreme Fear (panic selling — often a careful buying opportunity), 75-100 Extreme Greed (euphoria — time to be careful)."))
+    fund_crypto = st.selectbox(t("🔍 နောက် Crypto Pair ရွေးကြည့်ပါ", "🔍 Pick another crypto pair to check"),
+                               ALL_PAIRS, index=ALL_PAIRS.index("SOLUSDT"), key="fund_crypto")
+    fc_price, fc_chg = fetch_futures_ticker(fund_crypto)
+    fc1, _, _ = st.columns(3)
+    show_metric(fc1, f"{fund_crypto} (24h)", fc_price, fc_chg, fmt=price_fmt(fc_price))
+    st.caption(t("Binance Futures ဈေး — 24 နာရီ အပြောင်းအလဲ။",
+                 "Binance Futures price — 24h change."))
 
-    st.subheader(t("📈 US Stocks & Gold", "📈 US Stocks & Gold"))
-    r3c1, r3c2, r3c3, r3c4 = st.columns(4)
+    st.subheader(t("📈 US Stocks", "📈 US Stocks"))
+    r3c1, r3c2, r3c3 = st.columns(3)
     show_metric(r3c1, "S&P 500", spx_price, spx_chg)
     show_metric(r3c2, "Nasdaq", ndx_price, ndx_chg)
-    show_metric(r3c3, "Gold (XAU/USD)", gold_price, gold_chg, fmt="${:,.2f}")
-    show_metric(r3c4, "VIX (Fear Index)", vix_price, vix_chg)
-    st.caption(t("S&P 500 / Nasdaq ကျရင် Crypto လည်း အတူလိုက်ကျတတ်တယ်။ VIX 20 အထက်ဆိုရင် ဈေးကွက် ကြောက်နေပြီလို့ ဆိုလိုတယ်။ Gold တက်နေရင် လူတွေ Safe Haven ရှာနေတယ်လို့ အဓိပ္ပာယ်ရတယ်။",
-                 "When S&P 500 / Nasdaq fall, crypto often follows. VIX above 20 means the market is fearful. Rising gold means people are seeking a safe haven."))
+    show_metric(r3c3, "VIX (Fear Index)", vix_price, vix_chg)
+    fund_stock = st.selectbox(t("🔍 US Stock ရွေးကြည့်ပါ", "🔍 Pick a US stock to check"),
+                              list(US_STOCKS.keys()),
+                              format_func=lambda s: f"{s} — {US_STOCKS[s]}",
+                              key="fund_stock")
+    fs_price, fs_chg = fetch_yahoo(fund_stock)
+    fs1, _, _ = st.columns(3)
+    show_metric(fs1, f"{fund_stock} — {US_STOCKS[fund_stock]}", fs_price, fs_chg,
+                fmt=price_fmt(fs_price))
+    st.caption(t("S&P 500 / Nasdaq ကျရင် Crypto လည်း အတူလိုက်ကျတတ်တယ်။ VIX 20 အထက်ဆိုရင် ဈေးကွက် ကြောက်နေပြီလို့ ဆိုလိုတယ်။",
+                 "When S&P 500 / Nasdaq fall, crypto often follows. VIX above 20 means the market is fearful."))
+
+    st.subheader(t("🥇 ရွှေငွေ & 🛢️ ရေနံ", "🥇 Gold & Silver & 🛢️ Oil"))
+    mcol, ocol = st.columns(2)
+    with mcol:
+        fund_metal = st.selectbox(t("ရွှေငွေ ရွေးပါ", "Pick a metal"),
+                                  list(METALS.keys()),
+                                  format_func=lambda s: METALS[s], key="fund_metal")
+        fm_price, fm_chg = fetch_yahoo(fund_metal)
+        show_metric(mcol, METALS[fund_metal], fm_price, fm_chg, fmt=price_fmt(fm_price))
+    with ocol:
+        fund_oil = st.selectbox(t("ရေနံ ရွေးပါ", "Pick an oil"),
+                                list(OILS.keys()),
+                                format_func=lambda s: OILS[s], key="fund_oil")
+        fo_price, fo_chg = fetch_yahoo(fund_oil)
+        show_metric(ocol, f"{OILS[fund_oil]} Oil", fo_price, fo_chg, fmt=price_fmt(fo_price))
+    st.caption(t("ရွှေတက်နေရင် လူတွေ Safe Haven ရှာနေတယ်လို့ အဓိပ္ပာယ်ရတယ်။ ရေနံဈေးတက်ရင် Inflation စိုးရိမ်စိတ် တက်လာတတ်တယ်။",
+                 "Rising gold means people are seeking a safe haven. Rising oil often lifts inflation worries."))
+
+    st.subheader(t("💱 Forex", "💱 Forex"))
+    fund_fx = st.selectbox(t("🔍 Forex Pair ရွေးကြည့်ပါ", "🔍 Pick a Forex pair to check"),
+                           FX_PAIRS, key="fund_fx")
+    fx_price, fx_chg = fetch_yahoo(FX_YAHOO[fund_fx])
+    fx1, _, _ = st.columns(3)
+    show_metric(fx1, fund_fx, fx_price, fx_chg, fmt=price_fmt(fx_price))
+    st.caption(t("Forex ဈေးက Yahoo Finance ကပါ — DXY နဲ့ တွဲကြည့်ပါ။",
+                 "Forex prices from Yahoo Finance — read them together with DXY."))
 
     if dxy_price is None and btc_price is None:
         st.warning(t("Live Data ဆွဲမရပါ — အင်တာနက် စစ်ပြီး စာမျက်နှာကို Refresh လုပ်ပါ။",
