@@ -193,6 +193,34 @@ def price_fmt(p):
         return "${:,.2f}"
     return "${:,.4f}"
 
+@st.cache_data(ttl=600)
+def fetch_coingecko_global():
+    """(BTC dominance %, ETH dominance %, total mcap USD, mcap 24h %) or Nones."""
+    try:
+        r = requests.get("https://api.coingecko.com/api/v3/global", timeout=10)
+        d = r.json()["data"]
+        return (d["market_cap_percentage"].get("btc"),
+                d["market_cap_percentage"].get("eth"),
+                d["total_market_cap"].get("usd"),
+                d.get("market_cap_change_percentage_24h_usd"))
+    except Exception:
+        return None, None, None, None
+
+@st.cache_data(ttl=300)
+def fetch_funding_oi(symbol):
+    """(funding rate per 8h as a fraction, open interest in USD) for a
+    Binance Futures pair, or (None, None)."""
+    try:
+        r = requests.get(f"https://www.binance.com/fapi/v1/premiumIndex?symbol={symbol}", timeout=10)
+        d = r.json()
+        fr = float(d["lastFundingRate"])
+        mark = float(d["markPrice"])
+        r2 = requests.get(f"https://www.binance.com/fapi/v1/openInterest?symbol={symbol}", timeout=10)
+        oi = float(r2.json()["openInterest"]) * mark
+        return fr, oi
+    except Exception:
+        return None, None
+
 # --- Central bank calendar (Tab 2) ---
 FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 YGN = ZoneInfo("Asia/Yangon")
@@ -774,6 +802,22 @@ with tabs[1]:
     show_metric(fc1, f"{fund_crypto} (24h)", fc_price, fc_chg, fmt=price_fmt(fc_price))
     st.caption(t("Binance Futures ဈေး — 24 နာရီ အပြောင်းအလဲ။",
                  "Binance Futures price — 24h change."))
+    st.write(t("₿ Crypto Market — Dominance & Funding", "₿ Crypto Market — Dominance & Funding"))
+    btc_dom, eth_dom, total_mcap, mcap_chg = fetch_coingecko_global()
+    d1, d2, d3 = st.columns(3)
+    show_metric(d1, "BTC Dominance", btc_dom, None, fmt="{:.1f}%")
+    show_metric(d2, "ETH Dominance", eth_dom, None, fmt="{:.1f}%")
+    show_metric(d3, t("စုစုပေါင်း Market Cap", "Total Market Cap"),
+                total_mcap / 1e12 if total_mcap else None, mcap_chg, fmt="${:,.2f}T")
+    btc_fr, btc_oi = fetch_funding_oi("BTCUSDT")
+    eth_fr, eth_oi = fetch_funding_oi("ETHUSDT")
+    f1, f2, f3, f4 = st.columns(4)
+    show_metric(f1, "BTC Funding (8h)", btc_fr * 100 if btc_fr is not None else None, None, fmt="{:+.4f}%")
+    show_metric(f2, "BTC Open Interest", btc_oi / 1e9 if btc_oi else None, None, fmt="${:,.2f}B")
+    show_metric(f3, "ETH Funding (8h)", eth_fr * 100 if eth_fr is not None else None, None, fmt="{:+.4f}%")
+    show_metric(f4, "ETH Open Interest", eth_oi / 1e9 if eth_oi else None, None, fmt="${:,.2f}B")
+    st.caption(t("BTC Dominance တက်နေရင် Altcoin တွေ အားနည်းနေတယ်၊ ကျနေရင် Altcoin တွေ အားကောင်းလာတယ်။ Funding + ဆိုရင် Long တွေ Short တွေကို ပေးနေရတယ် (Long စုနေတယ်) — +0.05% အထက်ဆို Long ဘက် တော်တော်ပူနေပြီ။",
+                 "Rising BTC Dominance means alts are weak; falling dominance means alts are strengthening. Positive funding means longs pay shorts (crowded long) — above +0.05% per 8h is very hot."))
 
     st.subheader(t("📈 US Stocks", "📈 US Stocks"))
     r3c1, r3c2, r3c3 = st.columns(3)
@@ -843,6 +887,28 @@ with tabs[1]:
     else:
         st.info(t("ဒီအပတ် ဗဟိုဘဏ် Event Calendar ဆွဲမရပါ — အောက်က လာမယ့် Rate Decision များကို ကြည့်ပါ။",
                   "Could not load this week's central bank calendar — see the upcoming rate decisions below."))
+    hi_rows = []
+    for e in ff_events:
+        title = e.get("title", "")
+        if e.get("impact") != "High":
+            continue
+        if any(k in title.lower() for k in CB_KEYWORDS):
+            continue
+        try:
+            dt = datetime.fromisoformat(e["date"]).astimezone(YGN)
+        except Exception:
+            continue
+        if dt < now_ygn:
+            continue
+        hi_rows.append({
+            t("နေ့ရက် · အချိန် (Yangon)", "Date · Time (Yangon)"): dt.strftime("%a %d %b, %H:%M"),
+            t("နိုင်ငံ", "Country"): e.get("country", ""),
+            "Event": title,
+            t("အရေးကြီးမှု", "Impact"): impact_label(e.get("impact", "")),
+        })
+    if hi_rows:
+        st.write(t("📊 ဒီအပတ် အရေးကြီး Economic Data (Live)", "📊 This week's high-impact economic data (live)"))
+        st.dataframe(pd.DataFrame(hi_rows), hide_index=True, use_container_width=True)
     upcoming = []
     for bank_en, bank_mm, dt_str, note in NEXT_RATE_DECISIONS:
         has_time = len(dt_str) > 10
