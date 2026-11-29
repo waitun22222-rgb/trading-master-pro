@@ -63,24 +63,33 @@ ALL_PAIRS = DEFAULT_PAIRS + ["AAVEUSDT", "ACTUSDT", "ADAUSDT", "AIXBTUSDT",
     "PNUTUSDT", "RENDERUSDT", "SANDUSDT", "SEIUSDT", "STXUSDT", "TAOUSDT",
     "THETAUSDT", "TIAUSDT", "TRXUSDT", "UNIUSDT", "VETUSDT", "VIRTUALUSDT",
     "WIFUSDT", "WLDUSDT", "XLMUSDT", "XMRUSDT", "XRPUSDT", "XTZUSDT", "ZECUSDT"]
+# Forex pairs — Binance has no Forex; data comes from Yahoo Finance.
+FX_PAIRS = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "NZDUSD", "USDCAD",
+            "USDCHF", "EURJPY", "GBPJPY", "EURGBP", "AUDJPY", "EURAUD",
+            "GBPCHF", "EURCHF", "AUDNZD", "CADJPY"]
+FX_YAHOO = {p: f"{p}=X" for p in FX_PAIRS}
 WHITELIST_FILE = "pair_whitelist.json"
 
 def load_whitelist():
+    """Returns (pairs, only_whitelist). Old list-format file still works."""
     try:
         if os.path.exists(WHITELIST_FILE):
             with open(WHITELIST_FILE) as f:
                 saved = json.load(f)
-            wl = [p for p in saved if p in ALL_PAIRS]
+            if isinstance(saved, dict):
+                wl = [p for p in saved.get("pairs", []) if p in ALL_PAIRS + FX_PAIRS]
+                return (wl if wl else list(DEFAULT_PAIRS), bool(saved.get("only", False)))
+            wl = [p for p in saved if p in ALL_PAIRS + FX_PAIRS]
             if wl:
-                return wl
+                return wl, False
     except Exception:
         pass
-    return list(DEFAULT_PAIRS)
+    return list(DEFAULT_PAIRS), False
 
-def save_whitelist(pairs):
+def save_whitelist(pairs, only=False):
     try:
         with open(WHITELIST_FILE, "w") as f:
-            json.dump(pairs, f)
+            json.dump({"pairs": pairs, "only": bool(only)}, f)
     except Exception:
         pass
 
@@ -88,19 +97,22 @@ st.sidebar.subheader("⭐ Pair Whitelist")
 st.sidebar.write(t("Pair ရွေးစရာမှာ ပေါ်စေချင်တဲ့ Pair တွေကို ရွေးပါ — မရွေးထားတဲ့ Pair တွေ မပေါ်ဘူး။",
                    "Choose which pairs appear in the pair dropdown — unpicked pairs stay hidden."))
 if "whitelist" not in st.session_state:
-    st.session_state["whitelist"] = load_whitelist()
-wl = st.sidebar.multiselect(t("Whitelist Pairs", "Whitelist Pairs"), ALL_PAIRS,
+    st.session_state["whitelist"], st.session_state["only_whitelist"] = load_whitelist()
+wl = st.sidebar.multiselect(t("Whitelist Pairs", "Whitelist Pairs"), ALL_PAIRS + FX_PAIRS,
                             key="whitelist")
+only_wl = st.sidebar.checkbox(t("⭐ Whitelist Pair တွေပဲ ပြမယ်", "⭐ Show only whitelisted pairs"),
+                              key="only_whitelist")
 if st.sidebar.button(t("💾 Whitelist သိမ်းမယ်", "💾 Save Whitelist")):
-    save_whitelist(wl)
+    save_whitelist(wl, only_wl)
     st.sidebar.success(t("သိမ်းပြီးပါပြီ။", "Saved."))
 if st.sidebar.button(t("↩️ မူလ 11 ခု ပြန်ထား", "↩️ Reset to the original 11")):
     st.session_state["whitelist"] = list(DEFAULT_PAIRS)
-    save_whitelist(list(DEFAULT_PAIRS))
+    st.session_state["only_whitelist"] = False
+    save_whitelist(list(DEFAULT_PAIRS), False)
     st.rerun()
-st.sidebar.caption(t("Whitelist ကို App ဖိုင်ထဲ သိမ်းထားပါတယ်။ App ပြန်တင်ရင် (redeploy) မူလ 11 ခု ပြန်ဖြစ်သွားနိုင်ပါတယ်။",
-                     "The whitelist is saved in a file next to the app. It may reset to the original 11 on redeploy."))
-PA_PAIRS = wl if wl else list(DEFAULT_PAIRS)
+st.sidebar.caption(t("ပုံမှန်အားဖြင့် Pair ၈၆ ခု လုံး (Crypto 70 + Forex 16) ရွေးလို့ရပါတယ်။ အမှန်ခြစ်ထားမှ ရွေးထားတဲ့ Whitelist Pair တွေပဲ ပေါ်မယ်။ Whitelist ကို App ဖိုင်ထဲ သိမ်းထားပါတယ်။ App ပြန်တင်ရင် (redeploy) မူလ 11 ခု ပြန်ဖြစ်သွားနိုင်ပါတယ်။",
+                     "All 86 pairs (70 crypto + 16 Forex) are available by default. Tick the box to show only your whitelisted pairs. The whitelist is saved in a file next to the app and may reset to the original 11 on redeploy."))
+PA_PAIRS = wl if (only_wl and wl) else (ALL_PAIRS + FX_PAIRS)
 
 tabs = st.tabs([
     t("📊 1. Technical Analysis", "📊 1. Technical Analysis"),
@@ -189,23 +201,37 @@ def fetch_news(query, n=4):
 TV_MAP = {"NVDAUSDT": "NASDAQ:NVDA", "SNDKUSDT": "NASDAQ:SNDK"}
 
 def chart_link_buttons(pair):
-    """4 chart routes for a pair: TradingView + Binance open the pair directly;
-    ProRealTime + GoCharting open the platform (search the pair inside)."""
-    tv_sym = TV_MAP.get(pair, f"BINANCE:{pair}")
-    st.subheader(t("📈 Chart ဖွင့်ရန် — လမ်းကြောင်း ၄ ခု", "📈 Open Chart — 4 Routes"))
-    st.write(t("TradingView နဲ့ Binance က Pair အတိုင်း တိုက်ရိုက်ဖွင့်ပေးပါတယ်။ ProRealTime နဲ့ GoCharting ကတော့ Platform ဖွင့်ပြီး Pair ကို အထဲမှာ ရှာရပါမယ်။",
-               "TradingView and Binance open this pair directly. In ProRealTime and GoCharting, open the platform and search the pair inside."))
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        st.link_button("📈 TradingView", f"https://www.tradingview.com/chart/?symbol={tv_sym}")
-    with c2:
-        st.link_button("🟡 Binance Chart", f"https://www.binance.com/en/futures/{pair}")
-    with c3:
-        st.link_button("📊 ProRealTime Web", "https://www4.prorealtime.com/en/")
-    with c4:
-        st.link_button("📉 GoCharting", "https://gocharting.com/")
-    st.caption(t("ProRealTime Web (Free): Indicator 25 ခု, Chart 10 ခု, Crypto + ရွှေ Real-time။ GoCharting (Free): Indicator အကန့်အသတ်မရှိ, Replay + Paper Trading။",
-                 "ProRealTime Web (free): 25 indicators, 10 charts, real-time crypto + gold. GoCharting (free): unlimited indicators, replay + paper trading."))
+    """Chart routes for a pair: TradingView + Binance open the pair directly;
+    ProRealTime + GoCharting open the platform (search the pair inside).
+    Forex has no Binance chart — 3 routes instead of 4."""
+    is_fx = pair in FX_PAIRS
+    tv_sym = f"FX:{pair}" if is_fx else TV_MAP.get(pair, f"BINANCE:{pair}")
+    n_routes = 3 if is_fx else 4
+    st.subheader(t(f"📈 Chart ဖွင့်ရန် — လမ်းကြောင်း {n_routes} ခု", f"📈 Open Chart — {n_routes} Routes"))
+    if is_fx:
+        st.write(t("Forex က Binance မှာ မရှိလို့ Binance Chart မပါဘူး — TradingView မှာ Pair အတိုင်း တိုက်ရိုက်ဖွင့်ပေးပါတယ်။ ProRealTime နဲ့ GoCharting ကတော့ Platform ဖွင့်ပြီး Pair ကို အထဲမှာ ရှာရပါမယ်။",
+                   "Forex isn't on Binance, so there's no Binance chart — TradingView opens this pair directly. In ProRealTime and GoCharting, open the platform and search the pair inside."))
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            st.link_button("📈 TradingView", f"https://www.tradingview.com/chart/?symbol={tv_sym}")
+        with c2:
+            st.link_button("📊 ProRealTime Web", "https://www4.prorealtime.com/en/")
+        with c3:
+            st.link_button("📉 GoCharting", "https://gocharting.com/")
+    else:
+        st.write(t("TradingView နဲ့ Binance က Pair အတိုင်း တိုက်ရိုက်ဖွင့်ပေးပါတယ်။ ProRealTime နဲ့ GoCharting ကတော့ Platform ဖွင့်ပြီး Pair ကို အထဲမှာ ရှာရပါမယ်။",
+                   "TradingView and Binance open this pair directly. In ProRealTime and GoCharting, open the platform and search the pair inside."))
+        c1, c2, c3, c4 = st.columns(4)
+        with c1:
+            st.link_button("📈 TradingView", f"https://www.tradingview.com/chart/?symbol={tv_sym}")
+        with c2:
+            st.link_button("🟡 Binance Chart", f"https://www.binance.com/en/futures/{pair}")
+        with c3:
+            st.link_button("📊 ProRealTime Web", "https://www4.prorealtime.com/en/")
+        with c4:
+            st.link_button("📉 GoCharting", "https://gocharting.com/")
+    st.caption(t("ProRealTime Web (Free): Indicator 25 ခု, Chart 10 ခု, Crypto + ရွှေ + Forex Real-time။ GoCharting (Free): Indicator အကန့်အသတ်မရှိ, Replay + Paper Trading။",
+                 "ProRealTime Web (free): 25 indicators, 10 charts, real-time crypto + gold + Forex. GoCharting (free): unlimited indicators, replay + paper trading."))
 
 @st.cache_data(ttl=300)
 def fetch_klines(symbol, interval, limit=250):
@@ -223,6 +249,48 @@ def fetch_klines(symbol, interval, limit=250):
 def closed_candles(klines):
     now_ms = int(datetime.now(ZoneInfo("UTC")).timestamp() * 1000)
     return [k for k in klines if k[4] <= now_ms]
+
+@st.cache_data(ttl=300)
+def fetch_fx_klines(pair, interval):
+    """Yahoo Finance OHLC -> list of (o, h, l, c, close_ms) or None.
+    1d: 2y daily bars. 4h: 1h bars resampled to 4h."""
+    try:
+        sym = FX_YAHOO[pair]
+        if interval == "1d":
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=2y&interval=1d"
+        else:
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=60d&interval=60m"
+        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+        res = r.json()["chart"]["result"][0]
+        ts = res["timestamp"]
+        q = res["indicators"]["quote"][0]
+        rows = []
+        for i in range(len(ts)):
+            o, h, l, c = q["open"][i], q["high"][i], q["low"][i], q["close"][i]
+            if None in (o, h, l, c):
+                continue
+            rows.append([ts[i], float(o), float(h), float(l), float(c)])
+        if interval != "1d":
+            df = pd.DataFrame(rows, columns=["ts", "o", "h", "l", "c"])
+            df["dt"] = pd.to_datetime(df["ts"], unit="s", utc=True)
+            df = df.set_index("dt").resample("4h").agg({"o": "first", "h": "max", "l": "min", "c": "last"}).dropna()
+            rows = [[int(idx.timestamp()), float(rw["o"]), float(rw["h"]), float(rw["l"]), float(rw["c"])] for idx, rw in df.iterrows()]
+        step_s = 86400 if interval == "1d" else 14400
+        return [(o, h, l, c, (t + step_s) * 1000) for t, o, h, l, c in rows]
+    except Exception:
+        return None
+
+def get_pair_klines(pair, interval, limit=250):
+    """Route to Binance (crypto) or Yahoo (Forex)."""
+    if pair in FX_PAIRS:
+        return fetch_fx_klines(pair, interval)
+    return fetch_klines(pair, interval)
+
+def get_live_price(pair):
+    """(price, change%) for Tab 5: Yahoo for Forex, Binance for crypto."""
+    if pair in FX_PAIRS:
+        return fetch_yahoo(FX_YAHOO[pair])
+    return fetch_binance_ticker(pair)
 
 def sma(values, n):
     if len(values) < n:
@@ -533,11 +601,11 @@ with tabs[0]:
     pa_pair = st.selectbox(t("Pair ရွေးပါ", "Select Pair"), PA_PAIRS, key="pa_pair")
     chart_link_buttons(pa_pair)
 
-    k1d = fetch_klines(pa_pair, "1d", 250)
-    k4h = fetch_klines(pa_pair, "4h", 250)
+    k1d = get_pair_klines(pa_pair, "1d", 250)
+    k4h = get_pair_klines(pa_pair, "4h", 250)
     if not k1d or not k4h:
-        st.warning(t("Binance က Data ဆွဲမရပါ — အင်တာနက် စစ်ပြီး Refresh လုပ်ပါ။",
-                     "Could not fetch Binance data — check your connection and refresh."))
+        st.warning(t("Data ဆွဲမရပါ — အင်တာနက် စစ်ပြီး Refresh လုပ်ပါ။",
+                     "Could not fetch data — check your connection and refresh."))
     else:
         c1d, c4h = closed_candles(k1d), closed_candles(k4h)
         price = c1d[-1][3]
@@ -847,7 +915,7 @@ with tabs[4]:
             st.session_state["ls_pair"] = PA_PAIRS[0]
         ls_pair = st.selectbox(t("Pair", "Pair"), PA_PAIRS, key="ls_pair")
         if st.button(t("📥 Live Price ယူမယ်", "📥 Get Live Price"), key="ls_live_btn"):
-            lp, _lp_chg = fetch_binance_ticker(ls_pair)
+            lp, _lp_chg = get_live_price(ls_pair)
             if lp is not None:
                 st.session_state["ls_entry_input"] = float(lp)
                 st.success(t(f"Live Price: ${lp:,.2f} — Entry မှာ ထည့်ပြီးပြီ။",
