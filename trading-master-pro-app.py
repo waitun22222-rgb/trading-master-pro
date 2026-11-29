@@ -207,27 +207,32 @@ PRT_APP_INTENT = ("intent://#Intent;action=android.intent.action.MAIN;"
                   "category=android.intent.category.LAUNCHER;package=com.prorealtime.prtmobile;"
                   "S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.prorealtime.prtmobile;end")
 
+# GoCharting Android app — same direct-open intent as ProRealTime.
+GC_APP_INTENT = ("intent://#Intent;action=android.intent.action.MAIN;"
+                 "category=android.intent.category.LAUNCHER;package=com.gocharting.gocharting;"
+                 "S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.gocharting.gocharting;end")
+
 def chart_link_buttons(pair):
     """Chart routes for a pair: TradingView + Binance open the pair directly;
-    ProRealTime + GoCharting open the platform (search the pair inside).
+    ProRealTime + GoCharting open the app directly (search the pair inside).
     Forex has no Binance chart — 3 routes instead of 4."""
     is_fx = pair in FX_PAIRS
     tv_sym = f"FX:{pair}" if is_fx else TV_MAP.get(pair, f"BINANCE:{pair}")
     n_routes = 3 if is_fx else 4
     st.subheader(t(f"📈 Chart ဖွင့်ရန် — လမ်းကြောင်း {n_routes} ခု", f"📈 Open Chart — {n_routes} Routes"))
     if is_fx:
-        st.write(t("Forex က Binance မှာ မရှိလို့ Binance Chart မပါဘူး — TradingView မှာ Pair အတိုင်း တိုက်ရိုက်ဖွင့်ပေးပါတယ်။ ProRealTime နဲ့ GoCharting ကတော့ Platform ဖွင့်ပြီး Pair ကို အထဲမှာ ရှာရပါမယ်။",
-                   "Forex isn't on Binance, so there's no Binance chart — TradingView opens this pair directly. In ProRealTime and GoCharting, open the platform and search the pair inside."))
+        st.write(t("Forex က Binance မှာ မရှိလို့ Binance Chart မပါဘူး — TradingView မှာ Pair အတိုင်း တိုက်ရိုက်ဖွင့်ပေးပါတယ်။ ProRealTime နဲ့ GoCharting ကတော့ App ဖွင့်ပြီး Pair ကို အထဲမှာ ရှာရပါမယ်။",
+                   "Forex isn't on Binance, so there's no Binance chart — TradingView opens this pair directly. In ProRealTime and GoCharting, open the app and search the pair inside."))
         c1, c2, c3 = st.columns(3)
         with c1:
             st.link_button("📈 TradingView", f"https://www.tradingview.com/chart/?symbol={tv_sym}")
         with c2:
             st.link_button("📊 ProRealTime App", PRT_APP_INTENT)
         with c3:
-            st.link_button("📉 GoCharting", "https://gocharting.com/")
+            st.link_button("📉 GoCharting App", GC_APP_INTENT)
     else:
-        st.write(t("TradingView နဲ့ Binance က Pair အတိုင်း တိုက်ရိုက်ဖွင့်ပေးပါတယ်။ ProRealTime နဲ့ GoCharting ကတော့ Platform ဖွင့်ပြီး Pair ကို အထဲမှာ ရှာရပါမယ်။",
-                   "TradingView and Binance open this pair directly. In ProRealTime and GoCharting, open the platform and search the pair inside."))
+        st.write(t("TradingView နဲ့ Binance က Pair အတိုင်း တိုက်ရိုက်ဖွင့်ပေးပါတယ်။ ProRealTime နဲ့ GoCharting ကတော့ App ဖွင့်ပြီး Pair ကို အထဲမှာ ရှာရပါမယ်။",
+                   "TradingView and Binance open this pair directly. In ProRealTime and GoCharting, open the app and search the pair inside."))
         c1, c2, c3, c4 = st.columns(4)
         with c1:
             st.link_button("📈 TradingView", f"https://www.tradingview.com/chart/?symbol={tv_sym}")
@@ -236,9 +241,9 @@ def chart_link_buttons(pair):
         with c3:
             st.link_button("📊 ProRealTime App", PRT_APP_INTENT)
         with c4:
-            st.link_button("📉 GoCharting", "https://gocharting.com/")
-    st.caption(t("ProRealTime ခလုတ် နှိပ်တာနဲ့ App တိုက်ရိုက်ပွင့်တယ် (မသွင်းရသေးရင် Play Store ကိုရောက်မယ် — App မရှိသေးရင် [ProRealTime App](https://play.google.com/store/apps/details?id=com.prorealtime.prtmobile) သွင်းပါ)။ GoCharting က [App](https://play.google.com/store/apps/details?id=com.gocharting.gocharting) သွင်းပြီး ပထမတစ်ခါ Free Account ဖွင့်ရတယ်။ Laptop မှာ ProRealTime က ဒီ [Web](https://www.prorealtime.com/en/web) ကနေ ဖွင့်ပါ။",
-                 "ProRealTime button opens the app directly (Play Store if not installed — get the [ProRealTime App](https://play.google.com/store/apps/details?id=com.prorealtime.prtmobile) if you don't have it). GoCharting needs its [app](https://play.google.com/store/apps/details?id=com.gocharting.gocharting) + a free account the first time. On a laptop, open ProRealTime on the [Web](https://www.prorealtime.com/en/web)."))
+            st.link_button("📉 GoCharting App", GC_APP_INTENT)
+    st.caption(t("ProRealTime နဲ့ GoCharting ခလုတ် နှိပ်တာနဲ့ App တိုက်ရိုက်ပွင့်တယ် (မသွင်းရသေးရင် Play Store ကိုရောက်မယ်)။ GoCharting က ပထမတစ်ခါ Free Account ဖွင့်ရတယ်။ Laptop မှာ: [ProRealTime Web](https://www.prorealtime.com/en/web) · [GoCharting Web](https://gocharting.com/)",
+                 "ProRealTime and GoCharting buttons open the apps directly (Play Store if not installed). GoCharting needs a free account the first time. On a laptop: [ProRealTime Web](https://www.prorealtime.com/en/web) · [GoCharting Web](https://gocharting.com/)"))
 
 @st.cache_data(ttl=300)
 def fetch_klines(symbol, interval, limit=250):
