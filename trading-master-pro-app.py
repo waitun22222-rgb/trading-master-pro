@@ -157,6 +157,87 @@ def fetch_yahoo(symbol):
     except Exception:
         return None, None
 
+@st.cache_data(ttl=600)
+def fetch_stock_analysis(symbol):
+    """1y daily closes from Yahoo chart API -> trend/momentum/levels dict, or None."""
+    try:
+        r = requests.get(
+            f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=1y&interval=1d",
+            headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+        res = r.json()["chart"]["result"][0]
+        closes = [c for c in res["indicators"]["quote"][0]["close"] if c is not None]
+        if len(closes) < 60:
+            return None
+        price = closes[-1]
+        return {
+            "price": price,
+            "chg": res["meta"].get("regularMarketChangePercent"),
+            "chg_1w": (price / closes[-6] - 1) * 100 if len(closes) >= 6 else None,
+            "chg_1m": (price / closes[-23] - 1) * 100 if len(closes) >= 23 else None,
+            "ma50": sma(closes, 50), "ma200": sma(closes, 200),
+            "rsi": rsi_wilder(closes, 14),
+            "hi52": max(closes), "lo52": min(closes),
+        }
+    except Exception:
+        return None
+
+def stock_analysis_text(a, symbol, name):
+    """Short complete analysis (3 lines) for a picked US stock — Burmese + English."""
+    price, ma50, ma200 = a["price"], a["ma50"], a["ma200"]
+    rsi, hi52, lo52 = a["rsi"], a["hi52"], a["lo52"]
+    # --- trend ---
+    if ma200 is not None and ma50 is not None:
+        if price > ma50 and price > ma200:
+            trend_mm = f"အတက်လမ်းကြောင်း ထဲမှာ — MA50 ({fmt_p(ma50)}) ရော MA200 ({fmt_p(ma200)}) ရော အပေါ်မှာရှိတယ်"
+            trend_en = f"in an uptrend — above both MA50 ({fmt_p(ma50)}) and MA200 ({fmt_p(ma200)})"
+        elif price < ma50 and price < ma200:
+            trend_mm = f"အကျလမ်းကြောင်း ထဲမှာ — MA50 ({fmt_p(ma50)}) ရော MA200 ({fmt_p(ma200)}) ရော အောက်မှာရှိတယ်"
+            trend_en = f"in a downtrend — below both MA50 ({fmt_p(ma50)}) and MA200 ({fmt_p(ma200)})"
+        else:
+            trend_mm = f"လမ်းကြောင်း မရှင်းသေးဘူး — MA50 နဲ့ MA200 သဘောမတူဘူး (MA50 {fmt_p(ma50)}, MA200 {fmt_p(ma200)})"
+            trend_en = f"trend unclear — MA50 and MA200 disagree (MA50 {fmt_p(ma50)}, MA200 {fmt_p(ma200)})"
+    elif ma50 is not None:
+        trend_mm = f"MA200 data မလုံလောက် (သမိုင်း တိုသေးတယ်) — MA50 ({fmt_p(ma50)}) နဲ့ပဲ စစ်ထားတယ်"
+        trend_en = f"not enough MA200 data (short history) — checked with MA50 ({fmt_p(ma50)}) only"
+    else:
+        trend_mm = "Trend တွက်မရပါ (data မလုံလောက်)"
+        trend_en = "Trend n/a (not enough data)"
+    # --- momentum ---
+    if rsi is not None:
+        if rsi >= 70:
+            mom_mm = f"RSI {rsi:.0f} — Overbought (အရမ်းတက်နေပြီ)၊ အနားယူတာ (Pullback) ဖြစ်နိုင်တယ်"
+            mom_en = f"RSI {rsi:.0f} — overbought, a pullback is possible"
+        elif rsi <= 30:
+            mom_mm = f"RSI {rsi:.0f} — Oversold (အရမ်းကျနေပြီ)၊ ပြန်တက်ဖို့ ဖြစ်နိုင်တယ်"
+            mom_en = f"RSI {rsi:.0f} — oversold, a bounce is possible"
+        else:
+            mom_mm = f"RSI {rsi:.0f} — ပုံမှန်အခြေအနေ (Overbought / Oversold မဟုတ်ဘူး)"
+            mom_en = f"RSI {rsi:.0f} — neutral (neither overbought nor oversold)"
+    else:
+        mom_mm = "RSI တွက်မရပါ"
+        mom_en = "RSI n/a"
+    chg1m = a["chg_1m"]
+    if chg1m is not None:
+        mom_mm += f" · 1 လ အတွင်း {chg1m:+.1f}% {'တက်ထား' if chg1m >= 0 else 'ကျထား'}တယ်"
+        mom_en += f" · {chg1m:+.1f}% over the last month"
+    # --- key levels ---
+    from_high = (price / hi52 - 1) * 100
+    below = [x for x in (lo52, ma200) if x is not None and x < price]
+    sup = max(below) if below else lo52
+    lvl_mm = (f"52-Week High {fmt_p(hi52)} ကနေ {abs(from_high):.0f}% အောက်မှာရှိတယ် · "
+              f"Support အနီးဆုံး {fmt_p(sup)} · Resistance {fmt_p(hi52)}")
+    lvl_en = (f"{abs(from_high):.0f}% below its 52-week high {fmt_p(hi52)} · "
+              f"nearest support {fmt_p(sup)} · resistance {fmt_p(hi52)}")
+    mm = (f"**{symbol} ({name}) သုံးသပ်ချက်:**\n"
+          f"• **Trend:** {trend_mm}\n"
+          f"• **Momentum:** {mom_mm}\n"
+          f"• **Key Levels:** {lvl_mm}")
+    en = (f"**{symbol} ({name}) analysis:**\n"
+          f"• **Trend:** {trend_en}\n"
+          f"• **Momentum:** {mom_en}\n"
+          f"• **Key Levels:** {lvl_en}")
+    return t(mm, en)
+
 @st.cache_data(ttl=300)
 def fetch_binance_ticker(symbol):
     """24h ticker from Binance public data API."""
@@ -407,6 +488,24 @@ def sma(values, n):
     if len(values) < n:
         return None
     return sum(values[-n:]) / n
+
+def rsi_wilder(closes, period=14):
+    """RSI (Wilder smoothing) from a list of closes, or None."""
+    if len(closes) < period + 1:
+        return None
+    gains, losses = [], []
+    for i in range(1, len(closes)):
+        d = closes[i] - closes[i - 1]
+        gains.append(max(d, 0))
+        losses.append(max(-d, 0))
+    avg_gain = sum(gains[:period]) / period
+    avg_loss = sum(losses[:period]) / period
+    for i in range(period, len(gains)):
+        avg_gain = (avg_gain * (period - 1) + gains[i]) / period
+        avg_loss = (avg_loss * (period - 1) + losses[i]) / period
+    if avg_loss == 0:
+        return 100.0
+    return 100 - 100 / (1 + avg_gain / avg_loss)
 
 def detect_patterns(closed):
     """Last closed candle: pattern names among Hammer, Shooting Star,
@@ -833,6 +932,24 @@ with tabs[1]:
     fs1, _, _ = st.columns(3)
     show_metric(fs1, f"{fund_stock} — {US_STOCKS[fund_stock]}", fs_price, fs_chg,
                 fmt=price_fmt(fs_price))
+    # --- short complete analysis for the picked stock (Wai 2026-11-30) ---
+    sa = fetch_stock_analysis(fund_stock)
+    if sa:
+        st.subheader(t(f"📋 {fund_stock} သုံးသပ်ချက် အကျဉ်း", f"📋 {fund_stock} — quick analysis"))
+        sa1, sa2, sa3 = st.columns(3)
+        show_metric(sa1, t("1 ပတ် အပြောင်းအလဲ", "1-week change"), sa["chg_1w"], None, fmt="{:+.2f}%")
+        show_metric(sa2, t("1 လ အပြောင်းအလဲ", "1-month change"), sa["chg_1m"], None, fmt="{:+.2f}%")
+        show_metric(sa3, "RSI (14)", sa["rsi"], None, fmt="{:.0f}")
+        sb1, sb2, sb3 = st.columns(3)
+        show_metric(sb1, "MA50", sa["ma50"], None, fmt=price_fmt(sa["ma50"]))
+        show_metric(sb2, "MA200", sa["ma200"], None, fmt=price_fmt(sa["ma200"]))
+        show_metric(sb3, "52W High", sa["hi52"], None, fmt=price_fmt(sa["hi52"]))
+        st.write(stock_analysis_text(sa, fund_stock, US_STOCKS[fund_stock]))
+        st.caption(t("ဒါက ဈေးကွက်အချက်အလက်အရ သုံးသပ်ချက်သာ — ဝယ်ဖို့ / ရောင်းဖို့ အကြံပေးခြင်းမဟုတ်ပါ။ Data: Yahoo Finance (1y daily)။",
+                     "Market-data analysis only — NOT buy/sell advice. Data: Yahoo Finance (1y daily)."))
+    else:
+        st.caption(t("Stock သုံးသပ်ချက် data မရသေးပါ — ပြန်စစ်ပါ။",
+                     "Stock analysis data unavailable — please retry."))
     st.caption(t("S&P 500 / Nasdaq ကျရင် Crypto လည်း အတူလိုက်ကျတတ်တယ်။ VIX 20 အထက်ဆိုရင် ဈေးကွက် ကြောက်နေပြီလို့ ဆိုလိုတယ်။",
                  "When S&P 500 / Nasdaq fall, crypto often follows. VIX above 20 means the market is fearful."))
 
