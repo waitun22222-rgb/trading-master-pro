@@ -1463,7 +1463,7 @@ def analyze_pair_setup(pair):
             else:
                 lo_below = [l for l in lo_big if l < price]
                 sl_ref = max(lo_below) if lo_below else None  # nearest swing low below
-            above = [h for h in hi_big if h > price * 1.01]
+            above = [h for h in hi_big if h > price]
             tp_ref = min(above) if above else None
         else:
             if any(p in ("Shooting Star", "Bearish Engulfing") for p in pat4h):
@@ -1480,7 +1480,7 @@ def analyze_pair_setup(pair):
             else:
                 hi_above = [h for h in hi_big if h > price]
                 sl_ref = min(hi_above) if hi_above else None  # nearest swing high above
-            below = [l for l in lo_big if l < price * 0.99]
+            below = [l for l in lo_big if l < price]
             tp_ref = max(below) if below else None
     rr = None
     if sl_ref and tp_ref:
