@@ -2144,13 +2144,12 @@ with tabs[6]:
         st.session_state["fin_idx"] = _tl.index(_today_lesson)
         st.session_state["fin_sel"] = st.session_state["fin_idx"]
         st.session_state["fin_level_saved"] = _today_lesson["level"]
-    level = st.radio(t("အဆင့် ရွေးပါ", "Choose a level"), FIN_LEVELS,
-                     format_func=lambda l: FIN_LABELS[l], horizontal=True, key="fin_level")
+    # NOTE: read the level from session_state BEFORE any widget is created,
+    # and render the level radio AFTER the nav buttons — the "today" button
+    # sets st.session_state["fin_level"], which Streamlit forbids AFTER the
+    # radio widget with that key has been instantiated in the same run.
+    level = st.session_state["fin_level"]
     lessons = [l for l in FIN_LESSONS if l["level"] == level]
-    if st.session_state.get("fin_level_saved") != level:
-        st.session_state["fin_idx"] = 0
-        st.session_state["fin_sel"] = 0
-        st.session_state["fin_level_saved"] = level
     nav1, nav2, nav3 = st.columns(3)
     if nav1.button(t("⬅️ အရင်တစ်ခန်း", "⬅️ Previous"), key="fin_prev"):
         st.session_state["fin_idx"] = (st.session_state["fin_idx"] - 1) % len(lessons)
@@ -2169,6 +2168,13 @@ with tabs[6]:
         st.session_state["fin_idx"] = (st.session_state["fin_idx"] + 1) % len(lessons)
         st.session_state["fin_sel"] = st.session_state["fin_idx"]
         st.rerun()
+    level = st.radio(t("အဆင့် ရွေးပါ", "Choose a level"), FIN_LEVELS,
+                     format_func=lambda l: FIN_LABELS[l], horizontal=True, key="fin_level")
+    lessons = [l for l in FIN_LESSONS if l["level"] == level]
+    if st.session_state.get("fin_level_saved") != level:
+        st.session_state["fin_idx"] = 0
+        st.session_state["fin_sel"] = 0
+        st.session_state["fin_level_saved"] = level
 
     def _fin_pick():
         st.session_state["fin_idx"] = st.session_state["fin_sel"]
