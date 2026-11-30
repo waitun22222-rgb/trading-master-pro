@@ -1335,7 +1335,9 @@ def analyze_pair_setup(pair):
     c1d, c4h = closed_candles(k1d), closed_candles(k4h)
     if len(c1d) < 60 or len(c4h) < 60:
         return None
-    price = c1d[-1][3]
+    # Reference price = latest CLOSED H4 close (at most 4h old). The D1 close
+    # can be up to 24h stale and made SL/TP distances (and R:R) misleading.
+    price = c4h[-1][3]
     ma_d1 = sma([k[3] for k in c1d], 200)
     ma_h4 = sma([k[3] for k in c4h], 200)
     ma_d1_prev = sma([k[3] for k in c1d[:-10]], 200)
