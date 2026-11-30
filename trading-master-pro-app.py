@@ -126,7 +126,8 @@ tabs = st.tabs([
     t("🌍 2. Fundamental Analysis", "🌍 2. Fundamental Analysis"),
     t("🧠 3. Trading Psychology", "🧠 3. Trading Psychology"),
     t("📓 4. Trading Diary", "📓 4. Trading Diary"),
-    t("🧮 5. Lot Size Calculator", "🧮 5. Lot Size Calculator")
+    t("🧮 5. Lot Size Calculator", "🧮 5. Lot Size Calculator"),
+    t("📝 6. Daily Setup Review", "📝 6. Daily Setup Review")
 ])
 
 tv_symbols = {
@@ -1227,3 +1228,363 @@ with tabs[4]:
                              "⚠️ Margin is over 50% of your balance — the position is large, be careful."))
             st.caption(t("💡 Quantity ကို Exchange ရဲ့ Step Size အတိုင်း အောက်ကို ချပြီး ရိုက်ပါ (ဥပမာ 0.0123 → 0.012)။ Fee (ကော်မရှင်) မပါဝင်သေးပါ။",
                          "💡 Round the quantity DOWN to the exchange's step size (e.g. 0.0123 → 0.012). Trading fees are not included."))
+
+# ==========================================
+# TAB 6: Daily Setup Review — PA + SMC checklist scan.
+# ANALYSIS ONLY, NOT a trade signal. Wai decides entry himself.
+# Scans H4 + D1, scores each pair against the Tab 1 checklists,
+# and writes a short article for the best 1-3 setups of the day.
+# ==========================================
+def swing_points(closed, left=2, right=2):
+    """[(idx, 'H'/'L', price)] simple fractal swing highs/lows."""
+    pts = []
+    for i in range(left, len(closed) - right):
+        h, l = closed[i][1], closed[i][2]
+        if all(h >= closed[j][1] for j in range(i - left, i + right + 1) if j != i):
+            pts.append((i, "H", h))
+        if all(l <= closed[j][2] for j in range(i - left, i + right + 1) if j != i):
+            pts.append((i, "L", l))
+    return pts
+
+def detect_bos(closed, recent=5):
+    """'up'/'down' if the most recent swing high/low was broken by a close
+    within the last `recent` candles, else None."""
+    pts = swing_points(closed)
+    sh = [p for p in pts if p[1] == "H"]
+    sl = [p for p in pts if p[1] == "L"]
+    if sh:
+        idx, _, level = sh[-1]
+        for k in range(idx + 1, min(len(closed), idx + 1 + recent)):
+            if closed[k][3] > level and closed[k - 1][3] <= level:
+                return "up"
+    if sl:
+        idx, _, level = sl[-1]
+        for k in range(idx + 1, min(len(closed), idx + 1 + recent)):
+            if closed[k][3] < level and closed[k - 1][3] >= level:
+                return "down"
+    return None
+
+def detect_sweep(closed, recent=5):
+    """'up' = swept below a recent swing low then closed back above it
+    (bullish sweep); 'down' = swept above a swing high then closed back
+    below it. Checks only the last `recent` candles."""
+    pts = swing_points(closed)
+    seg = closed[-recent:]
+    sl = [p for p in pts if p[1] == "L"]
+    sh = [p for p in pts if p[1] == "H"]
+    if sl:
+        level = sl[-1][2]
+        for k in seg:
+            if k[2] < level and k[3] > level:
+                return "up"
+    if sh:
+        level = sh[-1][2]
+        for k in seg:
+            if k[1] > level and k[3] < level:
+                return "down"
+    return None
+
+def detect_fvg(closed, lookback=12):
+    """Nearest unfilled fair value gap: ('bull', zone_low, zone_high) or
+    ('bear', zone_low, zone_high), or None."""
+    seg = closed[-lookback:]
+    for i in range(len(seg) - 1, 1, -1):
+        if seg[i][2] > seg[i - 2][1]:  # bullish gap
+            lo, hi = seg[i - 2][1], seg[i][2]
+            if closed[-1][3] > hi:
+                return ("bull", lo, hi)
+        if seg[i][1] < seg[i - 2][2]:  # bearish gap
+            lo, hi = seg[i][1], seg[i - 2][2]
+            if closed[-1][3] < lo:
+                return ("bear", lo, hi)
+    return None
+
+def detect_ob(closed, lookback=20):
+    """Last strong impulse candle's preceding opposite candle -> order block.
+    Returns ('bull', low, high) or ('bear', low, high), or None."""
+    seg = closed[-lookback:]
+    bodies = sorted(abs(k[3] - k[0]) for k in seg)
+    med = bodies[len(bodies) // 2] or 1e-9
+    for i in range(len(seg) - 1, 0, -1):
+        o, h, l, c, _ = seg[i]
+        if abs(c - o) >= 2 * med:
+            po, ph, pl, pc, _ = seg[i - 1]
+            if c > o and pc < po:
+                return ("bull", pl, ph)
+            if c < o and pc > po:
+                return ("bear", pl, ph)
+    return None
+
+def near_lows_highs(closed, window=10):
+    """(near_lows, near_highs) for the last closed candle vs the last
+    `window` closed candles (2% band, same rule as the hourly watch)."""
+    seg = closed[-window:]
+    lo10 = min(k[2] for k in seg)
+    hi10 = max(k[1] for k in seg)
+    last = closed[-1]
+    return (last[2] <= lo10 * 1.02, last[1] >= hi10 * 0.98)
+
+@st.cache_data(ttl=1800)
+def analyze_pair_setup(pair):
+    """PA (7) + SMC (5) checklist scan for one pair on D1 + H4.
+    Returns a dict, or None if data is missing."""
+    k1d = get_pair_klines(pair, "1d", 250)
+    k4h = get_pair_klines(pair, "4h", 250)
+    if not k1d or not k4h:
+        return None
+    c1d, c4h = closed_candles(k1d), closed_candles(k4h)
+    if len(c1d) < 60 or len(c4h) < 60:
+        return None
+    price = c1d[-1][3]
+    ma_d1 = sma([k[3] for k in c1d], 200)
+    ma_h4 = sma([k[3] for k in c4h], 200)
+    ma_d1_prev = sma([k[3] for k in c1d[:-10]], 200)
+    # Short-history pairs (e.g. SNDK) have no MA200 yet — fall back to trend.
+    d1_up = (price > ma_d1) if ma_d1 is not None else (price > c1d[-20][3])
+    h4_up = (price > ma_h4) if ma_h4 is not None else (price > c4h[-20][3])
+    slope_up = (ma_d1 >= ma_d1_prev) if (ma_d1 is not None and ma_d1_prev is not None) else d1_up
+    pat4h = detect_patterns(c4h)
+    pat1d = detect_patterns(c1d)
+    bull_pat = [p for p in pat4h + pat1d if p in ("Hammer", "Bullish Engulfing")]
+    bear_pat = [p for p in pat4h + pat1d if p in ("Shooting Star", "Bearish Engulfing")]
+    nl4h, nh4h = near_lows_highs(c4h)
+    nl1d, nh1d = near_lows_highs(c1d)
+    dist_d1 = (price / ma_d1 - 1) * 100 if ma_d1 is not None else None
+    bos = detect_bos(c1d)
+    sweep = detect_sweep(c1d)
+    fvg = detect_fvg(c1d)
+    ob = detect_ob(c1d)
+    pts = swing_points(c1d)
+    hi_pts = [p[2] for p in pts if p[1] == "H"]
+    lo_pts = [p[2] for p in pts if p[1] == "L"]
+    # Bigger swings (5,5) for TP1/SL levels — small (2,2) fractals sit too
+    # close to price and make R:R meaningless.
+    pts_big = swing_points(c1d, left=5, right=5)
+    hi_big = [p[2] for p in pts_big if p[1] == "H"]
+    lo_big = [p[2] for p in pts_big if p[1] == "L"]
+    fib = None
+    if hi_pts and lo_pts:
+        hi, lo = max(hi_pts[-5:]), min(lo_pts[-5:])
+        if hi > lo:
+            fib = (price - lo) / (hi - lo)
+    # --- direction votes ---
+    votes = 0
+    votes += 1 if d1_up else -1
+    votes += 1 if h4_up else -1
+    votes += len(bull_pat) - len(bear_pat)
+    if bos == "up":
+        votes += 1
+    elif bos == "down":
+        votes -= 1
+    direction = "Long" if votes >= 2 else ("Short" if votes <= -2 else "Neutral")
+    is_long = direction == "Long"
+    is_short = direction == "Short"
+    # --- PA checklist (7) ---
+    pa = []
+    pa.append((t("D1 Trend ရှင်းတယ် (MA200 + Slope တူ)", "D1 trend clear (MA200 + slope agree)"),
+               (d1_up and slope_up) or ((not d1_up) and (not slope_up)),
+               t(f"ဈေး {'အပေါ်' if d1_up else 'အောက်'} MA200, Slope {'အတက်' if slope_up else 'အကျ'}" if ma_d1 is not None else "MA200 မရှိ — 20-candle Trend နဲ့ စစ်ထားတယ်",
+                 f"Price {'above' if d1_up else 'below'} MA200, slope {'up' if slope_up else 'down'}" if ma_d1 is not None else "No MA200 yet — checked with 20-candle trend")))
+    pa.append((t("H4 + D1 Align ဖြစ်တယ်", "H4 aligns with D1"),
+               d1_up == h4_up,
+               t("နှစ်ခုလုံး MA200 ရဲ့ " + ("အပေါ်" if d1_up else "အောက်"),
+                 "Both " + ("above" if d1_up else "below") + " MA200")))
+    pat_names = ", ".join(pat4h + pat1d) if (pat4h or pat1d) else t("မရှိ", "none")
+    pat_ok = (is_long and bull_pat and not bear_pat) or (is_short and bear_pat and not bull_pat)
+    pa.append((t("Candle Pattern — Trend ဘက်မှာ", "Candle pattern in trend direction"),
+               bool(pat_ok),
+               t(f"H4: {', '.join(pat4h) if pat4h else '—'} · D1: {', '.join(pat1d) if pat1d else '—'}",
+                 f"H4: {', '.join(pat4h) if pat4h else '—'} · D1: {', '.join(pat1d) if pat1d else '—'}")))
+    loc_ok = (is_long and (nl4h or nl1d)) or (is_short and (nh4h or nh1d))
+    pa.append((t("Pattern နေရာ ကောင်းတယ် (Low/High နား)", "Pattern location good (near low/high)"),
+               bool(loc_ok),
+               t("H4: " + ("Low နား" if nl4h else ("High နား" if nh4h else "အလယ်")) + " · D1: " + ("Low နား" if nl1d else ("High နား" if nh1d else "အလယ်")),
+                 "H4: " + ("near low" if nl4h else ("near high" if nh4h else "middle")) + " · D1: " + ("near low" if nl1d else ("near high" if nh1d else "middle")))))
+    pa.append((t("TF ချင်း Conflict မရှိ", "No conflict between timeframes"),
+               not (bull_pat and bear_pat),
+               t("Bullish + Bearish Pattern နှစ်ခုလုံး ပေါ်နေလား" if (bull_pat and bear_pat) else "Conflict မရှိ",
+                 "Both bullish and bearish patterns showing" if (bull_pat and bear_pat) else "No conflict")))
+    pa.append((t("MA200 နဲ့ အရမ်းမဝေးဘူး (Overextend မဖြစ်)", "Not overextended from MA200"),
+               bool(dist_d1 is not None and abs(dist_d1) <= 15),
+               t(f"MA200 နဲ့ {dist_d1:+.1f}% ကွာနေတယ်" if dist_d1 is not None else "MA200 data မလုံလောက် (သမိုင်း တိုသေးတယ်)",
+                 f"{dist_d1:+.1f}% from MA200" if dist_d1 is not None else "Not enough MA200 data (short history)")))
+    last_d1_green = c1d[-1][3] > c1d[-1][0]
+    pa.append((t("နောက်ဆုံး D1 Candle — Trend ဘက်ကို ပိတ်တယ်", "Last D1 candle closed in trend direction"),
+               (is_long and last_d1_green) or (is_short and not last_d1_green),
+               t("D1 အစိမ်း" if last_d1_green else "D1 အနီ", "D1 green" if last_d1_green else "D1 red")))
+    # --- SMC checklist (5) ---
+    smc = []
+    smc.append((t("BOS — Trend ဘက်ကို Break ထားတယ်", "BOS — broke in trend direction"),
+                (is_long and bos == "up") or (is_short and bos == "down"),
+                t("BOS: " + {"up": "အတက်", "down": "အကျ"}.get(bos, "မရှိ"), "BOS: " + (bos or "none"))))
+    smc.append((t("Liquidity Sweep + ပြန်ဝင်ထားတယ်", "Liquidity sweep + reclaim"),
+                (is_long and sweep == "up") or (is_short and sweep == "down"),
+                t("Sweep: " + {"up": "Low အောက် ဆွဲပြီး ပြန်တက်", "down": "High အပေါ် ဆွဲပြီး ပြန်ကျ"}.get(sweep, "မရှိ"),
+                  "Sweep: " + (sweep or "none"))))
+    smc.append((t("FVG — Trend ဘက်မှာ မပြည့်သေးတဲ့ Gap ရှိတယ်", "FVG — unfilled gap in trend direction"),
+                (is_long and fvg and fvg[0] == "bull") or (is_short and fvg and fvg[0] == "bear"),
+                t(f"FVG: {fvg[0]} {fmt_p(fvg[1])}–{fmt_p(fvg[2])}" if fvg else "FVG: မရှိ",
+                  f"FVG: {fvg[0]} {fmt_p(fvg[1])}–{fmt_p(fvg[2])}" if fvg else "FVG: none")))
+    ob_ok = False
+    ob_note = t("OB: မရှိ", "OB: none")
+    if ob:
+        if is_long and ob[0] == "bull" and ob[2] < price:
+            ob_ok = True
+        if is_short and ob[0] == "bear" and ob[1] > price:
+            ob_ok = True
+        ob_note = t(f"OB ({ob[0]}): {fmt_p(ob[1])}–{fmt_p(ob[2])}", f"OB ({ob[0]}): {fmt_p(ob[1])}–{fmt_p(ob[2])}")
+    smc.append((t("Order Block — Trend ဘက်မှာ ဈေးနားရှိတယ်", "Order block near price, trend side"),
+                ob_ok, ob_note))
+    fib_ok = (is_long and fib is not None and fib < 0.5) or (is_short and fib is not None and fib > 0.5)
+    smc.append((t("Premium / Discount — ဈေးက မှန်တဲ့ Zone ထဲမှာ", "Premium/Discount — price in the right zone"),
+                bool(fib_ok),
+                t(f"Fib: {fib:.0%} — {'Discount' if fib is not None and fib < 0.5 else ('Premium' if fib is not None else '—')}" if fib is not None else "Fib: တွက်မရပါ",
+                  f"Fib: {fib:.0%} — {'Discount' if fib is not None and fib < 0.5 else ('Premium' if fib is not None else '—')}" if fib is not None else "Fib: n/a")))
+    pa_score = sum(1 for _, ok, _ in pa if ok)
+    smc_score = sum(1 for _, ok, _ in smc if ok)
+    # --- SL / TP1 refs ---
+    sl_ref, tp_ref = None, None
+    if is_long or is_short:
+        levels = []
+        if is_long:
+            if any(p in ("Hammer", "Bullish Engulfing") for p in pat4h):
+                levels.append(c4h[-1][2])
+            if any(p in ("Hammer", "Bullish Engulfing") for p in pat1d):
+                levels.append(c1d[-1][2])
+            if ob and ob[0] == "bull":
+                levels.append(ob[1])
+            if sweep == "up":
+                levels.append(min(k[2] for k in c1d[-5:]))
+            levels = [x for x in levels if x < price]
+            if levels:
+                sl_ref = max(levels)  # nearest invalidation below price
+            else:
+                lo_below = [l for l in lo_big if l < price]
+                sl_ref = max(lo_below) if lo_below else None  # nearest swing low below
+            above = [h for h in hi_big if h > price * 1.01]
+            tp_ref = min(above) if above else None
+        else:
+            if any(p in ("Shooting Star", "Bearish Engulfing") for p in pat4h):
+                levels.append(c4h[-1][1])
+            if any(p in ("Shooting Star", "Bearish Engulfing") for p in pat1d):
+                levels.append(c1d[-1][1])
+            if ob and ob[0] == "bear":
+                levels.append(ob[2])
+            if sweep == "down":
+                levels.append(max(k[1] for k in c1d[-5:]))
+            levels = [x for x in levels if x > price]
+            if levels:
+                sl_ref = min(levels)  # nearest invalidation above price
+            else:
+                hi_above = [h for h in hi_big if h > price]
+                sl_ref = min(hi_above) if hi_above else None  # nearest swing high above
+            below = [l for l in lo_big if l < price * 0.99]
+            tp_ref = max(below) if below else None
+    rr = None
+    if sl_ref and tp_ref:
+        rr = abs(tp_ref - price) / abs(price - sl_ref) if price != sl_ref else None
+    return {"pair": pair, "price": price, "direction": direction, "votes": votes,
+            "d1_up": d1_up, "h4_up": h4_up,
+            "pa": pa, "smc": smc, "pa_score": pa_score, "smc_score": smc_score,
+            "total": pa_score + smc_score, "pat_names": pat_names,
+            "ma_d1": ma_d1, "ma_h4": ma_h4, "dist_d1": dist_d1,
+            "bos": bos, "sweep": sweep, "fvg": fvg, "ob": ob, "fib": fib,
+            "sl_ref": sl_ref, "tp_ref": tp_ref, "rr": rr}
+
+def _checklist_rows(items):
+    """Checklist items -> dataframe with ✅/❌."""
+    return pd.DataFrame(
+        [{"✓ / ✗": "✅" if ok else "❌", t("စစ်ဆေးချက်", "Check"): label, t("တွေ့ရှိချက်", "Finding"): note}
+         for label, ok, note in items])
+
+with tabs[5]:
+    st.header(t("📝 Daily Setup Review — PA + SMC Checklist Scan", "📝 Daily Setup Review — PA + SMC Checklist Scan"))
+    st.write(t("တစ်ရက်ကို အကောင်းဆုံး Setup ၁–၃ ခုကို PA နည်းနဲ့ SMC နည်း နှစ်ခုလုံးနဲ့ Checklist တိုက်ဆိုင်ပြီး ဆောင်းပါးအတိုပုံစံနဲ့ သုံးသပ်ပေးပါတယ်။",
+               "Scores the best 1–3 setups of the day against the PA and SMC checklists, written up as short articles."))
+    st.warning(t("⚠️ ဒါက Technical Analysis သုံးသပ်ချက်နဲ့ အကြံပြုချက်သာ ဖြစ်ပါတယ် — Trade ဝင်ဖို့ Signal မဟုတ်ပါ။ ဝင်မဝင်ဆိုတာ ကိုယ်တိုင်ဆုံးဖြတ်ပါ။",
+                "⚠️ This is technical analysis and suggestions only — NOT a trade signal. You decide whether to enter."))
+    scope = st.radio(t("ဘယ် Pair တွေ စစ်မလဲ", "Which pairs to scan"),
+                     [t("11 Default Pairs", "11 Default Pairs"),
+                      t("Whitelist Pairs", "Whitelist Pairs"),
+                      t("All 86 Pairs", "All 86 Pairs")],
+                     horizontal=True, key="setup_scope")
+    if scope.startswith("11"):
+        scan_pairs = list(DEFAULT_PAIRS)
+    elif scope.startswith("Whitelist"):
+        wl, _ = load_whitelist()
+        scan_pairs = list(wl) if wl else list(DEFAULT_PAIRS)
+    else:
+        scan_pairs = list(ALL_PAIRS + FX_PAIRS)
+    if scope.startswith("All"):
+        st.caption(t("All 86 Pairs စစ်ရင် ပထမအကြိမ် ၁ မိနစ်လောက် ကြာနိုင်ပါတယ် — နောက်အကြိမ်တွေက Cache ထဲက မြန်မြန်ရမယ်။",
+                     "Scanning all 86 pairs can take about a minute the first time — later runs are fast from cache."))
+    need_scan = ("setup_results" not in st.session_state
+                 or st.session_state.get("setup_scope_saved") != scope)
+    if st.button(t("🔍 Scan လုပ်မယ် / Refresh", "🔍 Scan / Refresh"), key="setup_scan_btn") or need_scan:
+        with st.spinner(t(f"Pair {len(scan_pairs)} ခု စစ်နေတယ်…", f"Scanning {len(scan_pairs)} pairs…")):
+            res = [analyze_pair_setup(p) for p in scan_pairs]
+            st.session_state["setup_results"] = [r for r in res if r]
+            st.session_state["setup_scope_saved"] = scope
+            st.session_state["setup_time"] = datetime.now(ZoneInfo("Asia/Yangon")).strftime("%d %b %Y, %H:%M")
+    results = st.session_state.get("setup_results", [])
+    if results:
+        st.caption(t(f"Scan အချိန်: {st.session_state.get('setup_time', '')} (Yangon) · Pair {len(results)} ခု စစ်ပြီး",
+                     f"Scanned at: {st.session_state.get('setup_time', '')} (Yangon) · {len(results)} pairs scanned"))
+        ranked = sorted(results, key=lambda r: (r["total"], r["pa_score"]), reverse=True)
+        complete = [r for r in ranked if r["total"] >= 8 and r["direction"] != "Neutral"]
+        if complete:
+            st.subheader(t(f"🏆 ဒီနေ့ အကောင်းဆုံး Setup — {len(complete)} ခု", f"🏆 Today's best setups — {len(complete)}"))
+            for rank, r in enumerate(complete[:3], 1):
+                dir_mm = "Long (အတက်)" if r["direction"] == "Long" else "Short (အကျ)"
+                st.markdown(f"### {rank}. {r['pair']} — {dir_mm} · {r['total']}/12 ✅")
+                ma_txt = fmt_p(r["ma_d1"]) if r["ma_d1"] else "—"
+                dist_txt = f"({r['dist_d1']:+.1f}%)" if r["dist_d1"] is not None else ""
+                st.write(t(f"လက်ရှိဈေး {fmt_p(r['price'])} · MA200 (D1) {ma_txt} {dist_txt} · Pattern: {r['pat_names']}",
+                           f"Price {fmt_p(r['price'])} · MA200 (D1) {ma_txt} {dist_txt} · Pattern: {r['pat_names']}"))
+                st.write(t("**ဘာတွေ့ရလဲ:** ", "**What the chart shows:** ") +
+                         (t(f"D1 Trend က {'အတက်' if r['d1_up'] else 'အကျ'} ဘက်မှာ ရှင်းတယ်။ H4 ကလည်း {'တူညီတဲ့ ဘက်' if r['h4_up'] == r['d1_up'] else 'ဆန့်ကျင်ဘက်'} မှာရှိတယ်။ "
+                            f"{'BOS ' + ('အတက်' if r['bos'] == 'up' else 'အကျ') + ' ဘက် Break ထားတယ်။ ' if r['bos'] else ''}"
+                            f"{'Liquidity Sweep ပြီး ပြန်ဝင်ထားတယ်။ ' if r['sweep'] else ''}"
+                            f"{'FVG Gap တစ်ခု မပြည့်သေးဘူး။ ' if r['fvg'] else ''}",
+                            f"D1 trend is clearly {'up' if r['d1_up'] else 'down'}. H4 is on the {'same' if r['h4_up'] == r['d1_up'] else 'opposite'} side. "
+                            f"{'BOS broke ' + r['bos'] + '. ' if r['bos'] else ''}"
+                            f"{'Liquidity swept and reclaimed. ' if r['sweep'] else ''}"
+                            f"{'An unfilled FVG gap is present. ' if r['fvg'] else ''}")))
+                st.write(t("**PA Checklist** (Tab 1 Rulebook အရ)", "**PA Checklist** (per Tab 1 rulebook)"))
+                st.dataframe(_checklist_rows(r["pa"]), hide_index=True, use_container_width=True)
+                st.write(t("**SMC Checklist** (Tab 1 Rulebook အရ)", "**SMC Checklist** (per Tab 1 rulebook)"))
+                st.dataframe(_checklist_rows(r["smc"]), hide_index=True, use_container_width=True)
+                sl_txt = fmt_p(r["sl_ref"]) if r["sl_ref"] else "—"
+                tp_txt = fmt_p(r["tp_ref"]) if r["tp_ref"] else "—"
+                rr_txt = f"1 : {r['rr']:.2f}" if r["rr"] else "—"
+                st.write(t(f"**Invalidation (SL Ref):** {sl_txt} {'အောက်' if r['direction'] == 'Long' else 'အထက်'} — ဒီဈေးကို {'ဖောက်သွားရင်' if r['direction'] == 'Long' else 'ကျော်သွားရင်'} ဒီ Setup ရဲ့ အကြောင်းပြချက် ပျက်သွားပြီ။ **TP1 Ref:** {tp_txt} · **R:R (TP1 အထိ):** {rr_txt}",
+                           f"**Invalidation (SL ref):** {sl_txt} {'below' if r['direction'] == 'Long' else 'above'} — if price breaks through it, this setup's case is gone. **TP1 ref:** {tp_txt} · **R:R (to TP1):** {rr_txt}"))
+                if r["rr"] and r["rr"] < 2:
+                    st.caption(t("⚠️ TP1 အထိ R:R 1:2 မပြည့်သေးဘူး — TP ကို နောက် Swing High/Low မှာ ထားမှ 1:2 ပြည့်နိုင်တယ်။",
+                                 "⚠️ R:R to TP1 is below 1:2 — only a further swing high/low as TP would reach 1:2."))
+                st.write(t("**စောင့်ကြည့်ရမယ့် အချက်:** ကိုယ့် S/R Zone နဲ့ တိုက်ဆိုင်စစ်ပါ၊ Tab 2 မှာ ဒီနေ့ အရေးကြီး သတင်း (CPI / FOMC / NFP) ရှိမရှိ ကြည့်ပါ၊ London (13:30) / NY (19:30) Session မှာ ဈေးဘယ်လို တုံ့ပြန်လဲ စောင့်ပါ။",
+                           "**What to watch:** check against your own S/R zones, check Tab 2 for any high-impact news today (CPI / FOMC / NFP), and watch how price reacts in the London (13:30) / NY (19:30) sessions."))
+                st.markdown("---")
+        else:
+            st.info(t("📭 ဒီနေ့ Checklist ပြည့်စုံတဲ့ (8/12 အထက်) Setup မရှိဘူး — မဝင်တာက အကောင်းဆုံး ဆုံးဖြတ်ချက်ပါ။ မနက်ဖြန် ပြန်စစ်ပါ။",
+                      "📭 No setup scored 8/12 or higher today — not trading is the best decision. Check again tomorrow."))
+        st.subheader(t("📋 Pair အားလုံး အဆင့်သတ်မှတ်ချက်", "📋 All pairs ranked"))
+        table = pd.DataFrame([{
+            "Pair": r["pair"],
+            t("Direction", "Direction"): r["direction"],
+            "PA": f"{r['pa_score']}/7",
+            "SMC": f"{r['smc_score']}/5",
+            t("စုစုပေါင်း", "Total"): f"{r['total']}/12",
+            "R:R": f"1:{r['rr']:.2f}" if r["rr"] else "—",
+            t("SL Ref", "SL Ref"): fmt_p(r["sl_ref"]) if r["sl_ref"] else "—",
+            t("TP1 Ref", "TP1 Ref"): fmt_p(r["tp_ref"]) if r["tp_ref"] else "—",
+        } for r in ranked])
+        st.dataframe(table, hide_index=True, use_container_width=True)
+    st.subheader(t("✅ ကိုယ်တိုင်စစ်ရန် — App က အလိုလို မစစ်နိုင်တာတွေ", "✅ Check yourself — what the app cannot check"))
+    st.write(t("• ကိုယ့် **S/R Zone** တွေ — ဈေးက Zone နားမှာ ရှိလား၊ Zone ကို ဖောက်ပြီးပြီလား\n• **Tab 2 သတင်း** — ဒီနေ့ CPI / FOMC / NFP လို အရေးကြီး Event ရှိလား\n• **Session အချိန်** — London 13:30 / NY 19:30 Killzone မှာ ဝင်မလား\n• **စိတ်အခြေအနေ** — စိတ်အေးနေလား၊ အရှုံးကို လက်ခံနိုင်လား (Tab 3 ကြည့်ပါ)",
+               "• Your own **S/R zones** — is price at a zone, or has it broken one?\n• **Tab 2 news** — any high-impact event today (CPI / FOMC / NFP)?\n• **Session timing** — entering in the London 13:30 / NY 19:30 killzone?\n• **Mindset** — calm, and able to accept a loss? (see Tab 3)"))
+    st.subheader(t("🛡️ Risk Management + Psychology သတိပေးချက်", "🛡️ Risk Management + Psychology reminder"))
+    st.write(t("• Risk တစ်ကြိမ်ကို **1%** ပဲ — $19 Account ဆို $0.19 (Tab 5 Lot Size Calculator နဲ့ တွက်ပါ)\n• **R:R အနည်းဆုံး 1:2** — 1:2 မပြည့်ရင် မဝင်တာ ပိုကောင်းတယ်\n• **တစ်ကြိမ်မှာ Position တစ်ခု** ပဲ — တစ်နေ့ **အများဆုံး 1 Trade**\n• **တစ်နေ့ အရှုံး ၂ ကြိမ်** ပြည့်ရင် ရပ်ပါ — **Stop Loss ကို ဘယ်တော့မှ မရွှေ့ပါနဲ့**\n• အရှုံးခံရင် စိတ်မပူပါနဲ့ — Loss တစ်ခုက Plan ရဲ့ အစိတ်အပိုင်းပါ၊ Revenge Trade မလုပ်ပါနဲ့",
+               "• Risk only **1%** per trade — on a $19 account that's $0.19 (size it in Tab 5)\n• **R:R at least 1:2** — if it doesn't reach 1:2, skipping is better\n• **One position at a time** — at most **1 trade a day**\n• Stop after **2 losses in a day** — and **never move your stop-loss**\n• A loss is part of the plan, not a failure — no revenge trading"))
+    st.caption(t("ဒီ Tab က စာရင်းအင်းနဲ့ တွက်ချက်မှုအရ သုံးသပ်ချက်သာ — ဈေးကွက်က အမြဲ မှန်တယ်လို့ အာမမခံပါ။ ကိုယ့် Analysis နဲ့ အတည်ပြုပြီးမှ ဆုံးဖြတ်ပါ။",
+                "This tab is a statistical, rules-based review only — the market is never guaranteed. Confirm with your own analysis before deciding."))
