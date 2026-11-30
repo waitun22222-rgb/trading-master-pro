@@ -1046,8 +1046,8 @@ with tabs[1]:
         n_ok = int((fdf[t("အကဲဖြတ်", "Verdict")] == "✅").sum())
         n_warn = int((fdf[t("အကဲဖြတ်", "Verdict")] == "⚠️").sum())
         n_bad = int((fdf[t("အကဲဖြတ်", "Verdict")] == "❌").sum())
-        st.write(t(f"စုစုပေါင်း ၉ ချက်မှာ ✅ {n_ok} ချက် ကောင်းတယ် · ⚠️ {n_warn} ချက် သတိထားရမယ် · ❌ {n_bad} ချက် အားနည်းတယ်။",
-                   f"Of 9 checks: ✅ {n_ok} good · ⚠️ {n_warn} watch · ❌ {n_bad} weak."))
+        st.write(t(f"အကဲဖြတ် ၈ ချက်မှာ ✅ {n_ok} ချက် ကောင်းတယ် · ⚠️ {n_warn} ချက် သတိထားရမယ် · ❌ {n_bad} ချက် အားနည်းတယ်။ (Dividend Yield က အချက်အလက်သက်သက်ပါ)",
+                   f"Of 8 verdict checks: ✅ {n_ok} good · ⚠️ {n_warn} watch · ❌ {n_bad} weak. (Dividend yield is info only.)"))
         st.caption(t("P/E ဆိုတာ ဈေး ÷ တစ်ရှယ်ယာ အမြတ် — ဂဏန်း နည်းလေ စျေးသက်သာလေ။ Growth Stock (NVDA လို) တွေက P/E မြင့်တာ ပုံမှန်ပါ — P/E တစ်ခုတည်းနဲ့ မဆုံးဖြတ်ပါနဲ့၊ Technical (Tab 1) နဲ့ Trend (အပေါ် သုံးသပ်ချက်) နဲ့ပါ တွဲစစ်ပါ။ ဒါက စစ်ဆေးတဲ့ Checklist သက်သက် — ဝယ်ဖို့ အကြံပေးခြင်းမဟုတ်ပါ။",
                      "P/E is price ÷ earnings per share — lower means cheaper. Growth stocks (like NVDA) normally carry a high P/E, so never judge on P/E alone — combine it with the technicals (Tab 1) and the trend analysis above. This is a screening checklist only — NOT buy advice."))
     else:
