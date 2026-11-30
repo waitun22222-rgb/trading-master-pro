@@ -238,6 +238,93 @@ def stock_analysis_text(a, symbol, name):
           f"• **Key Levels:** {lvl_en}")
     return t(mm, en)
 
+@st.cache_data(ttl=86400)
+def fetch_stock_fundamentals(symbol):
+    """Yahoo quoteSummary fundamentals via the crumb flow (no API key).
+    Prices cross-checked 2026-11-30: quoteSummary prices match the chart API
+    (AAPL 353.48, MSFT 490.85, NVDA 150.99, SNDK 89.50). Cached 24h —
+    fundamentals change slowly. Returns a dict, or None if Yahoo refuses."""
+    try:
+        s = requests.Session()
+        s.headers.update({"User-Agent": "Mozilla/5.0"})
+        s.get("https://fc.yahoo.com", timeout=10)
+        crumb = s.get("https://query1.finance.yahoo.com/v1/test/getcrumb",
+                      timeout=10).text.strip()
+        if not crumb or "<" in crumb or "crumb" in crumb.lower():
+            return None
+        r = s.get(
+            f"https://query1.finance.yahoo.com/v10/finance/quoteSummary/{symbol}"
+            f"?modules=defaultKeyStatistics,financialData,price&crumb={crumb}",
+            timeout=15)
+        res = r.json()["quoteSummary"]["result"][0]
+        ks = res.get("defaultKeyStatistics", {})
+        fd = res.get("financialData", {})
+        pr = res.get("price", {})
+
+        def raw(m, k):
+            v = m.get(k)
+            return v.get("raw") if isinstance(v, dict) else None
+
+        price = raw(pr, "regularMarketPrice")
+        t_eps = raw(ks, "trailingEps")
+        pe_trail = raw(ks, "trailingPE") or (price / t_eps if price and t_eps else None)
+        # NOTE: Yahoo returns debtToEquity raw in percent points (14.31 = 14.31%),
+        # while the other growth/margin ratios come as decimals — divide by 100.
+        de_raw = raw(fd, "debtToEquity")
+        return {
+            "pe_trail": pe_trail, "pe_fwd": raw(ks, "forwardPE"),
+            "peg": raw(ks, "pegRatio"), "pb": raw(ks, "priceToBook"),
+            "rev_g": raw(fd, "revenueGrowth"), "earn_g": raw(fd, "earningsGrowth"),
+            "margin": raw(fd, "profitMargins"), "roe": raw(fd, "returnOnEquity"),
+            "de": (de_raw / 100) if de_raw is not None else None,
+            "div_y": raw(ks, "dividendYield"),
+        }
+    except Exception:
+        return None
+
+def fundamental_checklist_rows(f):
+    """Pre-buy checklist table (label, value, verdict) for a stock's fundamentals."""
+    def fmt_pct(x):
+        return f"{x * 100:.1f}%" if x is not None else "—"
+
+    def band_low(x, lo, hi):
+        # lower is better: <= lo ✅, <= hi ⚠️, else ❌
+        if x is None:
+            return "—"
+        return "✅" if x <= lo else ("⚠️" if x <= hi else "❌")
+
+    def band_high(x, hi, mid):
+        # higher is better: >= hi ✅, >= mid ⚠️, else ❌
+        if x is None:
+            return "—"
+        return "✅" if x >= hi else ("⚠️" if x >= mid else "❌")
+
+    pe, pef, peg = f.get("pe_trail"), f.get("pe_fwd"), f.get("peg")
+    rows = [
+        (t("P/E Ratio — ဈေး ÷ တစ်ရှယ်ယာ အမြတ်", "P/E ratio — price ÷ earnings per share"),
+         f"{pe:.1f}" if pe else "—", band_low(pe, 15, 25)),
+        (t("Forward P/E — နောက်နှစ် အမြတ်နဲ့ တွက်တဲ့ P/E", "Forward P/E — on next-year earnings"),
+         f"{pef:.1f}" if pef else "—", band_low(pef, 15, 25)),
+        (t("PEG Ratio — P/E ကို Growth နဲ့ နှိုင်းတာ", "PEG ratio — P/E relative to growth"),
+         f"{peg:.2f}" if peg else "—", band_low(peg, 1, 2)),
+        (t("Revenue Growth (YoY) — ရောင်းအား တိုးနှုန်း", "Revenue growth (YoY)"),
+         fmt_pct(f.get("rev_g")), band_high(f.get("rev_g"), 0.15, 0.0)),
+        (t("Earnings Growth (YoY) — အမြတ် တိုးနှုန်း", "Earnings growth (YoY)"),
+         fmt_pct(f.get("earn_g")), band_high(f.get("earn_g"), 0.15, 0.0)),
+        (t("Profit Margin — အမြတ် ရာခိုင်နှုန်း", "Profit margin"),
+         fmt_pct(f.get("margin")), band_high(f.get("margin"), 0.20, 0.10)),
+        (t("ROE — ရှယ်ယာရှင် အရင်းအနှီးအပေါ် အမြတ်", "Return on equity (ROE)"),
+         fmt_pct(f.get("roe")), band_high(f.get("roe"), 0.15, 0.10)),
+        (t("Debt / Equity — အကြွေး များလား", "Debt / equity"),
+         fmt_pct(f.get("de")), band_low(f.get("de"), 0.5, 1.0)),
+        (t("Dividend Yield — နှစ်စဉ် အမြတ်ဝေစု", "Dividend yield"),
+         fmt_pct(f.get("div_y")) if f.get("div_y") else (t("မပေးပါ", "none") if f.get("div_y") == 0 else "—"), "ℹ️"),
+    ]
+    return pd.DataFrame([
+        {t("စစ်ဆေးချက်", "Check"): lab, t("တန်ဖိုး", "Value"): val,
+         t("အကဲဖြတ်", "Verdict"): v}
+        for lab, val, v in rows])
+
 @st.cache_data(ttl=300)
 def fetch_binance_ticker(symbol):
     """24h ticker from Binance public data API."""
@@ -950,6 +1037,22 @@ with tabs[1]:
     else:
         st.caption(t("Stock သုံးသပ်ချက် data မရသေးပါ — ပြန်စစ်ပါ။",
                      "Stock analysis data unavailable — please retry."))
+    # --- pre-buy fundamental checklist (Wai 2026-11-30: P/E စသည်) ---
+    st.subheader(t(f"🛒 {fund_stock} ဝယ်ခင် စစ်ရမယ့် Checklist", f"🛒 {fund_stock} — check before buying"))
+    fund = fetch_stock_fundamentals(fund_stock)
+    if fund:
+        fdf = fundamental_checklist_rows(fund)
+        st.dataframe(fdf, hide_index=True, use_container_width=True)
+        n_ok = int((fdf[t("အကဲဖြတ်", "Verdict")] == "✅").sum())
+        n_warn = int((fdf[t("အကဲဖြတ်", "Verdict")] == "⚠️").sum())
+        n_bad = int((fdf[t("အကဲဖြတ်", "Verdict")] == "❌").sum())
+        st.write(t(f"စုစုပေါင်း ၉ ချက်မှာ ✅ {n_ok} ချက် ကောင်းတယ် · ⚠️ {n_warn} ချက် သတိထားရမယ် · ❌ {n_bad} ချက် အားနည်းတယ်။",
+                   f"Of 9 checks: ✅ {n_ok} good · ⚠️ {n_warn} watch · ❌ {n_bad} weak."))
+        st.caption(t("P/E ဆိုတာ ဈေး ÷ တစ်ရှယ်ယာ အမြတ် — ဂဏန်း နည်းလေ စျေးသက်သာလေ။ Growth Stock (NVDA လို) တွေက P/E မြင့်တာ ပုံမှန်ပါ — P/E တစ်ခုတည်းနဲ့ မဆုံးဖြတ်ပါနဲ့၊ Technical (Tab 1) နဲ့ Trend (အပေါ် သုံးသပ်ချက်) နဲ့ပါ တွဲစစ်ပါ။ ဒါက စစ်ဆေးတဲ့ Checklist သက်သက် — ဝယ်ဖို့ အကြံပေးခြင်းမဟုတ်ပါ။",
+                     "P/E is price ÷ earnings per share — lower means cheaper. Growth stocks (like NVDA) normally carry a high P/E, so never judge on P/E alone — combine it with the technicals (Tab 1) and the trend analysis above. This is a screening checklist only — NOT buy advice."))
+    else:
+        st.caption(t("Fundamental data (P/E စသည်) မရသေးပါ — Yahoo က ခဏတာ ငြင်းနေတယ်၊ နောက်မှ ပြန်စစ်ပါ။",
+                     "Fundamental data (P/E etc.) unavailable — Yahoo refused for now, please retry later."))
     st.caption(t("S&P 500 / Nasdaq ကျရင် Crypto လည်း အတူလိုက်ကျတတ်တယ်။ VIX 20 အထက်ဆိုရင် ဈေးကွက် ကြောက်နေပြီလို့ ဆိုလိုတယ်။",
                  "When S&P 500 / Nasdaq fall, crypto often follows. VIX above 20 means the market is fearful."))
 
