@@ -1455,9 +1455,10 @@ with tabs[4]:
                          "💡 Round the quantity DOWN to the exchange's step size (e.g. 0.0123 → 0.012). Trading fees are not included."))
 
 # ==========================================
-# TAB 6: Daily Setup Review — PA + SMC checklist scan.
+# TAB 6: Daily Setup Review — Price Action checklist scan (PA only,
+# per Wai 2026-11-30: SMC removed so strategies stay separate).
 # ANALYSIS ONLY, NOT a trade signal. Wai decides entry himself.
-# Scans H4 + D1, scores each pair against the Tab 1 checklists,
+# Scans H4 + D1, scores each pair against the Tab 1 PA checklist,
 # and writes a short article for the best 1-3 setups of the day.
 # ==========================================
 def swing_points(closed, left=2, right=2):
@@ -1551,7 +1552,7 @@ def near_lows_highs(closed, window=10):
 
 @st.cache_data(ttl=1800)
 def analyze_pair_setup(pair):
-    """PA (7) + SMC (5) checklist scan for one pair on D1 + H4.
+    """PA-only (7) checklist scan for one pair on D1 + H4.
     Returns a dict, or None if data is missing."""
     k1d = get_pair_klines(pair, "1d", 250)
     k4h = get_pair_klines(pair, "4h", 250)
@@ -1577,32 +1578,16 @@ def analyze_pair_setup(pair):
     nl4h, nh4h = near_lows_highs(c4h)
     nl1d, nh1d = near_lows_highs(c1d)
     dist_d1 = (price / ma_d1 - 1) * 100 if ma_d1 is not None else None
-    bos = detect_bos(c1d)
-    sweep = detect_sweep(c1d)
-    fvg = detect_fvg(c1d)
-    ob = detect_ob(c1d)
-    pts = swing_points(c1d)
-    hi_pts = [p[2] for p in pts if p[1] == "H"]
-    lo_pts = [p[2] for p in pts if p[1] == "L"]
     # Bigger swings (5,5) for TP1/SL levels — small (2,2) fractals sit too
     # close to price and make R:R meaningless.
     pts_big = swing_points(c1d, left=5, right=5)
     hi_big = [p[2] for p in pts_big if p[1] == "H"]
     lo_big = [p[2] for p in pts_big if p[1] == "L"]
-    fib = None
-    if hi_pts and lo_pts:
-        hi, lo = max(hi_pts[-5:]), min(lo_pts[-5:])
-        if hi > lo:
-            fib = (price - lo) / (hi - lo)
     # --- direction votes ---
     votes = 0
     votes += 1 if d1_up else -1
     votes += 1 if h4_up else -1
     votes += len(bull_pat) - len(bear_pat)
-    if bos == "up":
-        votes += 1
-    elif bos == "down":
-        votes -= 1
     direction = "Long" if votes >= 2 else ("Short" if votes <= -2 else "Neutral")
     is_long = direction == "Long"
     is_short = direction == "Short"
@@ -1639,36 +1624,7 @@ def analyze_pair_setup(pair):
     pa.append((t("နောက်ဆုံး D1 Candle — Trend ဘက်ကို ပိတ်တယ်", "Last D1 candle closed in trend direction"),
                (is_long and last_d1_green) or (is_short and not last_d1_green),
                t("D1 အစိမ်း" if last_d1_green else "D1 အနီ", "D1 green" if last_d1_green else "D1 red")))
-    # --- SMC checklist (5) ---
-    smc = []
-    smc.append((t("BOS — Trend ဘက်ကို Break ထားတယ်", "BOS — broke in trend direction"),
-                (is_long and bos == "up") or (is_short and bos == "down"),
-                t("BOS: " + {"up": "အတက်", "down": "အကျ"}.get(bos, "မရှိ"), "BOS: " + (bos or "none"))))
-    smc.append((t("Liquidity Sweep + ပြန်ဝင်ထားတယ်", "Liquidity sweep + reclaim"),
-                (is_long and sweep == "up") or (is_short and sweep == "down"),
-                t("Sweep: " + {"up": "Low အောက် ဆွဲပြီး ပြန်တက်", "down": "High အပေါ် ဆွဲပြီး ပြန်ကျ"}.get(sweep, "မရှိ"),
-                  "Sweep: " + (sweep or "none"))))
-    smc.append((t("FVG — Trend ဘက်မှာ မပြည့်သေးတဲ့ Gap ရှိတယ်", "FVG — unfilled gap in trend direction"),
-                (is_long and fvg and fvg[0] == "bull") or (is_short and fvg and fvg[0] == "bear"),
-                t(f"FVG: {fvg[0]} {fmt_p(fvg[1])}–{fmt_p(fvg[2])}" if fvg else "FVG: မရှိ",
-                  f"FVG: {fvg[0]} {fmt_p(fvg[1])}–{fmt_p(fvg[2])}" if fvg else "FVG: none")))
-    ob_ok = False
-    ob_note = t("OB: မရှိ", "OB: none")
-    if ob:
-        if is_long and ob[0] == "bull" and ob[2] < price:
-            ob_ok = True
-        if is_short and ob[0] == "bear" and ob[1] > price:
-            ob_ok = True
-        ob_note = t(f"OB ({ob[0]}): {fmt_p(ob[1])}–{fmt_p(ob[2])}", f"OB ({ob[0]}): {fmt_p(ob[1])}–{fmt_p(ob[2])}")
-    smc.append((t("Order Block — Trend ဘက်မှာ ဈေးနားရှိတယ်", "Order block near price, trend side"),
-                ob_ok, ob_note))
-    fib_ok = (is_long and fib is not None and fib < 0.5) or (is_short and fib is not None and fib > 0.5)
-    smc.append((t("Premium / Discount — ဈေးက မှန်တဲ့ Zone ထဲမှာ", "Premium/Discount — price in the right zone"),
-                bool(fib_ok),
-                t(f"Fib: {fib:.0%} — {'Discount' if fib is not None and fib < 0.5 else ('Premium' if fib is not None else '—')}" if fib is not None else "Fib: တွက်မရပါ",
-                  f"Fib: {fib:.0%} — {'Discount' if fib is not None and fib < 0.5 else ('Premium' if fib is not None else '—')}" if fib is not None else "Fib: n/a")))
     pa_score = sum(1 for _, ok, _ in pa if ok)
-    smc_score = sum(1 for _, ok, _ in smc if ok)
     # --- SL / TP1 refs ---
     sl_ref, tp_ref = None, None
     if is_long or is_short:
@@ -1678,10 +1634,6 @@ def analyze_pair_setup(pair):
                 levels.append(c4h[-1][2])
             if any(p in ("Hammer", "Bullish Engulfing") for p in pat1d):
                 levels.append(c1d[-1][2])
-            if ob and ob[0] == "bull":
-                levels.append(ob[1])
-            if sweep == "up":
-                levels.append(min(k[2] for k in c1d[-5:]))
             levels = [x for x in levels if x < price]
             if levels:
                 sl_ref = max(levels)  # nearest invalidation below price
@@ -1695,10 +1647,6 @@ def analyze_pair_setup(pair):
                 levels.append(c4h[-1][1])
             if any(p in ("Shooting Star", "Bearish Engulfing") for p in pat1d):
                 levels.append(c1d[-1][1])
-            if ob and ob[0] == "bear":
-                levels.append(ob[2])
-            if sweep == "down":
-                levels.append(max(k[1] for k in c1d[-5:]))
             levels = [x for x in levels if x > price]
             if levels:
                 sl_ref = min(levels)  # nearest invalidation above price
@@ -1712,10 +1660,8 @@ def analyze_pair_setup(pair):
         rr = abs(tp_ref - price) / abs(price - sl_ref) if price != sl_ref else None
     return {"pair": pair, "price": price, "direction": direction, "votes": votes,
             "d1_up": d1_up, "h4_up": h4_up,
-            "pa": pa, "smc": smc, "pa_score": pa_score, "smc_score": smc_score,
-            "total": pa_score + smc_score, "pat_names": pat_names,
+            "pa": pa, "pa_score": pa_score, "pat_names": pat_names,
             "ma_d1": ma_d1, "ma_h4": ma_h4, "dist_d1": dist_d1,
-            "bos": bos, "sweep": sweep, "fvg": fvg, "ob": ob, "fib": fib,
             "sl_ref": sl_ref, "tp_ref": tp_ref, "rr": rr}
 
 def _checklist_rows(items):
@@ -1725,9 +1671,9 @@ def _checklist_rows(items):
          for label, ok, note in items])
 
 with tabs[5]:
-    st.header(t("📝 Daily Setup Review — PA + SMC Checklist Scan", "📝 Daily Setup Review — PA + SMC Checklist Scan"))
-    st.write(t("တစ်ရက်ကို အကောင်းဆုံး Setup ၁–၃ ခုကို PA နည်းနဲ့ SMC နည်း နှစ်ခုလုံးနဲ့ Checklist တိုက်ဆိုင်ပြီး ဆောင်းပါးအတိုပုံစံနဲ့ သုံးသပ်ပေးပါတယ်။",
-               "Scores the best 1–3 setups of the day against the PA and SMC checklists, written up as short articles."))
+    st.header(t("📝 Daily Setup Review — Price Action Checklist Scan", "📝 Daily Setup Review — Price Action Checklist Scan"))
+    st.write(t("တစ်ရက်ကို အကောင်းဆုံး Setup ၁–၃ ခုကို Price Action Checklist (7 ချက်) နဲ့ တိုက်ဆိုင်ပြီး ဆောင်းပါးအတိုပုံစံနဲ့ သုံးသပ်ပေးပါတယ် — SMC မပါဘူး၊ Strategy ရောထွေးမှာစိုးလို့ PA သက်သက်ပါ။",
+               "Scores the best 1–3 setups of the day against the Price Action checklist (7 items), written up as short articles — PA only, no SMC, so strategies stay separate."))
     st.warning(t("⚠️ ဒါက Technical Analysis သုံးသပ်ချက်နဲ့ အကြံပြုချက်သာ ဖြစ်ပါတယ် — Trade ဝင်ဖို့ Signal မဟုတ်ပါ။ ဝင်မဝင်ဆိုတာ ကိုယ်တိုင်ဆုံးဖြတ်ပါ။",
                 "⚠️ This is technical analysis and suggestions only — NOT a trade signal. You decide whether to enter."))
     scope = st.radio(t("ဘယ် Pair တွေ စစ်မလဲ", "Which pairs to scan"),
@@ -1757,30 +1703,22 @@ with tabs[5]:
     if results:
         st.caption(t(f"Scan အချိန်: {st.session_state.get('setup_time', '')} (Yangon) · Pair {len(results)} ခု စစ်ပြီး",
                      f"Scanned at: {st.session_state.get('setup_time', '')} (Yangon) · {len(results)} pairs scanned"))
-        ranked = sorted(results, key=lambda r: (r["total"], r["pa_score"]), reverse=True)
-        complete = [r for r in ranked if r["total"] >= 8 and r["direction"] != "Neutral"]
+        ranked = sorted(results, key=lambda r: r["pa_score"], reverse=True)
+        complete = [r for r in ranked if r["pa_score"] >= 5 and r["direction"] != "Neutral"]
         if complete:
             st.subheader(t(f"🏆 ဒီနေ့ အကောင်းဆုံး Setup — {len(complete)} ခု", f"🏆 Today's best setups — {len(complete)}"))
             for rank, r in enumerate(complete[:3], 1):
                 dir_mm = "Long (အတက်)" if r["direction"] == "Long" else "Short (အကျ)"
-                st.markdown(f"### {rank}. {r['pair']} — {dir_mm} · {r['total']}/12 ✅")
+                st.markdown(f"### {rank}. {r['pair']} — {dir_mm} · {r['pa_score']}/7 ✅")
                 ma_txt = fmt_p(r["ma_d1"]) if r["ma_d1"] else "—"
                 dist_txt = f"({r['dist_d1']:+.1f}%)" if r["dist_d1"] is not None else ""
                 st.write(t(f"လက်ရှိဈေး {fmt_p(r['price'])} · MA200 (D1) {ma_txt} {dist_txt} · Pattern: {r['pat_names']}",
                            f"Price {fmt_p(r['price'])} · MA200 (D1) {ma_txt} {dist_txt} · Pattern: {r['pat_names']}"))
                 st.write(t("**ဘာတွေ့ရလဲ:** ", "**What the chart shows:** ") +
-                         (t(f"D1 Trend က {'အတက်' if r['d1_up'] else 'အကျ'} ဘက်မှာ ရှင်းတယ်။ H4 ကလည်း {'တူညီတဲ့ ဘက်' if r['h4_up'] == r['d1_up'] else 'ဆန့်ကျင်ဘက်'} မှာရှိတယ်။ "
-                            f"{'BOS ' + ('အတက်' if r['bos'] == 'up' else 'အကျ') + ' ဘက် Break ထားတယ်။ ' if r['bos'] else ''}"
-                            f"{'Liquidity Sweep ပြီး ပြန်ဝင်ထားတယ်။ ' if r['sweep'] else ''}"
-                            f"{'FVG Gap တစ်ခု မပြည့်သေးဘူး။ ' if r['fvg'] else ''}",
-                            f"D1 trend is clearly {'up' if r['d1_up'] else 'down'}. H4 is on the {'same' if r['h4_up'] == r['d1_up'] else 'opposite'} side. "
-                            f"{'BOS broke ' + r['bos'] + '. ' if r['bos'] else ''}"
-                            f"{'Liquidity swept and reclaimed. ' if r['sweep'] else ''}"
-                            f"{'An unfilled FVG gap is present. ' if r['fvg'] else ''}")))
+                         (t(f"D1 Trend က {'အတက်' if r['d1_up'] else 'အကျ'} ဘက်မှာ ရှင်းတယ်။ H4 ကလည်း {'တူညီတဲ့ ဘက်' if r['h4_up'] == r['d1_up'] else 'ဆန့်ကျင်ဘက်'} မှာရှိတယ်။ Pattern: {r['pat_names']}။",
+                            f"D1 trend is clearly {'up' if r['d1_up'] else 'down'}. H4 is on the {'same' if r['h4_up'] == r['d1_up'] else 'opposite'} side. Pattern: {r['pat_names']}.")))
                 st.write(t("**PA Checklist** (Tab 1 Rulebook အရ)", "**PA Checklist** (per Tab 1 rulebook)"))
                 st.dataframe(_checklist_rows(r["pa"]), hide_index=True, use_container_width=True)
-                st.write(t("**SMC Checklist** (Tab 1 Rulebook အရ)", "**SMC Checklist** (per Tab 1 rulebook)"))
-                st.dataframe(_checklist_rows(r["smc"]), hide_index=True, use_container_width=True)
                 sl_txt = fmt_p(r["sl_ref"]) if r["sl_ref"] else "—"
                 tp_txt = fmt_p(r["tp_ref"]) if r["tp_ref"] else "—"
                 rr_txt = f"1 : {r['rr']:.2f}" if r["rr"] else "—"
@@ -1793,15 +1731,13 @@ with tabs[5]:
                            "**What to watch:** check against your own S/R zones, check Tab 2 for any high-impact news today (CPI / FOMC / NFP), and watch how price reacts in the London (13:30) / NY (19:30) sessions."))
                 st.markdown("---")
         else:
-            st.info(t("📭 ဒီနေ့ Checklist ပြည့်စုံတဲ့ (8/12 အထက်) Setup မရှိဘူး — မဝင်တာက အကောင်းဆုံး ဆုံးဖြတ်ချက်ပါ။ မနက်ဖြန် ပြန်စစ်ပါ။",
-                      "📭 No setup scored 8/12 or higher today — not trading is the best decision. Check again tomorrow."))
+            st.info(t("📭 ဒီနေ့ Checklist ပြည့်စုံတဲ့ (5/7 အထက်) Setup မရှိဘူး — မဝင်တာက အကောင်းဆုံး ဆုံးဖြတ်ချက်ပါ။ မနက်ဖြန် ပြန်စစ်ပါ။",
+                      "📭 No setup scored 5/7 or higher today — not trading is the best decision. Check again tomorrow."))
         st.subheader(t("📋 Pair အားလုံး အဆင့်သတ်မှတ်ချက်", "📋 All pairs ranked"))
         table = pd.DataFrame([{
             "Pair": r["pair"],
             t("Direction", "Direction"): r["direction"],
             "PA": f"{r['pa_score']}/7",
-            "SMC": f"{r['smc_score']}/5",
-            t("စုစုပေါင်း", "Total"): f"{r['total']}/12",
             "R:R": f"1:{r['rr']:.2f}" if r["rr"] else "—",
             t("SL Ref", "SL Ref"): fmt_p(r["sl_ref"]) if r["sl_ref"] else "—",
             t("TP1 Ref", "TP1 Ref"): fmt_p(r["tp_ref"]) if r["tp_ref"] else "—",
