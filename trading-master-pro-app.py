@@ -1402,7 +1402,7 @@ with tabs[2]:
         ("စိတ်ငြိမ်မှ Trade လုပ်ပါ — စိတ်ရှုပ်နေချိန်၊ အိပ်ရေးပျက်ချိန်မှာ ဆုံးဖြတ်ချက်တွေ မှားတတ်တယ်။",
          "Trade only with a calm mind. Tired or emotional decisions are usually wrong ones."),
     ]
-    tip_idx = datetime.now().timetuple().tm_yday % len(daily_tips)
+    tip_idx = datetime.now(YGN).timetuple().tm_yday % len(daily_tips)
     tip_mm, tip_en = daily_tips[tip_idx]
     st.subheader(t("📖 ဒီနေ့ရဲ့ ပညာပေး Tip", "📖 Today's Tip"))
     st.success(t(tip_mm, tip_en))
@@ -1439,7 +1439,7 @@ with tabs[2]:
     st.write(t("Trading Psychology နဲ့ Investing အကြောင်း ဆောင်းပါးအတို တစ်နေ့ တစ်ပုဒ် — ဖတ်ပြီး ကိုယ့် Trading / Invest Plan နဲ့ တိုက်ဆိုင်စဉ်းစားပါ။",
                "One short article a day on trading psychology and investing — read it and compare it with your own trading / investing plan."))
     if "edu_idx" not in st.session_state:
-        st.session_state["edu_idx"] = datetime.now().timetuple().tm_yday % len(EDU_ARTICLES)
+        st.session_state["edu_idx"] = datetime.now(YGN).timetuple().tm_yday % len(EDU_ARTICLES)
         st.session_state["edu_sel"] = st.session_state["edu_idx"]
     nav1, nav2, nav3 = st.columns(3)
     if nav1.button(t("⬅️ အရင်တစ်ပုဒ်", "⬅️ Previous"), key="edu_prev"):
@@ -1447,7 +1447,7 @@ with tabs[2]:
         st.session_state["edu_sel"] = st.session_state["edu_idx"]
         st.rerun()
     if nav2.button(t("📅 ဒီနေ့ ဆောင်းပါး", "📅 Today's article"), key="edu_today"):
-        st.session_state["edu_idx"] = datetime.now().timetuple().tm_yday % len(EDU_ARTICLES)
+        st.session_state["edu_idx"] = datetime.now(YGN).timetuple().tm_yday % len(EDU_ARTICLES)
         st.session_state["edu_sel"] = st.session_state["edu_idx"]
         st.rerun()
     if nav3.button(t("နောက်တစ်ပုဒ် ➡️", "Next ➡️"), key="edu_next"):
@@ -2136,7 +2136,7 @@ with tabs[6]:
     FIN_LABELS = {"basic": t("🟢 အခြေခံ (၈ ခန်း)", "🟢 Basics (8)"),
                   "inter": t("🟡 အလယ်အလတ် (၈ ခန်း)", "🟡 Intermediate (8)"),
                   "adv": t("🔴 အဆင့်မြင့် (၈ ခန်း)", "🔴 Advanced (8)")}
-    _today_g = datetime.now().timetuple().tm_yday % len(FIN_LESSONS)
+    _today_g = datetime.now(YGN).timetuple().tm_yday % len(FIN_LESSONS)
     _today_lesson = FIN_LESSONS[_today_g]
     if "fin_level" not in st.session_state:
         st.session_state["fin_level"] = _today_lesson["level"]
@@ -2156,7 +2156,7 @@ with tabs[6]:
         st.session_state["fin_sel"] = st.session_state["fin_idx"]
         st.rerun()
     if nav2.button(t("📅 ဒီနေ့ သင်ခန်းစာ", "📅 Today's lesson"), key="fin_today"):
-        _g = datetime.now().timetuple().tm_yday % len(FIN_LESSONS)
+        _g = datetime.now(YGN).timetuple().tm_yday % len(FIN_LESSONS)
         _les = FIN_LESSONS[_g]
         _ll = [l for l in FIN_LESSONS if l["level"] == _les["level"]]
         st.session_state["fin_level"] = _les["level"]
