@@ -2235,8 +2235,9 @@ def run_backtest(pairs_key, days):
             k1d = fetch_fx_klines(pair, "1d")
             k4h = fetch_fx_klines(pair, "4h")
         else:
-            k1d = fetch_klines(pair, "1d", 250)
-            k4h = fetch_klines(pair, "4h", 300)
+            # D1 needs 200 (MA200) + `days` candles; 4H needs 6/day + outcome window.
+            k1d = fetch_klines(pair, "1d", 220 + days)
+            k4h = fetch_klines(pair, "4h", (days + 10) * 6 + 60)
         if not k1d or not k4h:
             continue
         c1d = closed_candles(k1d)
@@ -2339,10 +2340,12 @@ with tabs[7]:
     else:
         bt_pairs = list(ALL_PAIRS + FX_PAIRS)
     bt_days = st.radio(t("ဘယ်နှရက် ပြန်စမ်းမလဲ", "How many days back to test"),
-                       [14, 30], horizontal=True, key="bt_days")
+                       [14, 30, 180],
+                       format_func=lambda d: t("6 လ", "6 months") if d == 180 else t(f"{d} ရက်", f"{d} days"),
+                       horizontal=True, key="bt_days")
     if bt_scope.startswith("All"):
-        st.caption(t("All 86 Pairs စမ်းရင် ၁–၂ မိနစ်လောက် ကြာနိုင်ပါတယ် — နောက်အကြိမ်တွေက Cache ထဲက မြန်မြန်ရမယ်။",
-                     "Testing all 86 pairs can take 1–2 minutes the first time — later runs are fast from cache."))
+        st.caption(t("All 86 Pairs စမ်းရင် ၁–၂ မိနစ်လောက် ကြာနိုင်ပါတယ် — 6 လ ဆို ပိုကြာနိုင်ပါတယ်။ နောက်အကြိမ်တွေက Cache ထဲက မြန်မြန်ရမယ်။",
+                     "Testing all 86 pairs can take 1–2 minutes the first time — longer for 6 months. Later runs are fast from cache."))
     if st.button(t("▶️ Backtest Run မယ်", "▶️ Run backtest"), key="bt_run"):
         with st.spinner(t(f"ရက် {bt_days} ရက် × Pair {len(bt_pairs)} ခု ပြန်စမ်းနေတယ်…", f"Testing {bt_days} days × {len(bt_pairs)} pairs…")):
             st.session_state["bt_trades"] = run_backtest(tuple(bt_pairs), bt_days)
@@ -2423,5 +2426,5 @@ with tabs[7]:
     elif "bt_trades" in st.session_state and trades is None:
         st.info(t("Signal တစ်ခုမှ မတွေ့ဘူး — Pair Scope ဒါမှမဟုတ် ရက်အရေအတွက် ပြောင်းပြီး ပြန်စမ်းကြည့်ပါ။",
                   "No signals found — try a different pair scope or day count."))
-    st.caption(t("နည်းလမ်း: Signal က D1 ပိတ်ချိန် (06:30 Yangon) မှာ Tab 6 Checklist အတိုင်း စစ်တယ်။ Entry = အဲဒီအချိန်က H4 Close။ စျေးကွက် ရလဒ်က နောက် 10 ရက် (60 × 4H Candle) အတွင်း TP1 / SL ထိမထိ စစ်တယ်။ TP နဲ့ SL နှစ်ခုလုံး တစ်ကင်ဒယ်ထဲ ထိရင် SL ထိတယ်လို့ ယူဆတယ် (conservative)။ Fee / Funding / Slippage မပါဘူး — တကယ့် Result က ဒီထက် နည်းနည်း ဆိုးနိုင်တယ်။ သမိုင်း Result က အနာဂတ်ကို အာမမခံဘူး။",
-                "Method: signals are checked at the D1 close (06:30 Yangon) with the Tab 6 checklist. Entry = the H4 close at that time. The market result is whether TP1 or SL was hit within the next 10 days (60 × 4H candles). If one candle touches both TP and SL, SL counts as hit (conservative). Fees, funding and slippage are excluded — real results would be slightly worse. Past results never guarantee the future."))
+    st.caption(t("နည်းလမ်း: Signal က D1 ပိတ်ချိန် (06:30 Yangon) မှာ Tab 6 Checklist အတိုင်း စစ်တယ်။ Entry = အဲဒီအချိန်က H4 Close။ စျေးကွက် ရလဒ်က နောက် 10 ရက် (60 × 4H Candle) အတွင်း TP1 / SL ထိမထိ စစ်တယ်။ TP နဲ့ SL နှစ်ခုလုံး တစ်ကင်ဒယ်ထဲ ထိရင် SL ထိတယ်လို့ ယူဆတယ် (conservative)။ Fee / Funding / Slippage မပါဘူး — တကယ့် Result က ဒီထက် နည်းနည်း ဆိုးနိုင်တယ်။ သမိုင်း Result က အနာဂတ်ကို အာမမခံဘူး။ Forex Pair တွေက 4H data 60 ရက်ပဲ ရလို့ 6 လ စမ်းရင် သူတို့ရဲ့ နောက် 60 ရက်ပိုင်းပဲ ပါမယ်။",
+                "Method: signals are checked at the D1 close (06:30 Yangon) with the Tab 6 checklist. Entry = the H4 close at that time. The market result is whether TP1 or SL was hit within the next 10 days (60 × 4H candles). If one candle touches both TP and SL, SL counts as hit (conservative). Fees, funding and slippage are excluded — real results would be slightly worse. Past results never guarantee the future. Forex pairs only have 60 days of 4H history, so a 6-month test covers only their last 60 days."))
