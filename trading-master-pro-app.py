@@ -1994,6 +1994,9 @@ def analyze_setup_from(c1d, c4h, pair):
                (is_long and last_d1_green) or (is_short and not last_d1_green),
                t("D1 အစိမ်း" if last_d1_green else "D1 အနီ", "D1 green" if last_d1_green else "D1 red")))
     pa_score = sum(1 for _, ok, _ in pa if ok)
+    # D1 trend bias (MA200 + slope) — used for the counter-trend warning in
+    # Tab 6 and the Long/Short split in Tab 8 (Wai asked 2026-12-02).
+    d1_bias = "Up" if (d1_up and slope_up) else ("Down" if ((not d1_up) and (not slope_up)) else "Mixed")
     # --- SL / TP1 refs ---
     sl_ref, tp_ref = None, None
     if is_long or is_short:
@@ -2028,7 +2031,7 @@ def analyze_setup_from(c1d, c4h, pair):
     if sl_ref and tp_ref:
         rr = abs(tp_ref - price) / abs(price - sl_ref) if price != sl_ref else None
     return {"pair": pair, "price": price, "direction": direction, "votes": votes,
-            "d1_up": d1_up, "h4_up": h4_up,
+            "d1_up": d1_up, "h4_up": h4_up, "d1_bias": d1_bias,
             "pa": pa, "pa_score": pa_score, "pat_names": pat_names,
             "ma_d1": ma_d1, "ma_h4": ma_h4, "dist_d1": dist_d1,
             "sl_ref": sl_ref, "tp_ref": tp_ref, "rr": rr}
@@ -2056,6 +2059,8 @@ with tabs[5]:
                "Scores the best 1–3 setups of the day against the Price Action checklist (7 items), written up as short articles — PA only, no SMC, so strategies stay separate."))
     st.warning(t("⚠️ ဒါက Technical Analysis သုံးသပ်ချက်နဲ့ အကြံပြုချက်သာ ဖြစ်ပါတယ် — Trade ဝင်ဖို့ Signal မဟုတ်ပါ။ ဝင်မဝင်ဆိုတာ ကိုယ်တိုင်ဆုံးဖြတ်ပါ။",
                 "⚠️ This is technical analysis and suggestions only — NOT a trade signal. You decide whether to enter."))
+    st.caption(t("D1 Trend Bias (MA200 + Slope) နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို ⚠️ သတိပေးစာ ပြတယ် — Uptrend မှာ Long ဦးစားပေး၊ Downtrend မှာ Short ဦးစားပေးပါ။",
+                "A setup against the D1 trend bias (MA200 + slope) gets a ⚠️ warning — prefer Long in an uptrend, Short in a downtrend."))
     scope = st.radio(t("ဘယ် Pair တွေ စစ်မလဲ", "Which pairs to scan"),
                      [t("11 Default Pairs", "11 Default Pairs"),
                       t("Whitelist Pairs", "Whitelist Pairs"),
@@ -2090,6 +2095,17 @@ with tabs[5]:
             for rank, r in enumerate(complete[:3], 1):
                 dir_mm = "Long (အတက်)" if r["direction"] == "Long" else "Short (အကျ)"
                 st.markdown(f"### {rank}. {r['pair']} — {dir_mm} · {r['pa_score']}/7 ✅")
+                # Trend-bias warning (Wai asked 2026-12-02): counter-trend
+                # setups get a warning; aligned setups get a green note.
+                _bias = r.get("d1_bias", "Mixed")
+                _counter = (r["direction"] == "Long" and _bias == "Down") or (r["direction"] == "Short" and _bias == "Up")
+                _aligned = (r["direction"] == "Long" and _bias == "Up") or (r["direction"] == "Short" and _bias == "Down")
+                if _counter:
+                    st.warning(t(f"⚠️ {'Downtrend' if _bias == 'Down' else 'Uptrend'} Bias (D1 MA200 + Slope) မှာ {'Long' if r['direction'] == 'Long' else 'Short'} Setup — Counter-Trend မို့ သတိထားပါ။ Backtest မှာ ဒီလို Trend ဆန့်ကျင်တဲ့ Setup တွေ ရှုံးနေတတ်တယ်။",
+                                 f"⚠️ {'Long' if r['direction'] == 'Long' else 'Short'} setup in a {'downtrend' if _bias == 'Down' else 'uptrend'} bias (D1 MA200 + slope) — counter-trend, be careful. Backtests show these counter-trend setups often lose."))
+                elif _aligned:
+                    st.success(t(f"✅ {'Uptrend' if _bias == 'Up' else 'Downtrend'} Bias နဲ့ တူတယ် — {'Long' if r['direction'] == 'Long' else 'Short'} ဦးစားပေးရမယ့် အခြေအနေ။",
+                                 f"✅ Aligned with the {'uptrend' if _bias == 'Up' else 'downtrend'} bias — a setup to prefer {'Long' if r['direction'] == 'Long' else 'Short'} on."))
                 ma_txt = fmt_p(r["ma_d1"]) if r["ma_d1"] else "—"
                 dist_txt = f"({r['dist_d1']:+.1f}%)" if r["dist_d1"] is not None else ""
                 st.write(t(f"လက်ရှိဈေး {fmt_p(r['price'])} · MA200 (D1) {ma_txt} {dist_txt} · Pattern: {r['pat_names']}",
@@ -2118,6 +2134,8 @@ with tabs[5]:
             "Pair": r["pair"],
             t("Direction", "Direction"): r["direction"],
             "PA": f"{r['pa_score']}/7",
+            t("D1 Bias", "D1 Bias"): (("📈 Up" if r.get("d1_bias") == "Up" else ("📉 Down" if r.get("d1_bias") == "Down" else "➖ Mixed"))
+                                     + (" ⚠️" if (r["direction"] == "Long" and r.get("d1_bias") == "Down") or (r["direction"] == "Short" and r.get("d1_bias") == "Up") else "")),
             "R:R": f"1:{r['rr']:.2f}" if r["rr"] else "—",
             t("SL Ref", "SL Ref"): fmt_p(r["sl_ref"]) if r["sl_ref"] else "—",
             t("TP1 Ref", "TP1 Ref"): fmt_p(r["tp_ref"]) if r["tp_ref"] else "—",
@@ -2272,6 +2290,7 @@ def run_backtest(pairs_key, days):
             label = datetime.fromtimestamp((day_close_ms - 86400000) / 1000, tz=ZoneInfo("UTC")).astimezone(YGN).strftime("%d %b")
             trades.append({"ts": day_close_ms, "date": label, "pair": pair,
                            "direction": res["direction"], "score": res["pa_score"],
+                           "bias": res["d1_bias"],
                            "entry": entry, "sl": sl, "tp": tp, "rr": 2.0,
                            "outcome": outcome, "r": r_mult,
                            "outcome_wide": out_w, "r_wide": r_w,
@@ -2285,7 +2304,8 @@ def simulate_backtest(trades, mode, start_equity=1000.0):
     1% risk, SL never moved.
     mode 'undisc': any signal, up to 3 trades/day, 1% risk, SL widened
     to 2% (a loss costs 2R instead of 1R).
-    Returns (equity_curve, stats). 'Open' trades are skipped, not counted."""
+    Returns (equity_curve, stats, picked) — picked is the list of
+    (trade, outcome, r_mult) actually counted, for the Long/Short split."""
     by_day = {}
     for tr in trades:
         by_day.setdefault(tr["ts"], []).append(tr)
@@ -2295,6 +2315,7 @@ def simulate_backtest(trades, mode, start_equity=1000.0):
     total_r = 0.0
     peak = equity
     max_dd = 0.0
+    picked = []
     for ts in sorted(by_day):
         day = sorted(by_day[ts], key=lambda x: (-x["score"], -(x["rr"] or 0)))
         if mode == "disc":
@@ -2317,11 +2338,34 @@ def simulate_backtest(trades, mode, start_equity=1000.0):
             if peak > 0:
                 max_dd = max(max_dd, (peak - equity) / peak * 100)
             curve.append(equity)
+            picked.append((tr, out, r_mult))
     stats = {"trades": n, "wins": wins,
              "win_rate": (wins / n * 100) if n else 0.0,
              "total_r": total_r, "final": equity,
              "pnl": equity - start_equity, "max_dd": max_dd}
-    return curve, stats
+    return curve, stats, picked
+
+
+def _dir_split(picked, start_equity=1000.0):
+    """Per-direction stats (Long vs Short) for the trades a path actually
+    took — each side re-simulated from $1,000 at 1% risk per trade."""
+    out = {}
+    for dirn in ("Long", "Short"):
+        eq = start_equity
+        tot_r = 0.0
+        n = wins = 0
+        for tr, o, r in picked:
+            if tr["direction"] != dirn:
+                continue
+            n += 1
+            tot_r += r
+            if o == "TP":
+                wins += 1
+            eq += r * 0.01 * eq
+        out[dirn] = {"n": n, "wins": wins,
+                     "win_rate": (wins / n * 100) if n else 0.0,
+                     "r": tot_r, "final": eq}
+    return out
 
 
 with tabs[7]:
@@ -2360,8 +2404,8 @@ with tabs[7]:
     if trades:
         st.caption(t(f"စမ်းသပ်ချိန်: {st.session_state.get('bt_time', '')} (Yangon) · Signal {len(trades)} ခု တွေ့တယ် · ဥပမာ Account $1,000 နဲ့ တွက်ထားတယ်",
                      f"Tested at: {st.session_state.get('bt_time', '')} (Yangon) · {len(trades)} signals found · calculated on an example $1,000 account"))
-        disc_curve, disc = simulate_backtest(trades, "disc")
-        und_curve, und = simulate_backtest(trades, "undisc")
+        disc_curve, disc, disc_picked = simulate_backtest(trades, "disc")
+        und_curve, und, und_picked = simulate_backtest(trades, "undisc")
         c1, c2 = st.columns(2)
         with c1:
             st.subheader(t("✅ Discipline လိုက်နာရင်", "✅ With discipline"))
@@ -2379,6 +2423,26 @@ with tabs[7]:
                        f"Final: **${und['final']:,.0f}** ({und['pnl']:+,.0f}) · Max drawdown {und['max_dd']:.1f}%"))
             st.caption(t("Signal အကုန်ဝင်၊ တစ်နေ့ 3 Trade အထိ၊ Risk 1%, Profit 2%, SL 2% ထိ ရွှေ့ (အရှုံး 2R ဖြစ်သွားတယ်)",
                          "Every signal taken, up to 3 trades a day, 1% risk, 2% profit, SL widened to 2% (a loss becomes 2R)"))
+        st.subheader(t("📊 Long vs Short — ဘယ်ဘက်က ရှုံးနေလဲ", "📊 Long vs Short — which side is losing"))
+        disc_split = _dir_split(disc_picked)
+        und_split = _dir_split(und_picked)
+        split_rows = []
+        for label, split in [(t("✅ Discipline", "✅ With discipline"), disc_split),
+                             (t("❌ Discipline မရှိ", "❌ No discipline"), und_split)]:
+            for dirn in ("Long", "Short"):
+                s = split[dirn]
+                split_rows.append({t("လမ်းကြောင်း", "Path"): label,
+                                   t("ဘက်", "Side"): dirn,
+                                   t("Trade", "Trades"): s["n"],
+                                   t("နိုင်", "Wins"): f"{s['wins']} ({s['win_rate']:.0f}%)",
+                                   t("စုစုပေါင်း R", "Total R"): f"{s['r']:+.2f}",
+                                   t("နောက်ဆုံး $", "Final $"): f"${s['final']:,.0f}"})
+        st.dataframe(pd.DataFrame(split_rows), hide_index=True, use_container_width=True)
+        _dl, _ds = disc_split["Long"], disc_split["Short"]
+        if _dl["r"] != _ds["r"]:
+            _worse = "Long" if _dl["r"] < _ds["r"] else "Short"
+            st.info(t(f"Discipline လမ်းကြောင်းမှာ ဒီကာလမှာ {_worse} ဘက်က ပိုရှုံးတယ် — Long {_dl['r']:+.2f}R, Short {_ds['r']:+.2f}R။ Trend Bias နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို Tab 6 မှာ ⚠️ သတိပေးစာ ပြထားတယ်။",
+                      f"On the disciplined path this period the {_worse} side lost more — Long {_dl['r']:+.2f}R, Short {_ds['r']:+.2f}R. Tab 6 shows a ⚠️ warning on setups against the trend bias."))
         st.subheader(t("📈 Account က ဘယ်လို ပြောင်းသွားလဲ (ဥပမာ $1,000)", "📈 How the account moved (example $1,000)"))
         max_len = max(len(disc_curve), len(und_curve))
         chart_df = pd.DataFrame({
@@ -2431,5 +2495,5 @@ with tabs[7]:
     elif "bt_trades" in st.session_state and trades is None:
         st.info(t("Signal တစ်ခုမှ မတွေ့ဘူး — Pair Scope ဒါမှမဟုတ် ရက်အရေအတွက် ပြောင်းပြီး ပြန်စမ်းကြည့်ပါ။",
                   "No signals found — try a different pair scope or day count."))
-    st.caption(t("နည်းလမ်း: Signal က D1 ပိတ်ချိန် (06:30 Yangon) မှာ Tab 6 Checklist အတိုင်း စစ်တယ်။ Entry = အဲဒီအချိန်က H4 Close။ SL = Entry ရဲ့ 1% အောက်/အထက်၊ TP = Entry ရဲ့ 2% အပေါ်/အောက် — Risk 1% / Profit 2% (R:R 1:2) အတိအကျ။ စျေးကွက် ရလဒ်က နောက် 10 ရက် (60 × 4H Candle) အတွင်း TP / SL ထိမထိ စစ်တယ်။ TP နဲ့ SL နှစ်ခုလုံး တစ်ကင်ဒယ်ထဲ ထိရင် SL ထိတယ်လို့ ယူဆတယ် (conservative)။ Fee / Funding / Slippage မပါဘူး — တကယ့် Result က ဒီထက် နည်းနည်း ဆိုးနိုင်တယ်။ သမိုင်း Result က အနာဂတ်ကို အာမမခံဘူး။ Forex Pair တွေက 4H data 60 ရက်ပဲ ရလို့ 6 လ စမ်းရင် သူတို့ရဲ့ နောက် 60 ရက်ပိုင်းပဲ ပါမယ်။",
-                "Method: signals are checked at the D1 close (06:30 Yangon) with the Tab 6 checklist. Entry = the H4 close at that time. SL = 1% below/above entry, TP = 2% above/below entry — exactly Risk 1% / Profit 2% (R:R 1:2). The market result is whether TP or SL was hit within the next 10 days (60 × 4H candles). If one candle touches both TP and SL, SL counts as hit (conservative). Fees, funding and slippage are excluded — real results would be slightly worse. Past results never guarantee the future. Forex pairs only have 60 days of 4H history, so a 6-month test covers only their last 60 days."))
+    st.caption(t("နည်းလမ်း: Signal က D1 ပိတ်ချိန် (06:30 Yangon) မှာ Tab 6 Checklist အတိုင်း စစ်တယ်။ Entry = အဲဒီအချိန်က H4 Close။ SL = Entry ရဲ့ 1% အောက်/အထက်၊ TP = Entry ရဲ့ 2% အပေါ်/အောက် — Risk 1% / Profit 2% (R:R 1:2) အတိအကျ။ စျေးကွက် ရလဒ်က နောက် 10 ရက် (60 × 4H Candle) အတွင်း TP / SL ထိမထိ စစ်တယ်။ TP နဲ့ SL နှစ်ခုလုံး တစ်ကင်ဒယ်ထဲ ထိရင် SL ထိတယ်လို့ ယူဆတယ် (conservative)။ Long vs Short ခွဲပြထားတယ် — ဘယ်ဘက်က ရှုံးနေလဲ ကြည့်လို့ရတယ်။ D1 Trend Bias (MA200 + Slope) နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို Tab 6 မှာ ⚠️ သတိပေးစာ ပြတယ်။ Fee / Funding / Slippage မပါဘူး — တကယ့် Result က ဒီထက် နည်းနည်း ဆိုးနိုင်တယ်။ သမိုင်း Result က အနာဂတ်ကို အာမမခံဘူး။ Forex Pair တွေက 4H data 60 ရက်ပဲ ရလို့ 6 လ စမ်းရင် သူတို့ရဲ့ နောက် 60 ရက်ပိုင်းပဲ ပါမယ်။",
+                "Method: signals are checked at the D1 close (06:30 Yangon) with the Tab 6 checklist. Entry = the H4 close at that time. SL = 1% below/above entry, TP = 2% above/below entry — exactly Risk 1% / Profit 2% (R:R 1:2). The market result is whether TP or SL was hit within the next 10 days (60 × 4H candles). If one candle touches both TP and SL, SL counts as hit (conservative). Long and Short are shown separately, so you can see which side is losing. Tab 6 shows a ⚠️ warning on setups against the D1 trend bias (MA200 + slope). Fees, funding and slippage are excluded — real results would be slightly worse. Past results never guarantee the future. Forex pairs only have 60 days of 4H history, so a 6-month test covers only their last 60 days."))
