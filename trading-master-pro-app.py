@@ -2241,13 +2241,18 @@ def backtest_outcome(direction, entry, sl, tp, forward_4h, rr, max_candles=60):
 
 
 @st.cache_data(ttl=3600)
-def run_backtest(pairs_key, days):
+def run_backtest(pairs_key, days, entry_mode="close"):
     """Simulate Tab 6 PA signals over the last `days` days.
     For each day (at the D1 close, 06:30 Yangon) and each pair, run the same
     Tab 6 checklist on candles up to that close, then check what the market
     actually did over the next 10 days (60 x 4H candles).
     Fixed Risk 1% / Profit 2% (R:R 1:2) — Wai asked 2026-12-01:
     SL = entry ∓1%, TP = entry ±2% for every trade.
+    entry_mode 'close': enter at the H4 close price (market).
+    entry_mode 'limit': limit order at 50% of the signal H4 candle's range
+    below/above the close (Wai asked 2026-12-02) — fills only if price
+    touches it within the next 6 x 4H candles (24h); otherwise 'No Fill'
+    (not counted). Outcome is checked from the fill candle onward.
     Returns a list of trade dicts (App suggestion + market outcome), or None."""
     trades = []
     for pair in pairs_key:
@@ -2275,22 +2280,52 @@ def run_backtest(pairs_key, days):
                 continue
             # Fixed Risk 1% / Profit 2% (R:R 1:2): SL = entry ∓1%,
             # TP = entry ±2%. Undisciplined widens SL to 2%.
-            entry = res["price"]
+            entry_close = res["price"]
+            fwd = [k for k in c4h if k[4] > day_close_ms]
+            label = datetime.fromtimestamp((day_close_ms - 86400000) / 1000, tz=ZoneInfo("UTC")).astimezone(YGN).strftime("%d %b")
+            if entry_mode == "limit":
+                # Limit at 50% of the signal H4 candle's range (half-candle
+                # pullback): Long = close - 0.5*range, Short = close + 0.5*range.
+                h4_last = h4_slice[-1]
+                rng = h4_last[1] - h4_last[2]
+                limit = entry_close - 0.5 * rng if res["direction"] == "Long" else entry_close + 0.5 * rng
+                fill_idx = None
+                for j, k in enumerate(fwd[:6]):  # 24h to fill, else cancel
+                    if (res["direction"] == "Long" and k[2] <= limit) or \
+                       (res["direction"] == "Short" and k[1] >= limit):
+                        fill_idx = j
+                        break
+                if fill_idx is None:
+                    sl_nf = limit * 0.99 if res["direction"] == "Long" else limit * 1.01
+                    tp_nf = limit * 1.02 if res["direction"] == "Long" else limit * 0.98
+                    trades.append({"ts": day_close_ms, "date": label, "pair": pair,
+                                   "direction": res["direction"], "score": res["pa_score"],
+                                   "bias": res["d1_bias"], "fill": None,
+                                   "entry": limit, "sl": sl_nf, "tp": tp_nf, "rr": 2.0,
+                                   "outcome": "No Fill", "r": 0.0,
+                                   "outcome_wide": "No Fill", "r_wide": 0.0,
+                                   "complete": res["pa_score"] >= 5})
+                    continue
+                entry = limit
+                fwd_out = fwd[fill_idx:]
+                fill = fill_idx + 1  # candles waited for the fill
+            else:
+                entry = entry_close
+                fwd_out = fwd
+                fill = None
             if res["direction"] == "Long":
                 sl, tp = entry * 0.99, entry * 1.02
                 sl_wide = entry * 0.98
             else:
                 sl, tp = entry * 1.01, entry * 0.98
                 sl_wide = entry * 1.02
-            fwd = [k for k in c4h if k[4] > day_close_ms]
-            outcome, r_mult, _ = backtest_outcome(res["direction"], entry, sl, tp, fwd, 2.0)
-            out_w, r_w, _ = backtest_outcome(res["direction"], entry, sl_wide, tp, fwd, 2.0)
+            outcome, r_mult, _ = backtest_outcome(res["direction"], entry, sl, tp, fwd_out, 2.0)
+            out_w, r_w, _ = backtest_outcome(res["direction"], entry, sl_wide, tp, fwd_out, 2.0)
             if out_w == "SL":
                 r_w = -2.0  # widened stop loses 2% of account (2R at 1% risk)
-            label = datetime.fromtimestamp((day_close_ms - 86400000) / 1000, tz=ZoneInfo("UTC")).astimezone(YGN).strftime("%d %b")
             trades.append({"ts": day_close_ms, "date": label, "pair": pair,
                            "direction": res["direction"], "score": res["pa_score"],
-                           "bias": res["d1_bias"],
+                           "bias": res["d1_bias"], "fill": fill,
                            "entry": entry, "sl": sl, "tp": tp, "rr": 2.0,
                            "outcome": outcome, "r": r_mult,
                            "outcome_wide": out_w, "r_wide": r_w,
@@ -2327,7 +2362,7 @@ def simulate_backtest(trades, mode, start_equity=1000.0):
                 out, r_mult = tr["outcome"], tr["r"]
             else:
                 out, r_mult = tr["outcome_wide"], tr["r_wide"]
-            if out == "Open":
+            if out in ("Open", "No Fill"):
                 continue
             n += 1
             equity += r_mult * 0.01 * equity
@@ -2392,18 +2427,25 @@ with tabs[7]:
                        [14, 30, 180],
                        format_func=lambda d: t("6 လ", "6 months") if d == 180 else t(f"{d} ရက်", f"{d} days"),
                        horizontal=True, key="bt_days")
+    bt_entry = st.radio(t("Entry ဘယ်လိုဝင်မလဲ", "How to enter"),
+                        [t("Close မှာ Market (အပိတ်ဈေး)", "Market at close"),
+                         t("Limit 50% (Candle ထက်ဝက်)", "Limit 50% (half candle)")],
+                        horizontal=True, key="bt_entry")
+    bt_entry_mode = "limit" if bt_entry.startswith("Limit") else "close"
     if bt_scope.startswith("All"):
         st.caption(t("All 86 Pairs စမ်းရင် ၁–၂ မိနစ်လောက် ကြာနိုင်ပါတယ် — 6 လ ဆို ပိုကြာနိုင်ပါတယ်။ နောက်အကြိမ်တွေက Cache ထဲက မြန်မြန်ရမယ်။",
                      "Testing all 86 pairs can take 1–2 minutes the first time — longer for 6 months. Later runs are fast from cache."))
     if st.button(t("▶️ Backtest Run မယ်", "▶️ Run backtest"), key="bt_run"):
         with st.spinner(t(f"ရက် {bt_days} ရက် × Pair {len(bt_pairs)} ခု ပြန်စမ်းနေတယ်…", f"Testing {bt_days} days × {len(bt_pairs)} pairs…")):
-            st.session_state["bt_trades"] = run_backtest(tuple(bt_pairs), bt_days)
+            st.session_state["bt_trades"] = run_backtest(tuple(bt_pairs), bt_days, bt_entry_mode)
             st.session_state["bt_days_saved"] = bt_days
+            st.session_state["bt_entry_saved"] = bt_entry_mode
             st.session_state["bt_time"] = datetime.now(YGN).strftime("%d %b %Y, %H:%M")
     trades = st.session_state.get("bt_trades")
     if trades:
-        st.caption(t(f"စမ်းသပ်ချိန်: {st.session_state.get('bt_time', '')} (Yangon) · Signal {len(trades)} ခု တွေ့တယ် · ဥပမာ Account $1,000 နဲ့ တွက်ထားတယ်",
-                     f"Tested at: {st.session_state.get('bt_time', '')} (Yangon) · {len(trades)} signals found · calculated on an example $1,000 account"))
+        _bt_entry_lbl = t("Limit 50%", "Limit 50%") if st.session_state.get("bt_entry_saved") == "limit" else t("Close (Market)", "Close (Market)")
+        st.caption(t(f"စမ်းသပ်ချိန်: {st.session_state.get('bt_time', '')} (Yangon) · Signal {len(trades)} ခု တွေ့တယ် · Entry: {_bt_entry_lbl} · ဥပမာ Account $1,000 နဲ့ တွက်ထားတယ်",
+                     f"Tested at: {st.session_state.get('bt_time', '')} (Yangon) · {len(trades)} signals found · Entry: {_bt_entry_lbl} · calculated on an example $1,000 account"))
         disc_curve, disc, disc_picked = simulate_backtest(trades, "disc")
         und_curve, und, und_picked = simulate_backtest(trades, "undisc")
         c1, c2 = st.columns(2)
@@ -2460,13 +2502,14 @@ with tabs[7]:
         for ts in sorted(by_day):
             day = sorted(by_day[ts], key=lambda x: (-x["score"], -(x["rr"] or 0)))
             for tr in [x for x in day if x["complete"]][:1]:
-                if tr["outcome"] == "Open":
+                if tr["outcome"] in ("Open", "No Fill"):
                     continue
                 disc_rows.append({
                     t("ရက်", "Date"): tr["date"], "Pair": tr["pair"],
                     t("ဘက်", "Side"): "Long" if tr["direction"] == "Long" else "Short",
                     "Score": f"{tr['score']}/7",
                     t("Entry", "Entry"): fmt_p(tr["entry"]),
+                    t("Fill", "Fill"): f"{tr['fill']} Candle" if tr.get("fill") else "—",
                     t("SL Ref", "SL Ref"): fmt_p(tr["sl"]),
                     t("TP1 Ref", "TP1 Ref"): fmt_p(tr["tp"]),
                     "R:R": f"1:{tr['rr']:.2f}",
@@ -2495,5 +2538,5 @@ with tabs[7]:
     elif "bt_trades" in st.session_state and trades is None:
         st.info(t("Signal တစ်ခုမှ မတွေ့ဘူး — Pair Scope ဒါမှမဟုတ် ရက်အရေအတွက် ပြောင်းပြီး ပြန်စမ်းကြည့်ပါ။",
                   "No signals found — try a different pair scope or day count."))
-    st.caption(t("နည်းလမ်း: Signal က D1 ပိတ်ချိန် (06:30 Yangon) မှာ Tab 6 Checklist အတိုင်း စစ်တယ်။ Entry = အဲဒီအချိန်က H4 Close။ SL = Entry ရဲ့ 1% အောက်/အထက်၊ TP = Entry ရဲ့ 2% အပေါ်/အောက် — Risk 1% / Profit 2% (R:R 1:2) အတိအကျ။ စျေးကွက် ရလဒ်က နောက် 10 ရက် (60 × 4H Candle) အတွင်း TP / SL ထိမထိ စစ်တယ်။ TP နဲ့ SL နှစ်ခုလုံး တစ်ကင်ဒယ်ထဲ ထိရင် SL ထိတယ်လို့ ယူဆတယ် (conservative)။ Long vs Short ခွဲပြထားတယ် — ဘယ်ဘက်က ရှုံးနေလဲ ကြည့်လို့ရတယ်။ D1 Trend Bias (MA200 + Slope) နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို Tab 6 မှာ ⚠️ သတိပေးစာ ပြတယ်။ Fee / Funding / Slippage မပါဘူး — တကယ့် Result က ဒီထက် နည်းနည်း ဆိုးနိုင်တယ်။ သမိုင်း Result က အနာဂတ်ကို အာမမခံဘူး။ Forex Pair တွေက 4H data 60 ရက်ပဲ ရလို့ 6 လ စမ်းရင် သူတို့ရဲ့ နောက် 60 ရက်ပိုင်းပဲ ပါမယ်။",
-                "Method: signals are checked at the D1 close (06:30 Yangon) with the Tab 6 checklist. Entry = the H4 close at that time. SL = 1% below/above entry, TP = 2% above/below entry — exactly Risk 1% / Profit 2% (R:R 1:2). The market result is whether TP or SL was hit within the next 10 days (60 × 4H candles). If one candle touches both TP and SL, SL counts as hit (conservative). Long and Short are shown separately, so you can see which side is losing. Tab 6 shows a ⚠️ warning on setups against the D1 trend bias (MA200 + slope). Fees, funding and slippage are excluded — real results would be slightly worse. Past results never guarantee the future. Forex pairs only have 60 days of 4H history, so a 6-month test covers only their last 60 days."))
+    st.caption(t("နည်းလမ်း: Signal က D1 ပိတ်ချိန် (06:30 Yangon) မှာ Tab 6 Checklist အတိုင်း စစ်တယ်။ Entry Mode ၂ မျိုး ရှိတယ် — Close (Market): Signal ထွက်တဲ့ H4 Close ဈေးနဲ့ ဝင်။ Limit 50%: Signal Candle ရဲ့ Range ထက်ဝက် ပြန်ဆုတ်တဲ့ဈေးမှာ Limit ထား (Long = Close − Range/2, Short = Close + Range/2)၊ 24 နာရီ (6 × 4H Candle) အတွင်း မထိရင် Order Cancel (No Fill — မရေတွက်)၊ Fill ဖြစ်မှ SL 1% / TP 2% စတွက်တယ်။ SL = Entry ရဲ့ 1% အောက်/အထက်၊ TP = Entry ရဲ့ 2% အပေါ်/အောက် — Risk 1% / Profit 2% (R:R 1:2) အတိအကျ။ စျေးကွက် ရလဒ်က နောက် 10 ရက် (60 × 4H Candle) အတွင်း TP / SL ထိမထိ စစ်တယ်။ TP နဲ့ SL နှစ်ခုလုံး တစ်ကင်ဒယ်ထဲ ထိရင် SL ထိတယ်လို့ ယူဆတယ် (conservative)။ Long vs Short ခွဲပြထားတယ် — ဘယ်ဘက်က ရှုံးနေလဲ ကြည့်လို့ရတယ်။ D1 Trend Bias (MA200 + Slope) နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို Tab 6 မှာ ⚠️ သတိပေးစာ ပြတယ်။ Fee / Funding / Slippage မပါဘူး — တကယ့် Result က ဒီထက် နည်းနည်း ဆိုးနိုင်တယ်။ သမိုင်း Result က အနာဂတ်ကို အာမမခံဘူး။ Forex Pair တွေက 4H data 60 ရက်ပဲ ရလို့ 6 လ စမ်းရင် သူတို့ရဲ့ နောက် 60 ရက်ပိုင်းပဲ ပါမယ်။",
+                "Method: signals are checked at the D1 close (06:30 Yangon) with the Tab 6 checklist. Two entry modes — Close (Market): enter at the H4 close when the signal appears. Limit 50%: place a limit at half the signal candle's range back from the close (Long = close − range/2, Short = close + range/2); if price doesn't touch it within 24 hours (6 × 4H candles) the order is cancelled (No Fill — not counted), and SL 1% / TP 2% are measured from the fill. SL = 1% below/above entry, TP = 2% above/below entry — exactly Risk 1% / Profit 2% (R:R 1:2). The market result is whether TP or SL was hit within the next 10 days (60 × 4H candles). If one candle touches both TP and SL, SL counts as hit (conservative). Long and Short are shown separately, so you can see which side is losing. Tab 6 shows a ⚠️ warning on setups against the D1 trend bias (MA200 + slope). Fees, funding and slippage are excluded — real results would be slightly worse. Past results never guarantee the future. Forex pairs only have 60 days of 4H history, so a 6-month test covers only their last 60 days."))
