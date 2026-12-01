@@ -2228,6 +2228,8 @@ def run_backtest(pairs_key, days):
     For each day (at the D1 close, 06:30 Yangon) and each pair, run the same
     Tab 6 checklist on candles up to that close, then check what the market
     actually did over the next 10 days (60 x 4H candles).
+    Fixed Risk 1% / Profit 2% (R:R 1:2) — Wai asked 2026-12-01:
+    SL = entry ∓1%, TP = entry ±2% for every trade.
     Returns a list of trade dicts (App suggestion + market outcome), or None."""
     trades = []
     for pair in pairs_key:
@@ -2251,18 +2253,26 @@ def run_backtest(pairs_key, days):
             if len(h4_slice) < 60:
                 continue
             res = analyze_setup_from(d1_slice, h4_slice, pair)
-            if not res or res["direction"] == "Neutral" or not res["sl_ref"] or not res["tp_ref"] or not res["rr"]:
+            if not res or res["direction"] == "Neutral":
                 continue
-            entry, sl, tp = res["price"], res["sl_ref"], res["tp_ref"]
+            # Fixed Risk 1% / Profit 2% (R:R 1:2): SL = entry ∓1%,
+            # TP = entry ±2%. Undisciplined widens SL to 2%.
+            entry = res["price"]
+            if res["direction"] == "Long":
+                sl, tp = entry * 0.99, entry * 1.02
+                sl_wide = entry * 0.98
+            else:
+                sl, tp = entry * 1.01, entry * 0.98
+                sl_wide = entry * 1.02
             fwd = [k for k in c4h if k[4] > day_close_ms]
-            outcome, r_mult, _ = backtest_outcome(res["direction"], entry, sl, tp, fwd, res["rr"])
-            # Undisciplined path: SL widened 2x (same TP, so TP pays rr/2).
-            sl_wide = entry - 2 * (entry - sl) if res["direction"] == "Long" else entry + 2 * (sl - entry)
-            out_w, r_w, _ = backtest_outcome(res["direction"], entry, sl_wide, tp, fwd, res["rr"] / 2)
+            outcome, r_mult, _ = backtest_outcome(res["direction"], entry, sl, tp, fwd, 2.0)
+            out_w, r_w, _ = backtest_outcome(res["direction"], entry, sl_wide, tp, fwd, 2.0)
+            if out_w == "SL":
+                r_w = -2.0  # widened stop loses 2% of account (2R at 1% risk)
             label = datetime.fromtimestamp((day_close_ms - 86400000) / 1000, tz=ZoneInfo("UTC")).astimezone(YGN).strftime("%d %b")
             trades.append({"ts": day_close_ms, "date": label, "pair": pair,
                            "direction": res["direction"], "score": res["pa_score"],
-                           "entry": entry, "sl": sl, "tp": tp, "rr": res["rr"],
+                           "entry": entry, "sl": sl, "tp": tp, "rr": 2.0,
                            "outcome": outcome, "r": r_mult,
                            "outcome_wide": out_w, "r_wide": r_w,
                            "complete": res["pa_score"] >= 5})
@@ -2270,10 +2280,11 @@ def run_backtest(pairs_key, days):
 
 
 def simulate_backtest(trades, mode, start_equity=1000.0):
-    """mode 'disc': complete setups only (5/7+), R:R >= 1:2, 1 trade/day
-    (best score), 1% risk, SL never moved.
-    mode 'undisc': any signal, up to 3 trades/day, 5% risk (x2 right after
-    a loss — revenge sizing), SL widened 2x.
+    """Both paths use fixed Risk 1% / Profit 2% (R:R 1:2).
+    mode 'disc': complete setups only (5/7+), 1 trade/day (best score),
+    1% risk, SL never moved.
+    mode 'undisc': any signal, up to 3 trades/day, 1% risk, SL widened
+    to 2% (a loss costs 2R instead of 1R).
     Returns (equity_curve, stats). 'Open' trades are skipped, not counted."""
     by_day = {}
     for tr in trades:
@@ -2284,30 +2295,24 @@ def simulate_backtest(trades, mode, start_equity=1000.0):
     total_r = 0.0
     peak = equity
     max_dd = 0.0
-    prev_loss = False
     for ts in sorted(by_day):
         day = sorted(by_day[ts], key=lambda x: (-x["score"], -(x["rr"] or 0)))
         if mode == "disc":
-            picks = [x for x in day if x["complete"] and (x["rr"] or 0) >= 2][:1]
+            picks = [x for x in day if x["complete"]][:1]
         else:
             picks = day[:3]
         for tr in picks:
             if mode == "disc":
-                risk_pct = 0.01
                 out, r_mult = tr["outcome"], tr["r"]
             else:
-                risk_pct = 0.10 if prev_loss else 0.05
                 out, r_mult = tr["outcome_wide"], tr["r_wide"]
             if out == "Open":
                 continue
             n += 1
-            equity += r_mult * risk_pct * equity
+            equity += r_mult * 0.01 * equity
             total_r += r_mult
             if out == "TP":
                 wins += 1
-                prev_loss = False
-            else:
-                prev_loss = True
             peak = max(peak, equity)
             if peak > 0:
                 max_dd = max(max_dd, (peak - equity) / peak * 100)
@@ -2325,8 +2330,8 @@ with tabs[7]:
                "What setups did Tab 6's PA checklist flag on past days, what did the market actually do, and what result would discipline have given — tested on history."))
     st.error(t("⚠️ Discipline မရှိရင် ရှုံးမယ် — ဒါက အမြဲ သတိထားရမယ့် အချက်",
                "⚠️ No discipline = losing — always remember this"))
-    st.write(t("• အရှုံးခံပြီး **Revenge Trade** လုပ်ရင် အရှုံးပိုကြီးသွားမယ်\n• **Stop Loss ရွှေ့ရင်** အရှုံးသေးသေးက အရှုံးကြီး ဖြစ်သွားမယ်\n• **Overtrading** (တစ်နေ့ Trade အများကြီး) လုပ်ရင် Fee + အမှား များမယ်\n• **Risk ကြီးကြီး** (တစ်ကြိမ် 5–10%) နဲ့ ဝင်ရင် အရှုံး ၂–၃ ကြိမ်နဲ့ Account ကုန်နိုင်တယ်\n• Discipline ဆိုတာ — Checklist ပြည့်တဲ့ Setup ပဲ ဝင်၊ R:R 1:2 အထက်၊ Risk 1%, တစ်နေ့ 1 Trade, SL ဘယ်တော့မှ မရွှေ့",
-               "• **Revenge trading** after a loss makes losses bigger\n• **Moving your stop-loss** turns a small loss into a big one\n• **Overtrading** (many trades a day) piles up fees and mistakes\n• **Big risk** (5–10% per trade) can wipe an account in 2–3 losses\n• Discipline means — only complete-checklist setups, R:R 1:2+, 1% risk, 1 trade a day, never move the SL"))
+    st.write(t("• အရှုံးခံပြီး **Revenge Trade** လုပ်ရင် အရှုံးပိုကြီးသွားမယ်\n• **Stop Loss ရွှေ့ရင်** အရှုံး 1% ကနေ 2% ဖြစ်သွားမယ် — အရှုံးများလာရင် Account ကုန်သွားမယ်\n• **Overtrading** (တစ်နေ့ Trade အများကြီး) လုပ်ရင် Fee + အမှား များမယ်\n• **Signal အကုန်ဝင်ရင်** (Checklist မပြည့်တာတွေပါ) အရှုံး Trade များလာမယ်\n• Discipline ဆိုတာ — Checklist ပြည့်တဲ့ Setup ပဲ ဝင်၊ Risk 1% / Profit 2% (R:R 1:2), တစ်နေ့ 1 Trade, SL ဘယ်တော့မှ မရွှေ့",
+               "• **Revenge trading** after a loss makes losses bigger\n• **Moving your stop-loss** turns a 1% loss into a 2% loss — enough of those wipes the account\n• **Overtrading** (many trades a day) piles up fees and mistakes\n• **Taking every signal** (including incomplete checklists) adds losing trades\n• Discipline means — only complete-checklist setups, Risk 1% / Profit 2% (R:R 1:2), 1 trade a day, never move the SL"))
     bt_scope = st.radio(t("ဘယ် Pair တွေ စမ်းမလဲ", "Which pairs to test"),
                         [t("11 Default Pairs", "11 Default Pairs"),
                          t("Whitelist Pairs", "Whitelist Pairs"),
@@ -2364,16 +2369,16 @@ with tabs[7]:
                        f"{disc['trades']} trades · {disc['wins']} wins ({disc['win_rate']:.0f}%) · total {disc['total_r']:+.2f}R"))
             st.write(t(f"Final: **${disc['final']:,.0f}** ({disc['pnl']:+,.0f}) · Max Drawdown {disc['max_dd']:.1f}%",
                        f"Final: **${disc['final']:,.0f}** ({disc['pnl']:+,.0f}) · Max drawdown {disc['max_dd']:.1f}%"))
-            st.caption(t("Complete Setup (5/7+) ပဲ၊ R:R 1:2 အထက်၊ Risk 1%, တစ်နေ့ 1 Trade, SL မရွှေ့",
-                         "Complete setups (5/7+) only, R:R 1:2+, 1% risk, 1 trade a day, SL never moved"))
+            st.caption(t("Complete Setup (5/7+) ပဲ၊ Risk 1%, Profit 2% (R:R 1:2), တစ်နေ့ 1 Trade, SL မရွှေ့",
+                         "Complete setups (5/7+) only, 1% risk, 2% profit (R:R 1:2), 1 trade a day, SL never moved"))
         with c2:
             st.subheader(t("❌ Discipline မရှိရင်", "❌ Without discipline"))
             st.write(t(f"Trade {und['trades']} ကြိမ် · နိုင်တာ {und['wins']} ကြိမ် ({und['win_rate']:.0f}%) · စုစုပေါင်း {und['total_r']:+.2f}R",
                        f"{und['trades']} trades · {und['wins']} wins ({und['win_rate']:.0f}%) · total {und['total_r']:+.2f}R"))
             st.write(t(f"Final: **${und['final']:,.0f}** ({und['pnl']:+,.0f}) · Max Drawdown {und['max_dd']:.1f}%",
                        f"Final: **${und['final']:,.0f}** ({und['pnl']:+,.0f}) · Max drawdown {und['max_dd']:.1f}%"))
-            st.caption(t("Signal အကုန်ဝင်၊ တစ်နေ့ 3 Trade အထိ၊ Risk 5% (အရှုံးပြီး 10%)၊ SL 2 ဆထိ ရွှေ့",
-                         "Every signal taken, up to 3 trades a day, 5% risk (10% after a loss), SL widened 2x"))
+            st.caption(t("Signal အကုန်ဝင်၊ တစ်နေ့ 3 Trade အထိ၊ Risk 1%, Profit 2%, SL 2% ထိ ရွှေ့ (အရှုံး 2R ဖြစ်သွားတယ်)",
+                         "Every signal taken, up to 3 trades a day, 1% risk, 2% profit, SL widened to 2% (a loss becomes 2R)"))
         st.subheader(t("📈 Account က ဘယ်လို ပြောင်းသွားလဲ (ဥပမာ $1,000)", "📈 How the account moved (example $1,000)"))
         max_len = max(len(disc_curve), len(und_curve))
         chart_df = pd.DataFrame({
@@ -2382,15 +2387,15 @@ with tabs[7]:
         })
         st.line_chart(chart_df)
         st.subheader(t("📋 Discipline လမ်းကြောင်း Trade မှတ်တမ်း", "📋 Disciplined-path trade log"))
-        st.write(t("App က အကြံပြုခဲ့တဲ့ Setup (Complete, R:R 1:2+) နဲ့ စျေးကွက် တကယ် ဖြစ်သွားတာ — TP ထိရင် အစိမ်း၊ SL ထိရင် အနီ၊ 10 ရက်အတွင်း ဘယ်မှမထိရင် Open (မရေတွက်ဘူး)။",
-                   "The setups the app suggested (complete, R:R 1:2+) and what the market actually did — TP hit is green, SL hit is red, neither within 10 days is Open (not counted)."))
+        st.write(t("App က အကြံပြုခဲ့တဲ့ Setup (Complete Setup, Risk 1% / Profit 2%) နဲ့ စျေးကွက် တကယ် ဖြစ်သွားတာ — TP ထိရင် အစိမ်း၊ SL ထိရင် အနီ၊ 10 ရက်အတွင်း ဘယ်မှမထိရင် Open (မရေတွက်ဘူး)။",
+                   "The setups the app suggested (complete setups, Risk 1% / Profit 2%) and what the market actually did — TP hit is green, SL hit is red, neither within 10 days is Open (not counted)."))
         disc_rows = []
         by_day = {}
         for tr in trades:
             by_day.setdefault(tr["ts"], []).append(tr)
         for ts in sorted(by_day):
             day = sorted(by_day[ts], key=lambda x: (-x["score"], -(x["rr"] or 0)))
-            for tr in [x for x in day if x["complete"] and (x["rr"] or 0) >= 2][:1]:
+            for tr in [x for x in day if x["complete"]][:1]:
                 if tr["outcome"] == "Open":
                     continue
                 disc_rows.append({
@@ -2407,8 +2412,8 @@ with tabs[7]:
         if disc_rows:
             st.dataframe(pd.DataFrame(disc_rows), hide_index=True, use_container_width=True)
         else:
-            st.info(t("Discipline လမ်းကြောင်းမှာ ရေတွက်စရာ Trade မရှိသေးဘူး (Complete Setup + R:R 1:2+ မတွေ့တာ ဒါမှမဟုတ် Open ချည်းပဲ)။",
-                      "No completed trades on the disciplined path yet (no complete setup with R:R 1:2+, or all still open)."))
+            st.info(t("Discipline လမ်းကြောင်းမှာ ရေတွက်စရာ Trade မရှိသေးဘူး (Complete Setup မတွေ့တာ ဒါမှမဟုတ် Open ချည်းပဲ)။",
+                      "No completed trades on the disciplined path yet (no complete setup found, or all still open)."))
         st.subheader(t("📋 Pair အလိုက် အကျဉ်းချုပ် (Discipline လမ်းကြောင်း)", "📋 Per-pair summary (disciplined path)"))
         per_pair = {}
         for row in disc_rows:
@@ -2426,5 +2431,5 @@ with tabs[7]:
     elif "bt_trades" in st.session_state and trades is None:
         st.info(t("Signal တစ်ခုမှ မတွေ့ဘူး — Pair Scope ဒါမှမဟုတ် ရက်အရေအတွက် ပြောင်းပြီး ပြန်စမ်းကြည့်ပါ။",
                   "No signals found — try a different pair scope or day count."))
-    st.caption(t("နည်းလမ်း: Signal က D1 ပိတ်ချိန် (06:30 Yangon) မှာ Tab 6 Checklist အတိုင်း စစ်တယ်။ Entry = အဲဒီအချိန်က H4 Close။ စျေးကွက် ရလဒ်က နောက် 10 ရက် (60 × 4H Candle) အတွင်း TP1 / SL ထိမထိ စစ်တယ်။ TP နဲ့ SL နှစ်ခုလုံး တစ်ကင်ဒယ်ထဲ ထိရင် SL ထိတယ်လို့ ယူဆတယ် (conservative)။ Fee / Funding / Slippage မပါဘူး — တကယ့် Result က ဒီထက် နည်းနည်း ဆိုးနိုင်တယ်။ သမိုင်း Result က အနာဂတ်ကို အာမမခံဘူး။ Forex Pair တွေက 4H data 60 ရက်ပဲ ရလို့ 6 လ စမ်းရင် သူတို့ရဲ့ နောက် 60 ရက်ပိုင်းပဲ ပါမယ်။",
-                "Method: signals are checked at the D1 close (06:30 Yangon) with the Tab 6 checklist. Entry = the H4 close at that time. The market result is whether TP1 or SL was hit within the next 10 days (60 × 4H candles). If one candle touches both TP and SL, SL counts as hit (conservative). Fees, funding and slippage are excluded — real results would be slightly worse. Past results never guarantee the future. Forex pairs only have 60 days of 4H history, so a 6-month test covers only their last 60 days."))
+    st.caption(t("နည်းလမ်း: Signal က D1 ပိတ်ချိန် (06:30 Yangon) မှာ Tab 6 Checklist အတိုင်း စစ်တယ်။ Entry = အဲဒီအချိန်က H4 Close။ SL = Entry ရဲ့ 1% အောက်/အထက်၊ TP = Entry ရဲ့ 2% အပေါ်/အောက် — Risk 1% / Profit 2% (R:R 1:2) အတိအကျ။ စျေးကွက် ရလဒ်က နောက် 10 ရက် (60 × 4H Candle) အတွင်း TP / SL ထိမထိ စစ်တယ်။ TP နဲ့ SL နှစ်ခုလုံး တစ်ကင်ဒယ်ထဲ ထိရင် SL ထိတယ်လို့ ယူဆတယ် (conservative)။ Fee / Funding / Slippage မပါဘူး — တကယ့် Result က ဒီထက် နည်းနည်း ဆိုးနိုင်တယ်။ သမိုင်း Result က အနာဂတ်ကို အာမမခံဘူး။ Forex Pair တွေက 4H data 60 ရက်ပဲ ရလို့ 6 လ စမ်းရင် သူတို့ရဲ့ နောက် 60 ရက်ပိုင်းပဲ ပါမယ်။",
+                "Method: signals are checked at the D1 close (06:30 Yangon) with the Tab 6 checklist. Entry = the H4 close at that time. SL = 1% below/above entry, TP = 2% above/below entry — exactly Risk 1% / Profit 2% (R:R 1:2). The market result is whether TP or SL was hit within the next 10 days (60 × 4H candles). If one candle touches both TP and SL, SL counts as hit (conservative). Fees, funding and slippage are excluded — real results would be slightly worse. Past results never guarantee the future. Forex pairs only have 60 days of 4H history, so a 6-month test covers only their last 60 days."))
