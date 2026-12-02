@@ -2118,8 +2118,31 @@ with tabs[5]:
                 sl_txt = fmt_p(r["sl_ref"]) if r["sl_ref"] else "—"
                 tp_txt = fmt_p(r["tp_ref"]) if r["tp_ref"] else "—"
                 rr_txt = f"1 : {r['rr']:.2f}" if r["rr"] else "—"
-                st.write(t(f"**Invalidation (SL Ref):** {sl_txt} {'အောက်' if r['direction'] == 'Long' else 'အထက်'} — ဒီဈေးကို {'ဖောက်သွားရင်' if r['direction'] == 'Long' else 'ကျော်သွားရင်'} ဒီ Setup ရဲ့ အကြောင်းပြချက် ပျက်သွားပြီ။ **TP1 Ref:** {tp_txt} · **R:R (TP1 အထိ):** {rr_txt}",
-                           f"**Invalidation (SL ref):** {sl_txt} {'below' if r['direction'] == 'Long' else 'above'} — if price breaks through it, this setup's case is gone. **TP1 ref:** {tp_txt} · **R:R (to TP1):** {rr_txt}"))
+                # Entry / SL / TP — clear prices (Wai asked 2026-12-02)
+                _e = r["price"]
+                _sl_d = abs(_e - r["sl_ref"]) / _e * 100 if r["sl_ref"] and _e else None
+                _tp_d = abs(r["tp_ref"] - _e) / _e * 100 if r["tp_ref"] and _e else None
+                _sl_side_mm = "အောက်" if r["direction"] == "Long" else "အထက်"
+                _tp_side_mm = "အထက်" if r["direction"] == "Long" else "အောက်"
+                _sl_side_en = "below" if r["direction"] == "Long" else "above"
+                _tp_side_en = "above" if r["direction"] == "Long" else "below"
+                _sl_cap_mm = f"Entry {_sl_side_mm} {_sl_d:.2f}% · Invalidation" if _sl_d is not None else "Invalidation"
+                _sl_cap_en = f"{_sl_d:.2f}% {_sl_side_en} entry · Invalidation" if _sl_d is not None else "Invalidation"
+                _tp_cap_mm = f"Entry {_tp_side_mm} {_tp_d:.2f}% · အနီးဆုံး Swing" if _tp_d is not None else "အနီးဆုံး Swing"
+                _tp_cap_en = f"{_tp_d:.2f}% {_tp_side_en} entry · Nearest swing" if _tp_d is not None else "Nearest swing"
+                st.write(t("**📍 Entry / SL / TP**", "**📍 Entry / SL / TP**"))
+                _ec, _sc, _tc = st.columns(3)
+                with _ec:
+                    st.write(t(f"**🎯 Entry:** {fmt_p(_e)}", f"**🎯 Entry:** {fmt_p(_e)}"))
+                    st.caption(t("H4 အပိတ်ဈေး (Reference)", "H4 close (reference)"))
+                with _sc:
+                    st.write(t(f"**🛑 SL:** {sl_txt}", f"**🛑 SL:** {sl_txt}"))
+                    st.caption(t(_sl_cap_mm, _sl_cap_en))
+                with _tc:
+                    st.write(t(f"**🎯 TP1:** {tp_txt}", f"**🎯 TP1:** {tp_txt}"))
+                    st.caption(t(_tp_cap_mm, _tp_cap_en))
+                st.write(t(f"SL ကို {'ဖောက်သွားရင်' if r['direction'] == 'Long' else 'ကျော်သွားရင်'} ဒီ Setup ရဲ့ အကြောင်းပြချက် ပျက်သွားပြီ။ **R:R (TP1 အထိ):** {rr_txt}",
+                           f"If price breaks through the SL, this setup's case is gone. **R:R (to TP1):** {rr_txt}"))
                 if r["rr"] and r["rr"] < 2:
                     st.caption(t("⚠️ TP1 အထိ R:R 1:2 မပြည့်သေးဘူး — TP ကို နောက် Swing High/Low မှာ ထားမှ 1:2 ပြည့်နိုင်တယ်။",
                                  "⚠️ R:R to TP1 is below 1:2 — only a further swing high/low as TP would reach 1:2."))
@@ -2133,6 +2156,7 @@ with tabs[5]:
         table = pd.DataFrame([{
             "Pair": r["pair"],
             t("Direction", "Direction"): r["direction"],
+            t("Entry", "Entry"): fmt_p(r["price"]),
             "PA": f"{r['pa_score']}/7",
             t("D1 Bias", "D1 Bias"): (("📈 Up" if r.get("d1_bias") == "Up" else ("📉 Down" if r.get("d1_bias") == "Down" else "➖ Mixed"))
                                      + (" ⚠️" if (r["direction"] == "Long" and r.get("d1_bias") == "Down") or (r["direction"] == "Short" and r.get("d1_bias") == "Up") else "")),
