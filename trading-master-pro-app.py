@@ -124,12 +124,12 @@ PA_PAIRS = wl if (only_wl and wl) else (ALL_PAIRS + FX_PAIRS)
 tabs = st.tabs([
     t("📊 1. Technical Analysis", "📊 1. Technical Analysis"),
     t("🌍 2. Fundamental Analysis", "🌍 2. Fundamental Analysis"),
-    t("🧠 3. Trading Psychology", "🧠 3. Trading Psychology"),
-    t("📓 4. Trading Diary", "📓 4. Trading Diary"),
-    t("🧮 5. Lot Size Calculator", "🧮 5. Lot Size Calculator"),
-    t("📝 6. Daily Setup Review", "📝 6. Daily Setup Review"),
-    t("💰 7. ငွေကြေး ပညာပေး", "💰 7. Financial Literacy"),
-    t("📊 8. Backtest", "📊 8. Backtest")
+    t("📝 3. Daily Setup", "📝 3. Daily Setup"),
+    t("🧠 4. Trading Psychology", "🧠 4. Trading Psychology"),
+    t("📓 5. Trading Diary", "📓 5. Trading Diary"),
+    t("🧮 6. Lot Size Calculator", "🧮 6. Lot Size Calculator"),
+    t("📊 7. Backtesting", "📊 7. Backtesting"),
+    t("💰 8. ငွေကြေး ပညာပေး", "💰 8. Financial Literacy"),
 ])
 
 tv_symbols = {
@@ -568,7 +568,7 @@ def get_pair_klines(pair, interval, limit=250):
     return fetch_klines(pair, interval)
 
 def get_live_price(pair):
-    """(price, change%) for Tab 5: Yahoo for Forex, Binance for crypto."""
+    """(price, change%) for Tab 6: Yahoo for Forex, Binance for crypto."""
     if pair in FX_PAIRS:
         return fetch_yahoo(FX_YAHOO[pair])
     return fetch_binance_ticker(pair)
@@ -637,7 +637,7 @@ def show_pa_rules():
 - **S/R နားမှာပဲ ဝင်ပါ** — Support နားမှာ Long၊ Resistance နားမှာ Short။ Range အလယ်မှာ မဝင်ပါနဲ့။
 - **Candle ပိတ်ပြီးမှ ဝင်ပါ** — ပုံစံပေါ်နေတုန်း (မပိတ်သေးတဲ့ Candle) မှာ မဝင်ပါနဲ့။
 - **Pattern + S/R ပေါင်းမှ အားကောင်းတယ်** — Pattern တစ်ခုတည်းက အားနည်းတယ်။
-- **SL က Pattern Candle ရဲ့ Low/High အောက်/အပေါ်မှာ ထားပါ**၊ Risk 1–2% ပဲ ယူပါ (Tab 5 Calculator သုံးပါ)။
+- **SL က Pattern Candle ရဲ့ Low/High အောက်/အပေါ်မှာ ထားပါ**၊ Risk 1–2% ပဲ ယူပါ (Tab 6 Calculator သုံးပါ)။
 - **ရှေ့မှာ S/R ကြီး ပိတ်နေရင် မဝင်ပါနဲ့** — Target မရောက်ခင် Resistance/Support နဲ့ တိုးနိုင်တယ်။
 - **H4 နဲ့ D1 Bias ကွဲနေရင် စောင့်ပါ** — နှစ်ခုလုံး တူတဲ့ ဘက်မှ ဝင်ပါ။
 """,
@@ -647,7 +647,7 @@ def show_pa_rules():
 - **Enter only near S/R** — longs near support, shorts near resistance; never mid-range.
 - **Wait for the candle to CLOSE** — never enter on a forming pattern.
 - **Pattern + S/R confluence is strong** — a pattern alone is weak.
-- **Place SL below/above the pattern candle's low/high**, risk only 1–2% per trade (use the Tab 5 calculator).
+- **Place SL below/above the pattern candle's low/high**, risk only 1–2% per trade (use the Tab 6 calculator).
 - **Do not enter when a major S/R sits just ahead** — it can block the target.
 - **If H4 and D1 bias disagree, wait** — enter only when both agree.
 """))
@@ -726,13 +726,13 @@ def show_pa_rules():
 - ☐ **H4 နဲ့ D1 Bias တူလား?** (ကွဲနေရင် စောင့်ပါ)
 - ☐ **Candle Pattern ရှိလား?** (ဘယ် Pattern, ဘယ် Timeframe, နေရာမှန်လား)
 - ☐ **Confluence ဘယ်နှစ်ခု ရှိလဲ?** (အနည်းဆုံး 2–3 ခု — S/R + Pattern, MA + S/R, Pattern + MA…)
-- ☐ **R:R အနည်းဆုံး 1:2 ရှိလား?** (SL/TP တွက်ပြီးပြီလား — Tab 5)
+- ☐ **R:R အနည်းဆုံး 1:2 ရှိလား?** (SL/TP တွက်ပြီးပြီလား — Tab 6)
 - ☐ **ရှေ့မှာ S/R ပိတ်နေလား?** (Target လမ်းမှာ Resistance/Support ရှိလား)
 - ☐ **သတင်းကြီး ရှိလား?** (CPI, FOMC, NFP — သတင်းမတိုင်ခင် မဝင်ပါနဲ့)
 - ☐ **Session ဘယ်အချိန်လဲ?** (London/NY Open = Volatility များ, Asia = တိတ်ဆိတ်တယ်)
-- ☐ **Risk 1–2% ပဲလား?** (Lot တွက်ပြီးပြီလား — Tab 5)
+- ☐ **Risk 1–2% ပဲလား?** (Lot တွက်ပြီးပြီလား — Tab 6)
 - ☐ **Invalidation သိလား?** (ဘယ်ဈေးရောက်ရင် ဒီ Idea မှားပြီလဲ)
-- ☐ **စိတ်အေးနေလား?** (FOMO / Revenge မဟုတ်လား — Tab 3 Checklist)
+- ☐ **စိတ်အေးနေလား?** (FOMO / Revenge မဟုတ်လား — Tab 4 Checklist)
 """,
 """
 - ☐ **Do you know the D1 trend?** (Above/below MA200, HH/HL or LH/LL)
@@ -741,13 +741,13 @@ def show_pa_rules():
 - ☐ **Do H4 and D1 bias agree?** (If not, wait)
 - ☐ **Is there a candle pattern?** (Which pattern, which timeframe, right location?)
 - ☐ **How many confluences?** (At least 2–3 — S/R + pattern, MA + S/R, pattern + MA…)
-- ☐ **Is R:R at least 1:2?** (SL/TP calculated — Tab 5)
+- ☐ **Is R:R at least 1:2?** (SL/TP calculated — Tab 6)
 - ☐ **Is S/R blocking the path?** (Resistance/support between entry and target?)
 - ☐ **Is big news coming?** (CPI, FOMC, NFP — do not enter before news)
 - ☐ **Which session is it?** (London/NY open = volatile, Asia = quiet)
-- ☐ **Is risk only 1–2%?** (Lot size calculated — Tab 5)
+- ☐ **Is risk only 1–2%?** (Lot size calculated — Tab 6)
 - ☐ **Do you know the invalidation?** (At what price is this idea wrong?)
-- ☐ **Are you calm?** (Not FOMO / revenge — Tab 3 checklist)
+- ☐ **Are you calm?** (Not FOMO / revenge — Tab 4 checklist)
 """))
 
 def show_smc_rules():
@@ -854,7 +854,7 @@ def show_smc_rules():
 - **အဆင့် 3** — CHOCH အတည်ပြုပါ (Candle ပိတ်ပြီးမှ)။
 - **အဆင့် 4** — OB + FVG ပေါင်းတဲ့ Zone မှာ Entry ရှာပါ (Discount မှာ Long, Premium မှာ Short)။
 - **အဆင့် 5** — SL = Sweep Low/High အပြင် (OB အောက်/အပေါ် အနည်းငယ်), TP = ဆန့်ကျင်ဘက် Liquidity (နောက် Swing High/Low)။
-- **အဆင့် 6** — R:R အနည်းဆုံး 1:2 စစ်ပါ, Risk 1–2% ပဲ (Tab 5 Calculator)။
+- **အဆင့် 6** — R:R အနည်းဆုံး 1:2 စစ်ပါ, Risk 1–2% ပဲ (Tab 6 Calculator)။
 - **Invalidation** — ဈေး OB/FVG ကို ဖောက်ပိတ်သွားရင် Idea မှားပြီ, ထွက်ပါ။ SL ကို ရွှေ့မပစ်ပါနဲ့။
 """,
 """
@@ -863,7 +863,7 @@ def show_smc_rules():
 - **Step 3** — Confirm the CHOCH (after the candle closes).
 - **Step 4** — Look for an entry where OB + FVG overlap (long in discount, short in premium).
 - **Step 5** — SL beyond the sweep low/high (just past the OB), TP at the opposing liquidity (the next swing high/low).
-- **Step 6** — Check R:R is at least 1:2, risk only 1–2% (Tab 5 calculator).
+- **Step 6** — Check R:R is at least 1:2, risk only 1–2% (Tab 6 calculator).
 - **Invalidation** — if price closes through the OB/FVG, the idea is wrong: exit. Never move the SL away.
 """))
 
@@ -1179,7 +1179,7 @@ with tabs[1]:
             st.write(t("သတင်း ဆွဲမရပါ။", "Could not load news."))
 
 # ==========================================
-# Daily education articles (Tab 3) — 30 short Burmese articles:
+# Daily education articles (Tab 4) — 30 short Burmese articles:
 # 15 Trading Psychology + 15 Investing. One per day, rotating by
 # day-of-year; Wai can also browse prev/next or pick any title.
 # Each article: category, title, body paragraphs, takeaway, apply-to-Wai.
@@ -1202,7 +1202,7 @@ EDU_ARTICLES = [
               "အမှန်တရားက — ဈေးကွက်မှာ Setup က နေ့တိုင်း ပေါ်ပါတယ်။ ဒီနေ့ လွတ်သွားတဲ့ Trade က နောက်ဆုံး Trade မဟုတ်ဘူး။ မနက်ဖြန်လည်း Setup အသစ် ရှိဦးမယ်။",
               "FOMO ကို နိုင်ဖို့ နည်းလမ်းက Checklist ပါ။ Setup က Checklist နဲ့ မကိုက်ရင် မဝင်ဘူး — ဈေး ဘယ်လောက်တက်နေနေ မဝင်ဘူး။ ဒီ စည်းကမ်းတစ်ခုတည်းက အရှုံးအများစုကို တားပေးတယ်။"],
      "takeaway": "လွတ်သွားတဲ့ Trade က ဆုံးရှုံးမှု မဟုတ်ဘူး — ဝင်လိုက်လို့ ရှုံးတဲ့ Trade ကမှ ဆုံးရှုံးမှုပါ။",
-     "apply": "Tab 6 Daily Setup Review က Checklist ပြည့်စုံမှ ပြတယ် — Score မပြည့်ရင် မဝင်တာ အကောင်းဆုံးပါ။"},
+     "apply": "Tab 3 Daily Setup က Checklist ပြည့်စုံမှ ပြတယ် — Score မပြည့်ရင် မဝင်တာ အကောင်းဆုံးပါ။"},
     {"cat": "🧠 Trading Psychology", "title": "Overtrading — များလွန်းတဲ့ Trade",
      "body": ["Trade များများလုပ်လေ၊ အမြတ်များများရလေလို့ ထင်တတ်ကြတယ်။ တကယ်တော့ ဆန့်ကျင်ဘက်ပါ — Trade များလေ၊ Fee များလေ၊ စိတ်ပင်ပန်းလေ၊ အမှားများလေပါ။",
               "ပရော်ဖက်ရှင်နယ် Trader အများစုက တစ်နေ့ Trade 1–2 ပွဲပဲ လုပ်ပါတယ်။ ကျန်အချိန်ကို စောင့်တာ၊ လေ့လာတာ၊ ပြန်သုံးသပ်တာမှာ သုံးပါတယ်။",
@@ -1214,13 +1214,13 @@ EDU_ARTICLES = [
               "စိတ်မရှည်တဲ့ Trader က ဈေးကို လိုက်တယ် — ဈေးတက်ရင် လိုက်ဝယ်တယ်၊ ဈေးကျရင် လိုက်ရောင်းတယ်။ စိတ်ရှည်တဲ့ Trader က ဈေးကို သူ့ဆီ လာအောင် စောင့်တယ်။",
               "စောင့်နေချိန်မှာ ဘာလုပ်ရမလဲ — Chart ကို ပိတ်ထားပါ၊ Diary ပြန်ဖတ်ပါ၊ မနက်ဖြန် Plan ကို ကြိုရေးပါ။ စောင့်နေတာကိုလည်း အလုပ်တစ်ခု အဖြစ် သတ်မှတ်ပါ။"],
      "takeaway": "ဈေးကွက်မှာ ပိုက်ဆံရတာ Trade လုပ်လို့မဟုတ်ဘူး — မှန်တဲ့ အချိန်ကို စောင့်နိုင်လို့ပါ။",
-     "apply": "Tab 6 က Setup မရှိတဲ့နေ့က \"မဝင်ပါနဲ့\" လို့ ပြောတယ် — အဲဒါကို လိုက်နာနိုင်တာကိုက စိတ်ရှည်ခြင်းပဲ။"},
+     "apply": "Tab 3 က Setup မရှိတဲ့နေ့က \"မဝင်ပါနဲ့\" လို့ ပြောတယ် — အဲဒါကို လိုက်နာနိုင်တာကိုက စိတ်ရှည်ခြင်းပဲ။"},
     {"cat": "🧠 Trading Psychology", "title": "စည်းကမ်း — Plan ရေးပြီးမှ Trade လုပ်ပါ",
      "body": ["Plan မရှိတဲ့ Trade က လောင်းကစားနဲ့ မခြားပါဘူး။ ဘယ်ဈေးမှာ ဝင်မယ်၊ Stop-loss ဘယ်မှာထားမယ်၊ Take-profit ဘယ်မှာယူမယ် — ဒါတွေ မရေးဘဲ ဝင်ရင် စိတ်ခံစားမှုက ဆုံးဖြတ်ချက်ကို ယူသွားလိမ့်မယ်။",
               "Plan ကောင်းတစ်ခုက စာတစ်မျက်နှာတောင် မလိုပါဘူး — ၅ ကြောင်းလောက်နဲ့ လုံလောက်တယ်။ Entry, SL, TP, Risk %, ဘာကြောင့် ဒီ Trade ကို ယူရသလဲ — ဒါပဲ။",
               "Plan ကို ဝင်ခင် ရေးပါ၊ ဝင်ပြီးမှ မရေးပါနဲ့။ ဝင်ပြီးမှ ရေးတဲ့ Plan က ကိုယ့်ဆုံးဖြတ်ချက်ကို ကာကွယ်ဖို့ ရေးတာဖြစ်သွားတတ်တယ်။"],
      "takeaway": "Plan the trade, then trade the plan — Plan အတိုင်း မလုပ်နိုင်ရင် Plan ကို မယုံကြည်လို့ပါ။",
-     "apply": "Trade မလုပ်ခင် Tab 3 က Checklist 7 ချက်ကို ဖြည့်ပါ — Discipline Score 100% ရမှ ဝင်ပါ။"},
+     "apply": "Trade မလုပ်ခင် Tab 4 က Checklist 7 ချက်ကို ဖြည့်ပါ — Discipline Score 100% ရမှ ဝင်ပါ။"},
     {"cat": "🧠 Trading Psychology", "title": "Process vs Outcome — ရလဒ်ထက် လုပ်ငန်းစဉ်ကို ကြည့်ပါ",
      "body": ["Plan အတိုင်း လုပ်ပြီး ရှုံးသွားတဲ့ Trade က \"မှားတဲ့ Trade\" မဟုတ်ဘူး။ ကံကောင်းလို့ အနိုင်ရသွားတဲ့ Trade က \"မှန်တဲ့ Trade\" မဟုတ်ဘူး။ တစ်ပွဲချင်းစီရဲ့ ရလဒ်က ကံနဲ့ ဆိုင်တယ်။",
               "ပရော်ဖက်ရှင်နယ်တွေက တစ်ပွဲချင်းကို မဆုံးဖြတ်ဘူး — Trade 20–30 ပွဲစာကို စုပြီး ဆုံးဖြတ်တယ်။ Process မှန်ရင် ရလဒ်က နောက်က လိုက်လာလိမ့်မယ်။",
@@ -1232,19 +1232,19 @@ EDU_ARTICLES = [
               "အန္တရာယ်က ကိုယ့် Analysis မှားနေတာကို မမြင်တော့ဘူး။ Chart မှာ Bearish သင်္ကေတ ပေါ်နေတာတောင် \"ခဏပဲ\" လို့ ဖြေသိမ့်မိတတ်တယ်။",
               "ဖြေရှင်းနည်းက — Trade မဝင်ခင် \"ဒီ Trade မှားနေနိုင်တဲ့ အကြောင်းရင်း 3 ခု\" ကို ကိုယ့်ကိုယ်ကို ရေးခိုင်းပါ။ တစ်ခုမှ မရေးနိုင်ရင် အဲဒါ Bias ဖြစ်နေပြီ။"],
      "takeaway": "ကိုယ့်အမြင်ကို ဆန့်ကျင်တဲ့ သက်သေကို ရှာပါ — အဲဒါက Analysis ကို အားကောင်းစေတယ်။",
-     "apply": "Tab 6 က PA + SMC Checklist နှစ်ခုလုံးကို ပြတယ် — တစ်ခုက Bullish၊ တစ်ခုက Bearish ဖြစ်နေရင် သတိထားပါ။"},
+     "apply": "Tab 3 က PA Checklist ၇ ချက်ကို အတိအကျ စစ်ပါ — Checklist ရလဒ်နဲ့ ကိုယ့်အမြင် ကွဲရင် Checklist ကို ယုံပါ။"},
     {"cat": "🧠 Trading Psychology", "title": "Anchoring — ဝယ်ဈေးကို စွဲလမ်းတာ",
      "body": ["\"$60,000 မှာ ဝယ်ထားတာ၊ $60,000 ပြန်ရောက်မှ ရောင်းမယ်\" — ဒီအတွေးက Anchoring ပါ။ ဈေးကွက်က မင်းဝယ်တဲ့ ဈေးကို မသိဘူး၊ ဂရုလည်း မစိုက်ဘူး။",
               "ဝယ်ဈေးကို စွဲလမ်းရင် ရှုံးနေတဲ့ Position ကို ကြာကြာကိုင်ထားမိတယ်။ \"ပြန်တက်လာမယ်\" ဆိုပြီး စောင့်ရင်း အရှုံးက ကြီးသွားတယ်။",
               "ဈေးကွက်ကို အခုလက်ရှိ ဈေးနဲ့ပဲ ဆုံးဖြတ်ပါ။ \"အခု ဒီဈေးမှာ ဝယ်မလား\" လို့ မေးပါ။ အဖြေက No ဆိုရင် ကိုင်ထားစရာ အကြောင်း မရှိဘူး။"],
      "takeaway": "ဈေးကွက်က မင်းရဲ့ Entry ကို မမှတ်မိဘူး — မင်းလည်း မမှတ်ထားနဲ့။",
-     "apply": "BNB Order $525 က မထိသေးရင် မထိသေးဘူးလို့ပဲ မှတ်ပါ — ဈေးက $525 ကို \"ပြန်လာပေးရမယ်\" လို့ တာဝန်မရှိဘူး။"},
+     "apply": "Limit Order မထိသေးရင် မထိသေးဘူးလို့ပဲ မှတ်ပါ — ဈေးက ကိုယ့် Order ဈေးကို \"ပြန်လာပေးရမယ်\" လို့ တာဝန်မရှိဘူး။"},
     {"cat": "🧠 Trading Psychology", "title": "လောဘ — TP ရောက်ရင် Profit ယူပါ",
      "body": ["Target ရောက်ပြီး အမြတ်ရနေတာကို \"နောက်ထပ် တက်ဦးမယ်\" ဆိုပြီး မယူဘဲ စောင့်တာ လောဘပါ။ ဈေးက ပြန်ကျသွားရင် အမြတ်က ပျောက်သွားတယ်၊ ပြီးတော့ \"စောစော ယူခဲ့ရမှာ\" ဆိုတဲ့ နောင်တကျန်တယ်။",
               "Plan ထဲမှာ TP ကို ရေးထားရင် TP ရောက်တာနဲ့ ယူပါ။ ဈေးက ဆက်တက်သွားရင် ကိစ္စမရှိဘူး — Plan အတိုင်း အမြတ်ရခဲ့ပြီ။",
               "နည်းလမ်းတစ်ခုက Partial Profit — TP1 မှာ တစ်ဝက်ယူ၊ ကျန်တစ်ဝက်ကို ဆက်ထားတာ။ အမြတ်လည်း ရတယ်၊ ဆက်တက်ရင်လည်း ပါတယ်ပေါ့။"],
      "takeaway": "အမြတ်ယူတာ ဘယ်တော့မှ မမှားဘူး — မှားတာက အမြတ်ကို လောဘနဲ့ ဆုံးရှုံးတာပါ။",
-     "apply": "Tab 5 Lot Size Calculator မှာ TP ထည့်ရင် R:R ကို ပြတယ် — 1:2 ပြည့်တဲ့ TP ကို ရေးပြီး ရောက်ရင် ယူပါ။"},
+     "apply": "Tab 6 Lot Size Calculator မှာ TP ထည့်ရင် R:R ကို ပြတယ် — 1:2 ပြည့်တဲ့ TP ကို ရေးပြီး ရောက်ရင် ယူပါ။"},
     {"cat": "🧠 Trading Psychology", "title": "ကြောက်စိတ် — SL ကြောက်လို့ မဝင်တာ၊ စောစောထွက်တာ",
      "body": ["ကြောက်စိတ်က နှစ်မျိုးရှိတယ် — ရှုံးမှာကြောက်တာ (မဝင်ရဲဘူး) နဲ့ အမြတ်ပျောက်မှာကြောက်တာ (စောစောထွက်တယ်)။ နှစ်မျိုးလုံးက Plan ကို ဖျက်တယ်။",
               "ကြောက်စိတ်ရဲ့ အရင်းခံက Risk ကြီးလွန်းတာပါ။ Risk က Account ရဲ့ 1% ပဲဆိုရင် ရှုံးလည်း ခံနိုင်တယ် — ကြောက်စရာ မရှိဘူး။ Risk 10% ဆိုရင်တော့ ဘယ်သူမဆို ကြောက်မယ်။",
@@ -1256,7 +1256,7 @@ EDU_ARTICLES = [
               "မှတ်တမ်းမရှိရင် အမှားကို ထပ်ခါထပ်ခါ လုပ်မိတယ်၊ ဒါပေမယ့် ကိုယ်မှားနေမှန်း မသိဘူး။ မှတ်တမ်းရှိရင် အမှားက မျက်စိရှေ့မှာ ပေါ်လာတယ်။",
               "ရေးရတာ ရိုးရိုးလေးပါ — Entry, SL, TP, ဘာကြောင့် ဝင်တယ်၊ ရလဒ် ဘာလဲ၊ ဘာသင်ခန်းစာရလဲ။ 5 ကြောင်းပဲ။ Trade တစ်ပွဲကို 2 မိနစ်ပဲ ကြာတယ်။"],
      "takeaway": "မှတ်တမ်းမရှိတဲ့ Trader က အမှားကို ထပ်လုပ်တယ် — မှတ်တမ်းရှိတဲ့ Trader က အမှားကို ပြင်တယ်။",
-     "apply": "Tab 4 Trading Diary မှာ တစ်ပွဲချင်းစီ ရေးပါ — တနင်္ဂနွေမှာ ပြန်ဖတ်ပြီး ထပ်နေတဲ့ အမှားကို ရှာပါ။"},
+     "apply": "Tab 5 Trading Diary မှာ တစ်ပွဲချင်းစီ ရေးပါ — တနင်္ဂနွေမှာ ပြန်ဖတ်ပြီး ထပ်နေတဲ့ အမှားကို ရှာပါ။"},
     {"cat": "🧠 Trading Psychology", "title": "Break ယူခြင်း — ပင်ပန်းနေချိန် Trade မလုပ်ပါနဲ့",
      "body": ["ဆုံးဖြတ်ချက်ဆိုတာ စွမ်းအင်လိုတယ်။ Trade တွေ ဆက်တိုက်လုပ်တာ၊ Chart ကို နာရီပေါင်းများစွာ ကြည့်တာ၊ အရှုံးတွေ ဆက်တိုက်ရတာက ဦးနှောက်ကို ပင်ပန်းစေတယ်။ ပင်ပန်းလာရင် ဆုံးဖြတ်ချက်တွေ မှားလာတယ်။",
               "ပရော်ဖက်ရှင်နယ် Trader တွေတောင် အရှုံး 2 ကြိမ် ပြည့်ရင် ရပ်ကြတယ်။ အိပ်ရေးပျက်ရင် Trade မလုပ်ဘူး။ စိတ်ရှုပ်နေရင် Chart ကို မဖွင့်ဘူး။",
@@ -1274,7 +1274,7 @@ EDU_ARTICLES = [
               "တာဝန်ယူတာက နာကျင်တယ်၊ ဒါပေမယ့် အားကောင်းတယ်။ \"ငါ့ Plan မှားတယ်\" ဆိုရင် Plan ကို ပြင်လို့ရတယ်။ \"ဈေးကွက် မှားတယ်\" ဆိုရင် ဘာမှ ပြင်လို့မရဘူး။",
               "ရှုံးတိုင်း မေးပါ — \"ငါ ဘာမှားလဲ\"။ အဖြေကို Diary မှာ ရေးပါ။ အဲဒီမေးခွန်းကို မှန်မှန်မေးတဲ့ Trader ပဲ တိုးတက်တယ်။"],
      "takeaway": "ဈေးကွက်ကို အပြစ်တင်တဲ့ Trader က ဘယ်တော့မှ မတိုးတက်ဘူး — ကိုယ့်ကိုယ်ကို ပြင်တဲ့ Trader ပဲ တိုးတက်တယ်။",
-     "apply": "ရှုံးတဲ့ Trade တိုင်း Tab 4 Diary မှာ \"ဘာမှားလဲ\" ဆိုတာ တစ်ကြောင်းရေးပါ။"},
+     "apply": "ရှုံးတဲ့ Trade တိုင်း Tab 5 Diary မှာ \"ဘာမှားလဲ\" ဆိုတာ တစ်ကြောင်းရေးပါ။"},
     {"cat": "💰 Investing", "title": "Compounding — အတိုးအပေါ် အတိုး",
      "body": ["Compounding ဆိုတာ အမြတ်ကနေ ထပ်ပြီး အမြတ်ရတာပါ။ တစ်နှစ်ကို 10% ရတယ်ဆိုပါစို့ — ပထမနှစ် $100 က $110 ဖြစ်တယ်၊ ဒုတိယနှစ်မှာ $110 ရဲ့ 10% = $11 ရတယ်။ အချိန်ကြာလေ၊ အရှိန်များလေပါ။",
               "Compounding ရဲ့ အဓိက လောင်စာက အချိန်ပါ။ $100 ကို တစ်လ $10 ထပ်ထည့်ပြီး နှစ် 20 လောက် ထားရင် ရလဒ်က အံ့သြစရာကောင်းတယ်။ စောစောစလေ၊ ပိုကောင်းလေပါ။",
@@ -1368,9 +1368,9 @@ EDU_ARTICLES = [
 ]
 
 # ==========================================
-# TAB 3: Trading Psychology (daily tip + pre-trade checklist)
+# TAB 4: Trading Psychology (daily tip + pre-trade checklist)
 # ==========================================
-with tabs[2]:
+with tabs[3]:
     st.header(t("🧠 Trading Psychology", "🧠 Trading Psychology"))
 
     daily_tips = [
@@ -1472,9 +1472,9 @@ with tabs[2]:
     st.info(f"👉 {t('ကိုယ့်အတွက်', 'For you')}: {art['apply']}")
 
 # ==========================================
-# TAB 4: Trading Diary (RR, Volume, chart screenshot — saved to CSV)
+# TAB 5: Trading Diary (RR, Volume, chart screenshot — saved to CSV)
 # ==========================================
-with tabs[3]:
+with tabs[4]:
     st.header(t("📓 Trading Diary", "📓 Trading Diary"))
 
     diary_cols = ["Pair", "Type", "Entry", "Exit", "Return %", "RR Ratio",
@@ -1500,20 +1500,20 @@ with tabs[3]:
     with st.form("diary_form", clear_on_submit=True):
         col_a, col_b, col_c = st.columns(3)
         with col_a:
-            j_symbol = st.selectbox("Trading Pair", list(tv_symbols.keys()))
-            j_type = st.radio("Position Type", ["Buy (Long)", "Sell (Short)"])
+            j_symbol = st.selectbox(t("အရောင်းအဝယ် Pair", "Trading Pair"), list(tv_symbols.keys()))
+            j_type = st.radio(t("Position အမျိုးအစား", "Position Type"), ["Buy (Long)", "Sell (Short)"])
         with col_b:
-            j_entry = st.number_input("Entry Price", min_value=0.0, format="%.4f")
-            j_exit = st.number_input("Exit Price", min_value=0.0, format="%.4f")
+            j_entry = st.number_input(t("Entry ဈေး", "Entry Price"), min_value=0.0, format="%.4f")
+            j_exit = st.number_input(t("Exit ဈေး", "Exit Price"), min_value=0.0, format="%.4f")
             j_rr = st.number_input(t("RR Ratio (1 : X)", "RR Ratio (1 : X)"), min_value=0.0, value=2.0, step=0.5, format="%.1f")
         with col_c:
             j_volume = st.number_input(t("Volume (USDT)", "Volume (USDT)"), min_value=0.0, format="%.2f")
-            j_result = st.selectbox("Result", ["Win 🏆", "Loss 💔", "Break Even 🤝"])
-            j_setup = st.selectbox("Setup Type", ["Price Action", "SMC"])
+            j_result = st.selectbox(t("ရလဒ်", "Result"), ["Win 🏆", "Loss 💔", "Break Even 🤝"])
+            j_setup = st.selectbox(t("Setup အမျိုးအစား", "Setup Type"), ["Price Action", "SMC"])
 
-        j_notes = st.text_input("Notes")
-        j_chart = st.file_uploader(t("📸 Chart Screenshot ပုံ (Technical Analysis Tab က Save Image နဲ့ သိမ်းထားတဲ့ပုံ)",
-                                     "📸 Chart Screenshot (the image saved with Save Image from the Technical Analysis tab)"),
+        j_notes = st.text_input(t("မှတ်ချက်", "Notes"))
+        j_chart = st.file_uploader(t("📸 Chart Screenshot ပုံ (Chart Screenshot ရိုက်ထားတဲ့ပုံကို တင်ပါ)",
+                                     "📸 Chart Screenshot (upload a screenshot of your chart)"),
                                    type=["png", "jpg", "jpeg"])
 
         submitted = st.form_submit_button(t("💾 မှတ်တမ်းတင်ရန်", "💾 Save to Diary"))
@@ -1583,9 +1583,9 @@ with tabs[3]:
                  "⚠️ The diary and images are stored in files next to the app. They can be lost on redeploy, so download a backup copy from time to time."))
 
 # ==========================================
-# TAB 5: Lot Size Calculator (risk-based position sizing)
+# TAB 6: Lot Size Calculator (risk-based position sizing)
 # ==========================================
-with tabs[4]:
+with tabs[5]:
     st.header(t("🧮 Lot Size Calculator", "🧮 Lot Size Calculator"))
     st.write(t("Account Balance နဲ့ Risk % ပေါ်မူတည်ပြီး ဘယ်လောက် Lot (Quantity) ဝင်ရမလဲ တွက်ပေးပါတယ် — SL ထိရင် ဆုံးရှုံးမယ့်ငွေက Risk Amount အတိအကျပဲ ဖြစ်မယ်။",
                "Calculates how much to buy/sell (quantity) from your account balance and risk % — if the stop-loss is hit, you lose exactly the risk amount."))
@@ -1676,7 +1676,7 @@ with tabs[4]:
             st.caption(t("💡 Quantity ကို Exchange ရဲ့ Step Size အတိုင်း အောက်ကို ချပြီး ရိုက်ပါ (ဥပမာ 0.0123 → 0.012)။ Fee (ကော်မရှင်) မပါဝင်သေးပါ။",
                          "💡 Round the quantity DOWN to the exchange's step size (e.g. 0.0123 → 0.012). Trading fees are not included."))
 
-# Financial Literacy lessons (Tab 7) — 24 lessons, 8 per level.
+# Financial Literacy lessons (Tab 8) — 24 lessons, 8 per level.
 # Each: level, title, body (3 short paragraphs), takeaway, apply.
 FIN_LESSONS = [
     # ---------- BASIC (အခြေခံ) ----------
@@ -1805,9 +1805,9 @@ FIN_LESSONS = [
     {"level": "adv", "title": "Behavioral Finance — စိတ်က ငွေကို ဘယ်လို ခိုးသလဲ",
      "body": ["လူတွေက ဆင်ခြင်တုံတရားနဲ့ ဆုံးဖြတ်တယ်လို့ ထင်ပေမဲ့ တကယ်တော့ စိတ်ခံစားမှုနဲ့ အမှားတွေက ဆုံးဖြတ်ချက် အများစုကို လွှမ်းမိုးတယ်။ Loss Aversion — အရှုံး $100 ရဲ့ နာကျင်မှုက အမြတ် $100 ရဲ့ ပျော်ရွှင်မှုထက် ၂ ဆ ပိုတယ်။ ဒါကြောင့် လူတွေက အရှုံး Trade ကို ကြာကြာ ကိုင်ထားပြီး အမြတ် Trade ကို စောစော ရောင်းပစ်တတ်တယ်။",
               "Anchoring — ဝယ်ဈေးကို စွဲလမ်းနေတာ။ 'ဝယ်တုန်းက $200 ပေးခဲ့တာ၊ $200 ပြန်ရောက်မှ ရောင်းမယ်' ဆိုတာ Anchoring ပဲ — ဈေးကွက်က ကိုယ့် ဝယ်ဈေးကို ဂရုမစိုက်ဘူး။ Herding — လူအများ လုပ်တာကို လိုက်လုပ်တာ၊ FOMO ရဲ့ အရင်းခံပါ။",
-              "ကာကွယ်နည်းက စနစ်ပါ — စည်းမျဉ်း ရေးထားပြီး အလိုအလျောက် လုပ်တာ (DCA လို)၊ Checklist သုံးတာ၊ Diary ရေးတာ။ စိတ်ကို ယုံလို့ မရဘူး — စနစ်ကို ယုံပါ။ Tab 3 ရဲ့ Psychology ဆောင်းပါးတွေက ဒီအကြောင်းတွေပဲ။"],
+              "ကာကွယ်နည်းက စနစ်ပါ — စည်းမျဉ်း ရေးထားပြီး အလိုအလျောက် လုပ်တာ (DCA လို)၊ Checklist သုံးတာ၊ Diary ရေးတာ။ စိတ်ကို ယုံလို့ မရဘူး — စနစ်ကို ယုံပါ။ Tab 4 ရဲ့ Psychology ဆောင်းပါးတွေက ဒီအကြောင်းတွေပဲ။"],
      "takeaway": "ဈေးကွက်မှာ အကြီးဆုံး ရန်သူက ဈေးကွက် မဟုတ် — ကိုယ့်စိတ်ပဲ။",
-     "apply": "နောက် Trade မဝင်ခင် Tab 3 ရဲ့ Discipline Checklist ကို အမြဲ စစ်ပါ — အဲဒါက စိတ်အမှားကို ဖမ်းတဲ့ ကွန်ရက်ပါ။"},
+     "apply": "နောက် Trade မဝင်ခင် Tab 4 ရဲ့ Discipline Checklist ကို အမြဲ စစ်ပါ — အဲဒါက စိတ်အမှားကို ဖမ်းတဲ့ ကွန်ရက်ပါ။"},
     {"level": "adv", "title": "Real Estate vs Financial Assets — အိမ် နဲ့ ရင်းနှီးမြှုပ်နှံမှု",
      "body": ["အိမ်က နေဖို့ ဝယ်တာနဲ့ ရင်းနှီးမြှုပ်နှံဖို့ ဝယ်တာ မတူဘူး။ နေဖို့ အိမ်က စိတ်ချမ်းသာမှု ပေးတယ်၊ ဒါပေမဲ့ ငွေ ပြန်မပေးဘူး — အခွန်၊ ပြုပြင်စရိတ်၊ ထိန်းသိမ်းစရိတ် ကုန်တယ်။ ရင်းနှီးမြှုပ်နှံဖို့ အိမ်ဆိုရင်တော့ ငှားရမ်းခ Return နဲ့ ဈေးတက်မှုကို တွက်ရမယ်။",
               "အိမ်ခြံမြေရဲ့ အားနည်းချက်က Liquidity ပါ — ရောင်းဖို့ လနဲ့ ချီ ကြာနိုင်တယ်၊ အပိုင်းလိုက် ရောင်းလို့မရဘူး။ Stock/ETF က တစ်စိတ်တစ်ပိုင်း ရောင်းလို့ရတယ်၊ တစ်ရက်အတွင်း ငွေရတယ်။",
@@ -1829,7 +1829,7 @@ FIN_LESSONS = [
 ]
 
 # ==========================================
-# TAB 6: Daily Setup Review — Price Action checklist scan (PA only,
+# TAB 3: Daily Setup — Price Action checklist scan (PA only,
 # per Wai 2026-11-30: SMC removed so strategies stay separate).
 # ANALYSIS ONLY, NOT a trade signal. Wai decides entry himself.
 # Scans H4 + D1, scores each pair against the Tab 1 PA checklist,
@@ -1926,7 +1926,7 @@ def near_lows_highs(closed, window=10):
 
 def analyze_setup_from(c1d, c4h, pair):
     """PA-only (7) checklist scan from already-closed D1 + H4 candle lists.
-    Same logic Tab 6 uses live — the backtest reuses it on historical slices.
+    Same logic Tab 3 uses live — the backtest reuses it on historical slices.
     Returns a dict, or None if data is too short."""
     if len(c1d) < 60 or len(c4h) < 60:
         return None
@@ -1995,7 +1995,7 @@ def analyze_setup_from(c1d, c4h, pair):
                t("D1 အစိမ်း" if last_d1_green else "D1 အနီ", "D1 green" if last_d1_green else "D1 red")))
     pa_score = sum(1 for _, ok, _ in pa if ok)
     # D1 trend bias (MA200 + slope) — used for the counter-trend warning in
-    # Tab 6 and the Long/Short split in Tab 8 (Wai asked 2026-12-02).
+    # Tab 3 and the Long/Short split in Tab 7 (Wai asked 2026-12-02).
     d1_bias = "Up" if (d1_up and slope_up) else ("Down" if ((not d1_up) and (not slope_up)) else "Mixed")
     # --- SL / TP1 refs ---
     sl_ref, tp_ref = None, None
@@ -2053,8 +2053,8 @@ def _checklist_rows(items):
         [{"✓ / ✗": "✅" if ok else "❌", t("စစ်ဆေးချက်", "Check"): label, t("တွေ့ရှိချက်", "Finding"): note}
          for label, ok, note in items])
 
-with tabs[5]:
-    st.header(t("📝 Daily Setup Review — Price Action Checklist Scan", "📝 Daily Setup Review — Price Action Checklist Scan"))
+with tabs[2]:
+    st.header(t("📝 Daily Setup — Price Action Checklist Scan", "📝 Daily Setup — Price Action Checklist Scan"))
     st.write(t("တစ်ရက်ကို အကောင်းဆုံး Setup ၁–၃ ခုကို Price Action Checklist (7 ချက်) နဲ့ တိုက်ဆိုင်ပြီး ဆောင်းပါးအတိုပုံစံနဲ့ သုံးသပ်ပေးပါတယ် — SMC မပါဘူး၊ Strategy ရောထွေးမှာစိုးလို့ PA သက်သက်ပါ။",
                "Scores the best 1–3 setups of the day against the Price Action checklist (7 items), written up as short articles — PA only, no SMC, so strategies stay separate."))
     st.warning(t("⚠️ ဒါက Technical Analysis သုံးသပ်ချက်နဲ့ အကြံပြုချက်သာ ဖြစ်ပါတယ် — Trade ဝင်ဖို့ Signal မဟုတ်ပါ။ ဝင်မဝင်ဆိုတာ ကိုယ်တိုင်ဆုံးဖြတ်ပါ။",
@@ -2105,7 +2105,7 @@ with tabs[5]:
                                  f"⚠️ {'Long' if r['direction'] == 'Long' else 'Short'} setup in a {'downtrend' if _bias == 'Down' else 'uptrend'} bias (D1 MA200 + slope) — counter-trend, be careful. Backtests show these counter-trend setups often lose."))
                 elif _aligned:
                     st.success(t(f"✅ {'Uptrend' if _bias == 'Up' else 'Downtrend'} Bias နဲ့ တူတယ် — {'Long' if r['direction'] == 'Long' else 'Short'} ဦးစားပေးရမယ့် အခြေအနေ။",
-                                 f"✅ Aligned with the {'uptrend' if _bias == 'Up' else 'downtrend'} bias — a setup to prefer {'Long' if r['direction'] == 'Long' else 'Short'} on."))
+                                 f"✅ Aligned with the {'uptrend' if _bias == 'Up' else 'downtrend'} bias — prefer {'Long' if r['direction'] == 'Long' else 'Short'} here."))
                 ma_txt = fmt_p(r["ma_d1"]) if r["ma_d1"] else "—"
                 dist_txt = f"({r['dist_d1']:+.1f}%)" if r["dist_d1"] is not None else ""
                 st.write(t(f"လက်ရှိဈေး {fmt_p(r['price'])} · MA200 (D1) {ma_txt} {dist_txt} · Pattern: {r['pat_names']}",
@@ -2166,18 +2166,18 @@ with tabs[5]:
         } for r in ranked])
         st.dataframe(table, hide_index=True, use_container_width=True)
     st.subheader(t("✅ ကိုယ်တိုင်စစ်ရန် — App က အလိုလို မစစ်နိုင်တာတွေ", "✅ Check yourself — what the app cannot check"))
-    st.write(t("• ကိုယ့် **S/R Zone** တွေ — ဈေးက Zone နားမှာ ရှိလား၊ Zone ကို ဖောက်ပြီးပြီလား\n• **Tab 2 သတင်း** — ဒီနေ့ CPI / FOMC / NFP လို အရေးကြီး Event ရှိလား\n• **Session အချိန်** — London 13:30 / NY 19:30 Killzone မှာ ဝင်မလား\n• **စိတ်အခြေအနေ** — စိတ်အေးနေလား၊ အရှုံးကို လက်ခံနိုင်လား (Tab 3 ကြည့်ပါ)",
-               "• Your own **S/R zones** — is price at a zone, or has it broken one?\n• **Tab 2 news** — any high-impact event today (CPI / FOMC / NFP)?\n• **Session timing** — entering in the London 13:30 / NY 19:30 killzone?\n• **Mindset** — calm, and able to accept a loss? (see Tab 3)"))
+    st.write(t("• ကိုယ့် **S/R Zone** တွေ — ဈေးက Zone နားမှာ ရှိလား၊ Zone ကို ဖောက်ပြီးပြီလား\n• **Tab 2 သတင်း** — ဒီနေ့ CPI / FOMC / NFP လို အရေးကြီး Event ရှိလား\n• **Session အချိန်** — London 13:30 / NY 19:30 Killzone မှာ ဝင်မလား\n• **စိတ်အခြေအနေ** — စိတ်အေးနေလား၊ အရှုံးကို လက်ခံနိုင်လား (Tab 4 ကြည့်ပါ)",
+               "• Your own **S/R zones** — is price at a zone, or has it broken one?\n• **Tab 2 news** — any high-impact event today (CPI / FOMC / NFP)?\n• **Session timing** — entering in the London 13:30 / NY 19:30 killzone?\n• **Mindset** — calm, and able to accept a loss? (see Tab 4)"))
     st.subheader(t("🛡️ Risk Management + Psychology သတိပေးချက်", "🛡️ Risk Management + Psychology reminder"))
-    st.write(t("• Risk တစ်ကြိမ်ကို **1%** ပဲ — ဥပမာ $1,000 Account ဆို $10 (Tab 5 Lot Size Calculator နဲ့ တွက်ပါ)\n• **R:R အနည်းဆုံး 1:2** — 1:2 မပြည့်ရင် မဝင်တာ ပိုကောင်းတယ်\n• **တစ်ကြိမ်မှာ Position တစ်ခု** ပဲ — တစ်နေ့ **အများဆုံး 1 Trade**\n• **တစ်နေ့ အရှုံး ၂ ကြိမ်** ပြည့်ရင် ရပ်ပါ — **Stop Loss ကို ဘယ်တော့မှ မရွှေ့ပါနဲ့**\n• အရှုံးခံရင် စိတ်မပူပါနဲ့ — Loss တစ်ခုက Plan ရဲ့ အစိတ်အပိုင်းပါ၊ Revenge Trade မလုပ်ပါနဲ့",
-               "• Risk only **1%** per trade — e.g. on a $1,000 account that's $10 (size it in Tab 5)\n• **R:R at least 1:2** — if it doesn't reach 1:2, skipping is better\n• **One position at a time** — at most **1 trade a day**\n• Stop after **2 losses in a day** — and **never move your stop-loss**\n• A loss is part of the plan, not a failure — no revenge trading"))
+    st.write(t("• Risk တစ်ကြိမ်ကို **1%** ပဲ — ဥပမာ $1,000 Account ဆို $10 (Tab 6 Lot Size Calculator နဲ့ တွက်ပါ)\n• **R:R အနည်းဆုံး 1:2** — 1:2 မပြည့်ရင် မဝင်တာ ပိုကောင်းတယ်\n• **တစ်ကြိမ်မှာ Position တစ်ခု** ပဲ — တစ်နေ့ **အများဆုံး 1 Trade**\n• **တစ်နေ့ အရှုံး ၂ ကြိမ်** ပြည့်ရင် ရပ်ပါ — **Stop Loss ကို ဘယ်တော့မှ မရွှေ့ပါနဲ့**\n• အရှုံးခံရင် စိတ်မပူပါနဲ့ — Loss တစ်ခုက Plan ရဲ့ အစိတ်အပိုင်းပါ၊ Revenge Trade မလုပ်ပါနဲ့",
+               "• Risk only **1%** per trade — e.g. on a $1,000 account that's $10 (size it in Tab 6)\n• **R:R at least 1:2** — if it doesn't reach 1:2, skipping is better\n• **One position at a time** — at most **1 trade a day**\n• Stop after **2 losses in a day** — and **never move your stop-loss**\n• A loss is part of the plan, not a failure — no revenge trading"))
     st.caption(t("ဒီ Tab က စာရင်းအင်းနဲ့ တွက်ချက်မှုအရ သုံးသပ်ချက်သာ — ဈေးကွက်က အမြဲ မှန်တယ်လို့ အာမမခံပါ။ ကိုယ့် Analysis နဲ့ အတည်ပြုပြီးမှ ဆုံးဖြတ်ပါ။",
                 "This tab is a statistical, rules-based review only — the market is never guaranteed. Confirm with your own analysis before deciding."))
 
 # ==========================================
-# TAB 7: Financial Literacy (basic -> advanced)
+# TAB 8: Financial Literacy (basic -> advanced)
 # ==========================================
-with tabs[6]:
+with tabs[7]:
     st.header(t("💰 ငွေကြေး ပညာပေး", "💰 Financial Literacy"))
     st.write(t("Trading လုပ်နေပေမယ့် ငွေကြေးအကြောင်း အခြေခံကနေ အဆင့်မြင့်အထိ နားလည်ဖို့ လိုတယ် — အခြေခံ ၈ ခန်း၊ အလယ်အလတ် ၈ ခန်း၊ အဆင့်မြင့် ၈ ခန်း၊ စုစုပေါင်း ၂၄ ခန်း။ တစ်နေ့ တစ်ခန်း ဖတ်သွားပါ။",
                "Trading alone is not enough — understand money from basics to advanced: 8 basic, 8 intermediate, 8 advanced lessons, 24 in total. Read one a day."))
@@ -2242,7 +2242,7 @@ with tabs[6]:
     st.info(f"👉 {t('ကိုယ့်အတွက်', 'For you')}: {les['apply']}")
 
 # ==========================================
-# TAB 8: Backtest — App suggestion vs Market,
+# TAB 7: Backtesting — App suggestion vs Market,
 # Discipline vs No discipline (Wai asked 2026-12-01)
 # ==========================================
 def backtest_outcome(direction, entry, sl, tp, forward_4h, rr, max_candles=60):
@@ -2266,9 +2266,9 @@ def backtest_outcome(direction, entry, sl, tp, forward_4h, rr, max_candles=60):
 
 @st.cache_data(ttl=3600)
 def run_backtest(pairs_key, days, entry_mode="close", min_score=5):
-    """Simulate Tab 6 PA signals over the last `days` days.
+    """Simulate Tab 3 PA signals over the last `days` days.
     For each day (at the D1 close, 06:30 Yangon) and each pair, run the same
-    Tab 6 checklist on candles up to that close, then check what the market
+    Tab 3 checklist on candles up to that close, then check what the market
     actually did over the next 10 days (60 x 4H candles).
     Fixed Risk 1% / Profit 2% (R:R 1:2) — Wai asked 2026-12-01:
     SL = entry ∓1%, TP = entry ±2% for every trade.
@@ -2429,14 +2429,14 @@ def _dir_split(picked, start_equity=1000.0):
     return out
 
 
-with tabs[7]:
-    st.header(t("📊 Backtest — App အကြံပြုချက် vs စျေးကွက်", "📊 Backtest — App suggestion vs Market"))
-    st.write(t("Tab 6 ရဲ့ PA Checklist အတိုင်း အရင်ရက်တွေမှာ ဘယ် Setup တွေ ထွက်ခဲ့လဲ၊ စျေးကွက်က တကယ် ဘယ်လို သွားခဲ့လဲ၊ Discipline လိုက်နာရင် ဘယ်လို Result ရမလဲ — သမိုင်းနဲ့ စမ်းသပ်ပြထားတာပါ။",
-               "What setups did Tab 6's PA checklist flag on past days, what did the market actually do, and what result would discipline have given — tested on history."))
+with tabs[6]:
+    st.header(t("📊 Backtesting — App အကြံပြုချက် vs စျေးကွက်", "📊 Backtesting — App suggestion vs Market"))
+    st.write(t("Tab 3 ရဲ့ PA Checklist အတိုင်း အရင်ရက်တွေမှာ ဘယ် Setup တွေ ထွက်ခဲ့လဲ၊ စျေးကွက်က တကယ် ဘယ်လို သွားခဲ့လဲ၊ Discipline လိုက်နာရင် ဘယ်လို Result ရမလဲ — သမိုင်းနဲ့ စမ်းသပ်ပြထားတာပါ။",
+               "What setups did Tab 3's PA checklist flag on past days, what did the market actually do, and what result would discipline have given — tested on history."))
     st.error(t("⚠️ Discipline မရှိရင် ရှုံးမယ် — ဒါက အမြဲ သတိထားရမယ့် အချက်",
                "⚠️ No discipline = losing — always remember this"))
     st.write(t("• အရှုံးခံပြီး **Revenge Trade** လုပ်ရင် အရှုံးပိုကြီးသွားမယ်\n• **Stop Loss ရွှေ့ရင်** အရှုံး 1% ကနေ 2% ဖြစ်သွားမယ် — အရှုံးများလာရင် Account ကုန်သွားမယ်\n• **Overtrading** (တစ်နေ့ Trade အများကြီး) လုပ်ရင် Fee + အမှား များမယ်\n• **Signal အကုန်ဝင်ရင်** (Checklist မပြည့်တာတွေပါ) အရှုံး Trade များလာမယ်\n• Discipline ဆိုတာ — Checklist ပြည့်တဲ့ Setup ပဲ ဝင်၊ Risk 1% / Profit 2% (R:R 1:2), တစ်နေ့ 1 Trade, SL ဘယ်တော့မှ မရွှေ့",
-               "• **Revenge trading** after a loss makes losses bigger\n• **Moving your stop-loss** turns a 1% loss into a 2% loss — enough of those wipes the account\n• **Overtrading** (many trades a day) piles up fees and mistakes\n• **Taking every signal** (including incomplete checklists) adds losing trades\n• Discipline means — only complete-checklist setups, Risk 1% / Profit 2% (R:R 1:2), 1 trade a day, never move the SL"))
+               "• **Revenge trading** after a loss makes losses bigger\n• **Moving your stop-loss** turns a 1% loss into a 2% loss — enough of those and the account is gone\n• **Overtrading** (many trades a day) piles up fees and mistakes\n• **Taking every signal** (including incomplete checklists) adds losing trades\n• Discipline means — only complete-checklist setups, Risk 1% / Profit 2% (R:R 1:2), 1 trade a day, never move the SL"))
     bt_scope = st.radio(t("ဘယ် Pair တွေ စမ်းမလဲ", "Which pairs to test"),
                         [t("11 Default Pairs", "11 Default Pairs"),
                          t("Whitelist Pairs", "Whitelist Pairs"),
@@ -2496,7 +2496,7 @@ with tabs[7]:
             st.write(t(f"Final: **${und['final']:,.0f}** ({und['pnl']:+,.0f}) · Max Drawdown {und['max_dd']:.1f}%",
                        f"Final: **${und['final']:,.0f}** ({und['pnl']:+,.0f}) · Max drawdown {und['max_dd']:.1f}%"))
             st.caption(t("Signal အကုန်ဝင်၊ တစ်နေ့ 3 Trade အထိ၊ Risk 1%, Profit 2%, SL 2% ထိ ရွှေ့ (အရှုံး 2R ဖြစ်သွားတယ်)",
-                         "Every signal taken, up to 3 trades a day, 1% risk, 2% profit, SL widened to 2% (a loss becomes 2R)"))
+                         "Every signal taken, up to 3 trades a day, 1% risk, 2% profit, SL widened to 2% (a loss becomes −2R)"))
         st.subheader(t("📊 Long vs Short — ဘယ်ဘက်က ရှုံးနေလဲ", "📊 Long vs Short — which side is losing"))
         disc_split = _dir_split(disc_picked)
         und_split = _dir_split(und_picked)
@@ -2515,8 +2515,8 @@ with tabs[7]:
         _dl, _ds = disc_split["Long"], disc_split["Short"]
         if _dl["r"] != _ds["r"]:
             _worse = "Long" if _dl["r"] < _ds["r"] else "Short"
-            st.info(t(f"Discipline လမ်းကြောင်းမှာ ဒီကာလမှာ {_worse} ဘက်က ပိုရှုံးတယ် — Long {_dl['r']:+.2f}R, Short {_ds['r']:+.2f}R။ Trend Bias နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို Tab 6 မှာ ⚠️ သတိပေးစာ ပြထားတယ်။",
-                      f"On the disciplined path this period the {_worse} side lost more — Long {_dl['r']:+.2f}R, Short {_ds['r']:+.2f}R. Tab 6 shows a ⚠️ warning on setups against the trend bias."))
+            st.info(t(f"Discipline လမ်းကြောင်းမှာ ဒီကာလမှာ {_worse} ဘက်က ပိုရှုံးတယ် — Long {_dl['r']:+.2f}R, Short {_ds['r']:+.2f}R။ Trend Bias နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို Tab 3 မှာ ⚠️ သတိပေးစာ ပြထားတယ်။",
+                      f"On the disciplined path this period the {_worse} side lost more — Long {_dl['r']:+.2f}R, Short {_ds['r']:+.2f}R. Tab 3 shows a ⚠️ warning on setups against the trend bias."))
         st.subheader(t("📈 Account က ဘယ်လို ပြောင်းသွားလဲ (ဥပမာ $1,000)", "📈 How the account moved (example $1,000)"))
         max_len = max(len(disc_curve), len(und_curve))
         chart_df = pd.DataFrame({
@@ -2570,5 +2570,5 @@ with tabs[7]:
     elif "bt_trades" in st.session_state and trades is None:
         st.info(t("Signal တစ်ခုမှ မတွေ့ဘူး — Pair Scope ဒါမှမဟုတ် ရက်အရေအတွက် ပြောင်းပြီး ပြန်စမ်းကြည့်ပါ။",
                   "No signals found — try a different pair scope or day count."))
-    st.caption(t("နည်းလမ်း: Signal က D1 ပိတ်ချိန် (06:30 Yangon) မှာ Tab 6 Checklist အတိုင်း စစ်တယ်။ Entry Mode ၂ မျိုး ရှိတယ် — Close (Market): Signal ထွက်တဲ့ H4 Close ဈေးနဲ့ ဝင်။ Limit 50%: Signal Candle ရဲ့ Range ထက်ဝက် ပြန်ဆုတ်တဲ့ဈေးမှာ Limit ထား (Long = Close − Range/2, Short = Close + Range/2)၊ 24 နာရီ (6 × 4H Candle) အတွင်း မထိရင် Order Cancel (No Fill — မရေတွက်)၊ Fill ဖြစ်မှ SL 1% / TP 2% စတွက်တယ်။ SL = Entry ရဲ့ 1% အောက်/အထက်၊ TP = Entry ရဲ့ 2% အပေါ်/အောက် — Risk 1% / Profit 2% (R:R 1:2) အတိအကျ။ စျေးကွက် ရလဒ်က နောက် 10 ရက် (60 × 4H Candle) အတွင်း TP / SL ထိမထိ စစ်တယ်။ TP နဲ့ SL နှစ်ခုလုံး တစ်ကင်ဒယ်ထဲ ထိရင် SL ထိတယ်လို့ ယူဆတယ် (conservative)။ Long vs Short ခွဲပြထားတယ် — ဘယ်ဘက်က ရှုံးနေလဲ ကြည့်လို့ရတယ်။ D1 Trend Bias (MA200 + Slope) နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို Tab 6 မှာ ⚠️ သတိပေးစာ ပြတယ်။ Fee / Funding / Slippage မပါဘူး — တကယ့် Result က ဒီထက် နည်းနည်း ဆိုးနိုင်တယ်။ သမိုင်း Result က အနာဂတ်ကို အာမမခံဘူး။ Forex Pair တွေက 4H data 60 ရက်ပဲ ရလို့ 6 လ စမ်းရင် သူတို့ရဲ့ နောက် 60 ရက်ပိုင်းပဲ ပါမယ်။",
-                "Method: signals are checked at the D1 close (06:30 Yangon) with the Tab 6 checklist. Two entry modes — Close (Market): enter at the H4 close when the signal appears. Limit 50%: place a limit at half the signal candle's range back from the close (Long = close − range/2, Short = close + range/2); if price doesn't touch it within 24 hours (6 × 4H candles) the order is cancelled (No Fill — not counted), and SL 1% / TP 2% are measured from the fill. SL = 1% below/above entry, TP = 2% above/below entry — exactly Risk 1% / Profit 2% (R:R 1:2). The market result is whether TP or SL was hit within the next 10 days (60 × 4H candles). If one candle touches both TP and SL, SL counts as hit (conservative). Long and Short are shown separately, so you can see which side is losing. Tab 6 shows a ⚠️ warning on setups against the D1 trend bias (MA200 + slope). Fees, funding and slippage are excluded — real results would be slightly worse. Past results never guarantee the future. Forex pairs only have 60 days of 4H history, so a 6-month test covers only their last 60 days."))
+    st.caption(t("နည်းလမ်း: Signal က D1 ပိတ်ချိန် (06:30 Yangon) မှာ Tab 3 Checklist အတိုင်း စစ်တယ်။ Entry Mode ၂ မျိုး ရှိတယ် — Close (Market): Signal ထွက်တဲ့ H4 Close ဈေးနဲ့ ဝင်။ Limit 50%: Signal Candle ရဲ့ Range ထက်ဝက် ပြန်ဆုတ်တဲ့ဈေးမှာ Limit ထား (Long = Close − Range/2, Short = Close + Range/2)၊ 24 နာရီ (6 × 4H Candle) အတွင်း မထိရင် Order Cancel (No Fill — မရေတွက်)၊ Fill ဖြစ်မှ SL 1% / TP 2% စတွက်တယ်။ SL = Entry ရဲ့ 1% အောက်/အထက်၊ TP = Entry ရဲ့ 2% အပေါ်/အောက် — Risk 1% / Profit 2% (R:R 1:2) အတိအကျ။ စျေးကွက် ရလဒ်က နောက် 10 ရက် (60 × 4H Candle) အတွင်း TP / SL ထိမထိ စစ်တယ်။ TP နဲ့ SL နှစ်ခုလုံး တစ်ကင်ဒယ်ထဲ ထိရင် SL ထိတယ်လို့ ယူဆတယ် (conservative)။ Long vs Short ခွဲပြထားတယ် — ဘယ်ဘက်က ရှုံးနေလဲ ကြည့်လို့ရတယ်။ D1 Trend Bias (MA200 + Slope) နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို Tab 3 မှာ ⚠️ သတိပေးစာ ပြတယ်။ Fee / Funding / Slippage မပါဘူး — တကယ့် Result က ဒီထက် နည်းနည်း ဆိုးနိုင်တယ်။ သမိုင်း Result က အနာဂတ်ကို အာမမခံဘူး။ Forex Pair တွေက 4H data 60 ရက်ပဲ ရလို့ 6 လ စမ်းရင် သူတို့ရဲ့ နောက် 60 ရက်ပိုင်းပဲ ပါမယ်။",
+                "Method: signals are checked at the D1 close (06:30 Yangon) with the Tab 3 checklist. Two entry modes — Close (Market): enter at the H4 close when the signal appears. Limit 50%: place a limit at half the signal candle's range back from the close (Long = close − range/2, Short = close + range/2); if price doesn't touch it within 24 hours (6 × 4H candles) the order is cancelled (No Fill — not counted), and SL 1% / TP 2% are measured from the fill. SL = 1% below/above entry, TP = 2% above/below entry — exactly Risk 1% / Profit 2% (R:R 1:2). The market result is whether TP or SL was hit within the next 10 days (60 × 4H candles). If one candle touches both TP and SL, SL counts as hit (conservative). Long and Short are shown separately, so you can see which side is losing. Tab 3 shows a ⚠️ warning on setups against the D1 trend bias (MA200 + slope). Fees, funding and slippage are excluded — real results would be slightly worse. Past results never guarantee the future. Forex pairs only have 60 days of 4H history, so a 6-month test covers only their last 60 days."))
