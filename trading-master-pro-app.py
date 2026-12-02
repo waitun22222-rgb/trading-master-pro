@@ -2089,7 +2089,7 @@ with tabs[5]:
         st.caption(t(f"Scan အချိန်: {st.session_state.get('setup_time', '')} (Yangon) · Pair {len(results)} ခု စစ်ပြီး",
                      f"Scanned at: {st.session_state.get('setup_time', '')} (Yangon) · {len(results)} pairs scanned"))
         ranked = sorted(results, key=lambda r: r["pa_score"], reverse=True)
-        complete = [r for r in ranked if r["pa_score"] >= 5 and r["direction"] != "Neutral"]
+        complete = [r for r in ranked if r["pa_score"] >= 6 and r["direction"] != "Neutral"]
         if complete:
             st.subheader(t(f"🏆 ဒီနေ့ အကောင်းဆုံး Setup — {len(complete)} ခု", f"🏆 Today's best setups — {len(complete)}"))
             for rank, r in enumerate(complete[:3], 1):
@@ -2127,8 +2127,8 @@ with tabs[5]:
                            "**What to watch:** check against your own S/R zones, check Tab 2 for any high-impact news today (CPI / FOMC / NFP), and watch how price reacts in the London (13:30) / NY (19:30) sessions."))
                 st.markdown("---")
         else:
-            st.info(t("📭 ဒီနေ့ Checklist ပြည့်စုံတဲ့ (5/7 အထက်) Setup မရှိဘူး — မဝင်တာက အကောင်းဆုံး ဆုံးဖြတ်ချက်ပါ။ မနက်ဖြန် ပြန်စစ်ပါ။",
-                      "📭 No setup scored 5/7 or higher today — not trading is the best decision. Check again tomorrow."))
+            st.info(t("📭 ဒီနေ့ Checklist ပြည့်စုံတဲ့ (6/7 အထက်) Setup မရှိဘူး — မဝင်တာက အကောင်းဆုံး ဆုံးဖြတ်ချက်ပါ။ မနက်ဖြန် ပြန်စစ်ပါ။",
+                      "📭 No setup scored 6/7 or higher today — not trading is the best decision. Check again tomorrow."))
         st.subheader(t("📋 Pair အားလုံး အဆင့်သတ်မှတ်ချက်", "📋 All pairs ranked"))
         table = pd.DataFrame([{
             "Pair": r["pair"],
@@ -2337,7 +2337,7 @@ def run_backtest(pairs_key, days, entry_mode="close", min_score=5):
 
 def simulate_backtest(trades, mode, start_equity=1000.0):
     """Both paths use fixed Risk 1% / Profit 2% (R:R 1:2).
-    mode 'disc': complete setups only (5/7+), 1 trade/day (best score),
+    mode 'disc': complete setups only (min_score+), 1 trade/day (best score),
     1% risk, SL never moved.
     mode 'undisc': any signal, up to 3 trades/day, 1% risk, SL widened
     to 2% (a loss costs 2R instead of 1R).
