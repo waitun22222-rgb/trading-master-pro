@@ -1354,7 +1354,7 @@ EDU_ARTICLES = [
      "takeaway": "မဝင်ဘဲ စောင့်နေတာလည်း ဆုံးဖြတ်ချက်တစ်မျိုးပါ — ပြီးတော့ အဲဒီဆုံးဖြတ်ချက်က ဈေးကြီးတတ်တယ်။",
      "apply": "DCA က Cost of Waiting ကို ဖြေရှင်းပေးတယ် — နေ့တိုင်း ဝယ်နေလို့ ဈေးကို စောင့်စရာ မလိုဘူး။"},
     {"cat": "💰 Investing", "title": "Rebalancing — ခွဲဝေမှု ပြန်ညှိခြင်း",
-     "body": ["Portfolio ကို BTC 40% / ETH 20% / BNB 20% / SOL 20% လို့ သတ်မှတ်ထားရင် အချိန်ကြာလာတော့ BTC တက်သွားလို့ 60% ဖြစ်သွားမယ်။ အဲဒါက မူလ Plan နဲ့ ကွဲသွားပြီ။",
+     "body": ["Portfolio ကို BTC 50% / ETH 30% / SOL 20% လို့ သတ်မှတ်ထားရင် အချိန်ကြာလာတော့ BTC တက်သွားလို့ 60% ဖြစ်သွားမယ်။ အဲဒါက မူလ Plan နဲ့ ကွဲသွားပြီ။",
               "Rebalancing ဆိုတာ ခွဲဝေမှုကို မူလအတိုင်း ပြန်ညှိတာပါ — တက်သွားတဲ့ Asset ကို နည်းနည်း ရောင်းပြီး၊ ကျသွားတဲ့ Asset ကို ဝယ်တယ်။ ဒါက အလိုလို \"ဈေးကြီးချိန် ရောင်း၊ ဈေးချိုချိန် ဝယ်\" ဖြစ်သွားတယ်။",
               "ဘယ်လောက်ကြာကြာ လုပ်ရမလဲ — 3 လ တစ်ခါ၊ ဒါမှမဟုတ် 6 လ တစ်ခါ စစ်ပါ။ နေ့တိုင်း လုပ်စရာ မလိုဘူး။"],
      "takeaway": "Rebalancing က \"ဈေးတက်တာကို ရောင်း၊ ဈေးကျတာကို ဝယ်\" ဆိုတဲ့ စည်းကမ်းကို အလိုလို လုပ်ပေးတယ်။",
@@ -1365,6 +1365,194 @@ EDU_ARTICLES = [
               "ရည်ရွယ်ချက်နဲ့ အချိန်ကာလက Risk ကို ဆုံးဖြတ်တယ်။ 10 နှစ်အထက် ရည်ရွယ်ချက်ဆိုရင် Risk များတဲ့ Asset ထားနိုင်တယ်။ 1–2 နှစ်အတွင်း သုံးမယ့်ငွေဆိုရင် Risk နည်းတဲ့ နေရာမှာ ထားပါ။"],
      "takeaway": "ရည်ရွယ်ချက် မရှိတဲ့ Investment က လမ်းမရှိတဲ့ ခရီးပါ — ဘယ်ရောက်မယ် မသိဘူး။",
      "apply": "ဥပမာ — ကလေးရဲ့ ပညာရေး ရန်ပုံငွေလို နာမည်ပါ ပါတဲ့ Plan က Goal-based Investing ရဲ့ ဥပမာအကောင်းဆုံးပဲ။"},
+]
+
+# English translations of EDU_ARTICLES (Tab 4, Wai asked 2026-12-02) —
+# same order, same categories, shown when Language = English.
+# English translations of the 30 EDU_ARTICLES (Trading Psychology + Investing).
+# Same order, same keys, same examples and numbers as the Burmese source.
+# "cat" values are copied unchanged from the source.
+EDU_ARTICLES_EN = [
+    {"cat": "🧠 Trading Psychology", "title": "Accepting Losses as Part of the Plan",
+     "body": ["Even a good setup does not win every time. In a system with a 50% win rate, losing on a single trade is normal. One losing trade does not mean you made a mistake — it is part of probability.",
+              "The problem is not the loss itself, it is not accepting the loss. If you cannot accept a loss, you will move your stop-loss, add to the position, and a small loss turns into a big one.",
+              "Do not judge a plan on a single trade. Follow the plan for about 20 trades first, then review it. That is when the win rate and R:R will tell you the truth."],
+     "takeaway": "One losing trade is not a mistake — with a good plan, a loss is a cost.",
+     "apply": "The rule is 1% risk — for example, on a $1,000 account a losing trade costs only $10. That is a cost you can afford."},
+    {"cat": "🧠 Trading Psychology", "title": "Revenge Trading — Chasing Back a Loss",
+     "body": ["Right after a loss, the first thought that appears is \"I have to win it back.\" Trades entered with that mindset have no plan and no analysis — they are entered out of anger.",
+              "Studies show revenge trades lose more often than normal trades. That is because you are not trying to beat the market — you are trying to soothe your own feelings.",
+              "The fix is simple — after a loss, take a 15-minute break. Close the chart. Then write in your diary what went wrong. If you reach 2 losses in a day, stop for the day."],
+     "takeaway": "A trade entered right after a loss is not a trade — it is revenge.",
+     "apply": "Your rule — stop when you reach 2 losses in a day. The day you break this rule is usually your biggest losing day."},
+    {"cat": "🧠 Trading Psychology", "title": "FOMO — The Fear of Missing Out",
+     "body": ["Seeing the price rise and thinking \"I will regret it if I don't enter\" is FOMO. Trades entered with this feeling usually buy at the very top, and then sell when the price falls back.",
+              "The truth is — setups appear in the market every day. The trade you missed today is not the last trade. Tomorrow there will be new setups.",
+              "The way to beat FOMO is a checklist. If the setup does not match the checklist, do not enter — no matter how much the price is rising. This one rule alone stops most losses."],
+     "takeaway": "A missed trade is not a loss — a trade you entered and lost is the real loss.",
+     "apply": "Tab 3 Daily Setup only shows a setup when the checklist is complete — if the score is not enough, not entering is the best decision."},
+    {"cat": "🧠 Trading Psychology", "title": "Overtrading — Too Many Trades",
+     "body": ["Many people think more trades mean more profit. In reality it is the opposite — more trades mean more fees, more mental tiredness, and more mistakes.",
+              "Most professional traders take only 1–2 trades a day. They spend the rest of the time waiting, studying, and reviewing.",
+              "The signs of overtrading are — entering without a plan, entering when the setup is not complete, entering out of boredom. If any of these is happening, it is better to close the chart and rest."],
+     "takeaway": "Quality matters more than quantity — one good setup is better than ten bad ones.",
+     "apply": "Your rule — at most 1 trade a day. This rule stops overtrading automatically."},
+    {"cat": "🧠 Trading Psychology", "title": "Patience — You Only Win If You Can Wait",
+     "body": ["The hardest job in trading is not buying or selling — it is waiting. Holding your hands back while no setup has appeared, waiting until the price reaches your zone.",
+              "An impatient trader chases the price — buys when it rises, sells when it falls. A patient trader waits for the price to come to them.",
+              "What should you do while waiting? Close the chart, re-read your diary, write tomorrow's plan in advance. Treat waiting itself as a job."],
+     "takeaway": "Money in the market is not made by trading — it is made by being able to wait for the right moment.",
+     "apply": "On a day when Tab 3 shows no setup, it says \"do not enter\" — being able to follow that is patience itself."},
+    {"cat": "🧠 Trading Psychology", "title": "Discipline — Write the Plan Before You Trade",
+     "body": ["A trade without a plan is no different from gambling. If you enter without writing down where you will enter, where the stop-loss goes, and where you will take profit, your emotions will make the decisions.",
+              "A good plan does not even need a full page — about 5 lines are enough. Entry, SL, TP, risk %, and why you are taking this trade — that is all.",
+              "Write the plan before you enter, not after. A plan written after entry tends to become a defence of the decision you already made."],
+     "takeaway": "Plan the trade, then trade the plan — if you cannot follow the plan, it is because you do not trust it.",
+     "apply": "Before you trade, fill in the 7-item checklist in Tab 4 — enter only when your Discipline Score is 100%."},
+    {"cat": "🧠 Trading Psychology", "title": "Process vs Outcome — Look at the Process, Not the Result",
+     "body": ["A trade that followed the plan and lost is not a \"wrong trade\". A trade that won by luck is not a \"right trade\". The result of a single trade is about luck.",
+              "Professionals do not judge one trade at a time — they judge 20–30 trades together. If the process is right, the results will follow.",
+              "The question to ask yourself is not \"Did I win?\" — it is \"Did I follow the plan?\" If you can answer that question honestly, you are already improving."],
+     "takeaway": "You cannot control the outcome — you can only control the process.",
+     "apply": "In your diary, write for every trade whether you \"followed the plan\"."},
+    {"cat": "🧠 Trading Psychology", "title": "Confirmation Bias — Only Looking for What Agrees With You",
+     "body": ["When you want to go long, you only see bullish news and do not want to see bearish news. That is confirmation bias — the brain's habit of searching only for what supports your own view.",
+              "The danger is that you no longer see when your analysis is wrong. Even when a bearish sign appears on the chart, you comfort yourself by saying \"it is only temporary\".",
+              "The fix is — before entering a trade, make yourself write down \"3 reasons this trade could be wrong\". If you cannot write even one, that is bias at work."],
+     "takeaway": "Look for evidence that goes against your own view — that is what makes your analysis stronger.",
+     "apply": "Check Tab 3's 7-item PA checklist exactly — if the checklist result and your own view disagree, trust the checklist."},
+    {"cat": "🧠 Trading Psychology", "title": "Anchoring — Clinging to Your Buy Price",
+     "body": ["\"I bought at $60,000, I will only sell when it gets back to $60,000\" — this thinking is anchoring. The market does not know the price you bought at, and it does not care.",
+              "If you cling to your buy price, you hold a losing position for too long. While waiting for it to \"come back up\", the loss grows bigger.",
+              "Judge the market only by the current price. Ask yourself: \"Would I buy at this price now?\" If the answer is no, there is no reason to keep holding."],
+     "takeaway": "The market does not remember your entry — and neither should you.",
+     "apply": "If a limit order has not been filled, just remember it has not been filled — the price has no duty to \"come back\" to your order price."},
+    {"cat": "🧠 Trading Psychology", "title": "Greed — Take the Profit When the TP Is Hit",
+     "body": ["When the target is reached and you are in profit, waiting instead of taking it because \"it will go higher\" is greed. If the price falls back, the profit disappears, and you are left regretting that you did not take it early.",
+              "If your plan has a TP written in it, take it as soon as the TP is hit. If the price keeps rising after that, it does not matter — you already took your profit according to the plan.",
+              "One method is partial profit — take half at TP1 and keep the other half running. You get a profit, and if it keeps rising you are still in."],
+     "takeaway": "Taking a profit is never wrong — what is wrong is losing a profit to greed.",
+     "apply": "In the Tab 6 Lot Size Calculator, entering a TP shows the R:R — write a TP that reaches 1:2 and take it when it is hit."},
+    {"cat": "🧠 Trading Psychology", "title": "Fear — Not Entering Because of the SL, or Exiting Too Early",
+     "body": ["Fear comes in two forms — fear of losing (not daring to enter) and fear of losing the profit (exiting too early). Both break the plan.",
+              "The root of fear is risk that is too big. If the risk is only 1% of your account, you can bear a loss — there is nothing to fear. But at 10% risk, anyone would be afraid.",
+              "As soon as you reduce the position size, the fear fades by itself. If you feel afraid, remember it means the size is too big."],
+     "takeaway": "The medicine for fear is a small position size.",
+     "apply": "1% risk is small — for example, on a $1,000 account it is only $10. With risk this small, there is nothing to fear."},
+    {"cat": "🧠 Trading Psychology", "title": "Writing a Diary — Your Best Teacher Is Your Record",
+     "body": ["If you write down why you entered every trade and how you exited, after one month a pattern appears — like \"my trades entered out of FOMO lose the most\".",
+              "Without a record, you repeat the same mistakes again and again without knowing you are making them. With a record, the mistakes appear right in front of your eyes.",
+              "Writing it is simple — entry, SL, TP, why you entered, what the result was, what lesson you learned. Just 5 lines. One trade takes only 2 minutes."],
+     "takeaway": "A trader without a record repeats mistakes — a trader with a record fixes them.",
+     "apply": "Write every trade in the Tab 5 Trading Diary — on Sunday, read it back and look for the mistake that keeps repeating."},
+    {"cat": "🧠 Trading Psychology", "title": "Taking a Break — Do Not Trade When You Are Tired",
+     "body": ["Decisions need energy. Trading trade after trade, watching the chart for hours, and taking loss after loss tire the brain. When you are tired, your decisions start going wrong.",
+              "Even professional traders stop after 2 losses. They do not trade when they have not slept. They do not open the chart when their mind is troubled.",
+              "Taking a break is not wasting time — it is protecting your capital. The market will still be there tomorrow."],
+     "takeaway": "A tired trader makes wrong decisions — resting is a strategy in itself.",
+     "apply": "Stop when you reach 2 losses — that rule is the rule that protects your capital."},
+    {"cat": "🧠 Trading Psychology", "title": "Small Wins — Consistency Over Home Runs",
+     "body": ["New traders chase one trade with a huge profit. But traders who win in the long run take small profits again and again.",
+              "With R:R 1:2 and a 40% win rate, out of 10 trades you win 4 and lose 6 — yet the total is still a profit. That is how the maths works.",
+              "Do not try to hit a home run on every trade. Winning small and steady according to the plan is worth more in the long run."],
+     "takeaway": "Trading is not a sprint — it is a marathon. Winning steadily is winning.",
+     "apply": "If you are rebuilding from a small account — with 1% risk per trade and steady wins, the account grows little by little."},
+    {"cat": "🧠 Trading Psychology", "title": "Do Not Blame the Market — Take Responsibility",
+     "body": ["\"The market hunted my SL\" — this thinking shifts the blame to the market. The market does not hunt anyone, and it does not know where your SL is.",
+              "Taking responsibility hurts, but it makes you stronger. If you say \"my plan was wrong\", you can fix the plan. If you say \"the market was wrong\", there is nothing you can fix.",
+              "After every loss, ask — \"What did I do wrong?\" Write the answer in your diary. Only a trader who asks this question regularly improves."],
+     "takeaway": "A trader who blames the market never improves — only a trader who fixes themselves improves.",
+     "apply": "For every losing trade, write one line in the Tab 5 Diary: \"what went wrong\"."},
+    {"cat": "💰 Investing", "title": "Compounding — Interest on Interest",
+     "body": ["Compounding means profit earning more profit. Suppose you earn 10% a year — in the first year $100 becomes $110, and in the second year 10% of $110 is $11. The longer the time, the faster it grows.",
+              "The main fuel of compounding is time. If you put in $100 and add $10 a month for about 20 years, the result is amazing. The earlier you start, the better.",
+              "That is why saving about $1 a day regularly matters — the amount is small, but there is a very long time ahead."],
+     "takeaway": "In compounding, what matters most is not how much you put in — it is how early you start and how long you keep going.",
+     "apply": "For example — if you DCA $1 a day, split across different coins, it compounds with time."},
+    {"cat": "💰 Investing", "title": "DCA — Buying at the Average Price",
+     "body": ["DCA (Dollar-Cost Averaging) means buying a fixed amount of money at regular times. When the price is low you get more, when the price is high you get less — the average price evens itself out.",
+              "The biggest benefit of DCA is psychological — you no longer have to decide every day \"should I buy now or wait?\" It just buys automatically according to the plan.",
+              "DCA is not about catching the lowest price — it is about protecting yourself from buying at the highest price. For a long-term investor, it is one of the simplest and most effective methods."],
+     "takeaway": "DCA is not about predicting the price — it is about not needing to predict it.",
+     "apply": "If you DCA $1 every day, it buys automatically whether the price rises or falls — that is the best example of DCA."},
+    {"cat": "💰 Investing", "title": "Diversification — Do Not Put Everything in One Place",
+     "body": ["\"Don't put all your eggs in one basket\" — that is the basis of diversification. If a single asset falls, you lose everything.",
+              "Diversification means splitting across different assets — crypto, stocks, gold, cash and so on. If one falls, another holds it up.",
+              "But splitting too much is also not good — you no longer know what you are holding. About 4–6 kinds is enough."],
+     "takeaway": "Diversification does not increase your profit — but it controls your loss.",
+     "apply": "DCA-ing split across different coins — for example, BTC 50% / ETH 30% / SOL 20%. That is diversification."},
+    {"cat": "💰 Investing", "title": "Risk vs Return — The More Profit You Want, the More Risk There Is",
+     "body": ["Every investment with high returns carries high risk. \"No risk, high return\" is a lie — be careful of anyone who says that.",
+              "What matters is understanding the risk first. Crypto can fall 50% in a year, and it can also rise. Only invest in crypto if you can accept that.",
+              "There are ways to reduce risk — holding for a long time, splitting it up (diversification), and only putting in money you can afford to lose."],
+     "takeaway": "Before you ask about the return, ask about the risk first — \"what is the worst that could happen?\"",
+     "apply": "The 1% risk rule in a trading account is a way of controlling risk — invest with the same mindset."},
+    {"cat": "💰 Investing", "title": "Time in the Market — Do Not Try to Predict the Price",
+     "body": ["Many people wait, saying \"I will buy when the price falls.\" The problem is that nobody knows the lowest price. While waiting, if the price rises, it becomes even harder to enter.",
+              "Studies show that if you miss the market's best 10 days, your long-term return can fall by more than half. The best days are usually right next to the worst days.",
+              "Time in the market matters more than timing the market — staying in the market for a long time and buying regularly is better than predicting."],
+     "takeaway": "Do not try to time the market — spend a long time in the market.",
+     "apply": "Buying DCA every day is an example of time in the market — you do not predict the price."},
+    {"cat": "💰 Investing", "title": "Emergency Fund First — Before You Invest",
+     "body": ["Before you invest, the first thing to do is build an emergency fund — keep 3–6 months of living expenses somewhere you can reach easily.",
+              "If you invest without an emergency fund, when you suddenly need money you will have to sell your investment while the price is down. That often becomes the biggest loss.",
+              "An emergency fund does not pay a profit, but it lets you sleep. It is the foundation that lets you invest with a calm mind."],
+     "takeaway": "An emergency fund is not an investment — but it is what protects your investment.",
+     "apply": "DCA-ing about $1 a day is an amount that does not touch the emergency fund — splitting it like this is right."},
+    {"cat": "💰 Investing", "title": "Inflation — Money Loses Value Just by Sitting There",
+     "body": ["If you keep money at home, the amount does not go down, but its value does. When prices rise, what you could buy for $100 before now costs $110. That is inflation.",
+              "If inflation is 3% a year, after 10 years the value of the money has fallen by about 25%. If the bank only pays 1% interest, you are actually losing.",
+              "That is why investing is not about \"wanting more money\" — it is about \"not letting the value of money fall\". The first purpose is protection."],
+     "takeaway": "Keeping money unused is also a kind of risk — inflation risk.",
+     "apply": "Rather than keeping it in Myanmar kyat, DCA-ing into assets like BTC/ETH has a better chance of holding value in the long run."},
+    {"cat": "💰 Investing", "title": "Long-Term Mindset — Look 5–10 Years Ahead",
+     "body": ["One day or one week of price movement is noise. Looking 5–10 years ahead, the market has a rising direction — with ups and downs along the way.",
+              "For a long-term investor, a falling price is not something to fear — it looks like a chance to buy. That becomes even more powerful when combined with DCA.",
+              "The way to keep a long-term mind is not to look at the chart every day. If you are DCA-ing, checking once a week or once a month is enough."],
+     "takeaway": "You only win in the long run if you can ignore the market's noise.",
+     "apply": "Sticking to a DCA plan for about 1 year — that is the start of a long-term mindset."},
+    {"cat": "💰 Investing", "title": "ETF / Index Fund Basics — What Is the S&P 500?",
+     "body": ["The S&P 500 is the combined price of 500 large companies in the US. Buying an S&P 500 index fund is like owning all 500 companies at once.",
+              "The advantage of an index fund is that it is cheap and gives you diversification automatically. You do not need to pay a fund manager to pick stocks — it just follows the index.",
+              "In history, the S&P 500 has returned about 10% a year on average (with ups and downs). Buying an index is less risky than picking a single stock."],
+     "takeaway": "If picking a single stock is hard, buy the index — you are buying the whole market.",
+     "apply": "SPCX (S&P 500 Perp) is watched in the candle watch — it is the crypto version of the S&P 500 index."},
+    {"cat": "💰 Investing", "title": "Dividend — What Is a Profit Share?",
+     "body": ["A dividend is money a company pays its shareholders from its profit. Just by holding the stock, you can get about 2–4% a year.",
+              "If you reinvest the dividend, compounding happens — the dividend buys new shares, and the new shares pay more dividends.",
+              "Dividend stocks tend to hold up when prices fall — because investors hesitate to sell them because of the dividend."],
+     "takeaway": "A dividend is not profit only when the price rises — you earn income just by holding.",
+     "apply": "If a long-term portfolio includes assets that pay dividends, you keep earning income even when prices fall."},
+    {"cat": "💰 Investing", "title": "Asset Allocation — Splitting by Age and Risk",
+     "body": ["Asset allocation is how you split your money — stocks, bonds, gold, cash and so on. The split decides your portfolio's gains and losses.",
+              "When you are young, you can hold more risky assets (stocks, crypto) — you have a long time, so even if the price falls you can wait for it to come back. When you are older, you should hold more stable things like bonds and cash.",
+              "A simple rule is \"100 − your age = stock %\". At age 30, that is 70% stocks and 30% bonds/cash — this is only a guide, not exact."],
+     "takeaway": "How you split it matters more than what you buy.",
+     "apply": "A young person has a long time, so they can follow a higher-risk plan — an older person should follow a lower-risk plan."},
+    {"cat": "💰 Investing", "title": "Panic Selling — Selling When the Price Falls",
+     "body": ["When the price falls, everyone is afraid. Thinking \"it will fall even more\", they sell. Then when the price rises back, they regret \"I sold too early\".",
+              "History shows that after every market crash, prices rise back. After the 2008 and 2020 crashes, prices reached new highs. Those who sold made their loss permanent.",
+              "To beat panic, you need a plan in advance — write down beforehand what you will do if the price falls. If you are DCA-ing, see a falling price as a chance to buy."],
+     "takeaway": "Selling when the price falls makes the loss permanent — with a plan, there is no panic.",
+     "apply": "For example, in a month when BTC fell 24%, someone doing DCA bought at a cheaper price."},
+    {"cat": "💰 Investing", "title": "Cost of Waiting — The Price of Waiting",
+     "body": ["Someone who waits, saying \"I will buy when the price falls\", spends time waiting for the price to fall. In that time, if the price rises, buying becomes more expensive.",
+              "There is no perfect entry. Trying to catch the lowest price usually ends with never entering the market at all.",
+              "If you have decided to enter, enter half now and add the other half if the price falls — that reduces the cost of waiting."],
+     "takeaway": "Waiting without entering is also a decision — and that decision is often expensive.",
+     "apply": "DCA solves the cost of waiting — because you buy every day, you do not need to wait for the price."},
+    {"cat": "💰 Investing", "title": "Rebalancing — Bringing the Split Back in Line",
+     "body": ["If you set your portfolio as BTC 50% / ETH 30% / SOL 20%, over time BTC rises and becomes 60%. That has drifted away from the original plan.",
+              "Rebalancing means bringing the split back to the original — sell a little of the asset that rose and buy the one that fell. That automatically becomes \"sell when expensive, buy when cheap\".",
+              "How often should you do it? Check once every 3 months or 6 months. There is no need to do it every day."],
+     "takeaway": "Rebalancing automatically carries out the rule \"sell what rose, buy what fell\".",
+     "apply": "Because DCA buys every day in the set proportions, rebalancing happens automatically."},
+    {"cat": "💰 Investing", "title": "Goal-Based Investing — Investing With a Purpose",
+     "body": ["When you invest, you need to know \"what for\" — a child's education, buying a house, retirement? If the purpose is different, the plan is different.",
+              "Keep each purpose separate — one for a child, one for trading. If you mix them, when one is needed, both are ruined.",
+              "The purpose and the time horizon decide the risk. For a purpose more than 10 years away, you can hold riskier assets. For money you will use within 1–2 years, keep it in a low-risk place."],
+     "takeaway": "Investing without a purpose is a journey without a road — you do not know where you will end up.",
+     "apply": "For example — a plan with a name in it, like a fund for a child's education, is the best example of goal-based investing."},
 ]
 
 # ==========================================
@@ -1439,20 +1627,21 @@ with tabs[3]:
     st.subheader(t("📚 နေ့စဉ် ပညာပေး ဆောင်းပါး — Trading + Investing", "📚 Daily Education — Trading + Investing"))
     st.write(t("Trading Psychology နဲ့ Investing အကြောင်း ဆောင်းပါးအတို တစ်နေ့ တစ်ပုဒ် — ဖတ်ပြီး ကိုယ့် Trading / Invest Plan နဲ့ တိုက်ဆိုင်စဉ်းစားပါ။",
                "One short article a day on trading psychology and investing — read it and compare it with your own trading / investing plan."))
+    ARTICLES = EDU_ARTICLES if _is_mm else EDU_ARTICLES_EN
     if "edu_idx" not in st.session_state:
-        st.session_state["edu_idx"] = datetime.now(YGN).timetuple().tm_yday % len(EDU_ARTICLES)
+        st.session_state["edu_idx"] = datetime.now(YGN).timetuple().tm_yday % len(ARTICLES)
         st.session_state["edu_sel"] = st.session_state["edu_idx"]
     nav1, nav2, nav3 = st.columns(3)
     if nav1.button(t("⬅️ အရင်တစ်ပုဒ်", "⬅️ Previous"), key="edu_prev"):
-        st.session_state["edu_idx"] = (st.session_state["edu_idx"] - 1) % len(EDU_ARTICLES)
+        st.session_state["edu_idx"] = (st.session_state["edu_idx"] - 1) % len(ARTICLES)
         st.session_state["edu_sel"] = st.session_state["edu_idx"]
         st.rerun()
     if nav2.button(t("📅 ဒီနေ့ ဆောင်းပါး", "📅 Today's article"), key="edu_today"):
-        st.session_state["edu_idx"] = datetime.now(YGN).timetuple().tm_yday % len(EDU_ARTICLES)
+        st.session_state["edu_idx"] = datetime.now(YGN).timetuple().tm_yday % len(ARTICLES)
         st.session_state["edu_sel"] = st.session_state["edu_idx"]
         st.rerun()
     if nav3.button(t("နောက်တစ်ပုဒ် ➡️", "Next ➡️"), key="edu_next"):
-        st.session_state["edu_idx"] = (st.session_state["edu_idx"] + 1) % len(EDU_ARTICLES)
+        st.session_state["edu_idx"] = (st.session_state["edu_idx"] + 1) % len(ARTICLES)
         st.session_state["edu_sel"] = st.session_state["edu_idx"]
         st.rerun()
 
@@ -1460,12 +1649,12 @@ with tabs[3]:
         st.session_state["edu_idx"] = st.session_state["edu_sel"]
 
     st.selectbox(t("ဆောင်းပါး ရွေးပါ", "Choose an article"),
-                 options=list(range(len(EDU_ARTICLES))),
-                 format_func=lambda i: f"{EDU_ARTICLES[i]['cat']} — {EDU_ARTICLES[i]['title']}",
+                 options=list(range(len(ARTICLES))),
+                 format_func=lambda i: f"{ARTICLES[i]['cat']} — {ARTICLES[i]['title']}",
                  key="edu_sel", on_change=_edu_pick)
-    art = EDU_ARTICLES[st.session_state["edu_idx"]]
+    art = ARTICLES[st.session_state["edu_idx"]]
     st.subheader(f"📖 {art['title']}")
-    st.caption(f"{art['cat']} · {len(EDU_ARTICLES)} ပုဒ်ထဲက {st.session_state['edu_idx'] + 1} ပုဒ်မြောက်")
+    st.caption(t(f"{art['cat']} · {len(ARTICLES)} ပုဒ်ထဲက {st.session_state['edu_idx'] + 1} ပုဒ်မြောက်", f"{art['cat']} · Article {st.session_state['edu_idx'] + 1} of {len(ARTICLES)}"))
     for _p in art["body"]:
         st.write(_p)
     st.success(f"💡 {t('အဓိက မှတ်ချက်', 'Key takeaway')}: {art['takeaway']}")
@@ -1828,6 +2017,159 @@ FIN_LESSONS = [
      "apply": "ကလေးအတွက် စုတဲ့ Plan ကို သူ အရွယ်ရောက်ရင် ရှင်းပြနိုင်အောင် မှတ်တမ်း ထားပါ — ဘယ်လို စုခဲ့လဲ၊ ဘာကြောင့် စုခဲ့လဲ။"},
 ]
 
+# English translations of FIN_LESSONS (Tab 8, Wai asked 2026-12-02) —
+# same order, same levels (basic/inter/adv), shown when Language = English.
+# English translations of the 24 financial-literacy lessons (FIN_LESSONS)
+# in Trading Master Pro. Same order, same keys, same level values
+# ("basic" / "inter" / "adv") as the Burmese source. Generated 2026-12-02.
+
+FIN_LESSONS_EN = [
+    {"level": "basic", "title": "What Is Money?",
+     "body": ["Money is a tool for exchanging goods — it has no value of its own; it is valuable because people accept it. Money has only three jobs: to buy things, to save, and to measure value.",
+              "Having more money does not mean being rich — if your income is high but your spending is high too, nothing is left in your hands. Being rich means the gap between income and spending (the amount you can save).",
+              "So the first thing to do is not to fear or hate money, but to understand it. Money is neither good nor bad — in skilled hands it is a tool, in unskilled hands it is a burden."],
+     "takeaway": "Money is not the goal — it is a tool for gaining freedom.",
+     "apply": "Start writing down this month's income and expenses — only once you know how much you can save can you make a plan."},
+    {"level": "basic", "title": "Income and Expenses — Measure First",
+     "body": ["The foundation of managing money is measuring it. You cannot fix anything without knowing how much comes in and how much goes out each month. Write down all income — salary, extra income, business income.",
+              "Split expenses into categories — food, rent, transport, phone bills, fun. Only after recording a full month exactly can you see where the money is leaking. Small daily purchases usually add up to a lot in total.",
+              "A piece of paper or your phone's Notes app is enough — you don't need a big app. What matters is recording the whole month, then looking back at it."],
+     "takeaway": "If you don't measure it, you can't manage it — only once you know income and expenses can the other steps begin.",
+     "apply": "Starting tomorrow, record one month — note each type of income separately."},
+    {"level": "basic", "title": "How to Budget — The 50/30/20 Rule",
+     "body": ["A budget is not about restricting yourself — it is about deciding in advance where your money will go. The easiest rule is 50/30/20 — 50% of income for needs (food, housing, transport), 30% for wants (fun spending), 20% for savings and paying off debt.",
+              "In real life in Myanmar, food and rent often take more than 50% — that is fine, adjust the numbers to your own situation. What matters is not letting the savings part become 0% — start with even 5%.",
+              "Review your budget every month. Going over in one month is not a problem — but if you go over in the same category three months in a row, you need to adjust that category."],
+     "takeaway": "A budget means you tell your money what to do — not the other way round.",
+     "apply": "Write a budget for this month — set aside 10% for savings first, then spend the rest."},
+    {"level": "basic", "title": "Emergency Fund",
+     "body": ["An emergency fund is money set aside for sudden costs — hospital, a broken motorbike, time off work. Without it, every emergency means taking on debt or selling an investment.",
+              "The standard is 3–6 months of monthly expenses. Start with just one month's worth — if the target is too big, you will feel discouraged. Once you reach it, keep this money in a separate place you cannot easily touch.",
+              "The most important rule — do not keep your emergency fund in a trading account. Trading money can be lost; emergency money must not be lost. Keep the two completely separate."],
+     "takeaway": "An emergency fund is insurance — best when you never need it, most dangerous when you don't have it.",
+     "apply": "Separate from your investment plan, start saving an emergency fund — start with just 50,000 Ks a month."},
+    {"level": "basic", "title": "Debt — Good Debt, Bad Debt",
+     "body": ["Not all debt is bad. Debt that increases your income (for example, buying a machine for your business) can be good debt. But high-interest debt taken for spending or fun is spending your future income in advance.",
+              "Interest is the price of debt — borrowing at 20% interest means for every 100,000 Ks you borrow, you pay 20,000 Ks extra per year. The higher the interest, the heavier the debt. If you have a lot of debt, pay off the highest-interest one first (the avalanche method).",
+              "Remember one rule — do not borrow without a certain income. If you take a loan, first calculate the amount you can repay each month, then borrow."],
+     "takeaway": "Debt is a knife — useful when used in the right place, it cuts your own hand when used wrong.",
+     "apply": "If you have debt, list it — find which one has the highest interest, and clear that one first."},
+    {"level": "basic", "title": "Pay Yourself First",
+     "body": ["Most people save whatever is left after spending — so by the end of the month there is nothing left to save. The right order is the reverse — on payday, set the savings aside first, and spend only what remains.",
+              "The amount does not matter — even 1,000 Ks a day; what matters is the habit. Once the habit sticks, the amount will grow on its own. A plan that automatically saves about $1 a day works on this same principle.",
+              "If you can, make it automatic — so the savings reach your savings account on payday by itself. Trusting a system is more reliable than trusting your own willpower."],
+     "takeaway": "Saving is not what you do after spending — it is setting money aside on the day you get paid.",
+     "apply": "Set a reminder to put savings aside on payday — or make it automatic, like a DCA plan."},
+    {"level": "basic", "title": "How to Set Money Goals (SMART Goals)",
+     "body": ["Saving without a goal is like walking with no destination — tiring, and you never know where you have arrived. A good goal is SMART — Specific, Measurable, Achievable, Relevant, Time-bound.",
+              "For example — 'I will save money' is not a goal. 'I will save an emergency fund of 600,000 Ks within 6 months' is a goal. Only with a time and an amount can you measure progress.",
+              "Split your goals into three levels — short (within 3 months), medium (1–3 years), long (5 years and more). A long goal like a child's education fund is the one to start earliest."],
+     "takeaway": "If the goal is vague, saving will not last — only a goal with a time and an amount works.",
+     "apply": "Write down 3 goals — one short, one medium, one long. Add the amount and the date."},
+    {"level": "basic", "title": "Bank Accounts and How to Save Money",
+     "body": ["Keeping money in a bank is safer than keeping it at home — it protects against theft, fire and floods. A savings account earns a little interest and is easy to withdraw from. A fixed deposit earns more interest, but you cannot withdraw until the set time.",
+              "Split accounts by purpose — a daily-use account, an emergency fund account, a savings account. If they are mixed together, you no longer know which money is for what, and you end up spending it.",
+              "One thing to watch — bank interest is often lower than inflation — meaning the buying power of money kept in a bank slowly falls. So keep only your emergency fund and short-term savings in a bank, and consider investing for the long term."],
+     "takeaway": "A bank is a good place to keep money — but not a place to get rich.",
+     "apply": "Check whether your trading money, emergency money and daily-use money are kept separate."},
+    {"level": "inter", "title": "Inflation — Money Quietly Losing Value",
+     "body": ["Inflation means prices rise and money's buying power falls. What you can buy today with 100,000 Ks, you will not be able to buy with the same 100,000 Ks in 5 years. If you keep money at home as it is, its value is quietly shrinking.",
+              "That is why 'keeping it where it earns interest is safe' is only half true — if interest is 5% and inflation is 10%, the real return is −5%. For every money decision, subtract inflation first and then calculate.",
+              "In Myanmar the kyat's value moves a lot — so holding only one kind of money (kyat alone) is itself a risk. Spreading it across gold, dollars and investments reduces the damage from inflation."],
+     "takeaway": "The problem is not that money does not grow — the problem is that money loses value.",
+     "apply": "Compare your savings interest rate with the inflation rate — is your real return positive?"},
+    {"level": "inter", "title": "Compound Interest — Interest on Interest",
+     "body": ["Compound interest means earning interest on interest — interest on the original money, and also on the interest already earned. It is slow in the first years, but over time it grows faster and faster — that is why starting earliest matters most.",
+              "Remember the Rule of 72 — divide 72 by the interest rate and you know how many years it takes for money to double. At 10% interest it is 7.2 years; at 6% it is 12 years. How long it takes money to double depends on the interest rate.",
+              "A plan that saves about $1 a day works on this same principle — the amount is small, but after 10–20 years of compounding, the difference becomes big. What matters is not the amount — it is time and doing it without stopping."],
+     "takeaway": "Compound interest is time's friend — starting early always beats starting late.",
+     "apply": "Don't stop a regular savings plan — a small amount of money combined with time becomes powerful."},
+    {"level": "inter", "title": "Risk vs Return — There Is No Free Lunch",
+     "body": ["The basic rule of the money world is: the higher the risk, the higher the return can be — but 'can be' is not a guarantee. A high-risk investment can earn a lot, but it can also lose a lot. If someone guarantees high returns with no risk, they are lying.",
+              "Separate two kinds of risk — Risk Tolerance (how much you can bear emotionally) and Risk Capacity (how much you can bear financially). At 20 you can take more risk (you have time); at 60 you cannot.",
+              "The same rules apply in trading — risk only 1%, R:R 1:2, one position at a time. These rules are the same in trading and in all investing."],
+     "takeaway": "A high return is not always good — first ask what risk it comes with.",
+     "apply": "For every investment you look at, first ask: 'What is the worst loss that could happen?'"},
+    {"level": "inter", "title": "Diversification — Don't Put All Your Eggs in One Basket",
+     "body": ["Diversification means splitting risk — if you hold only one stock, one crypto, or only gold, the moment that one falls, everything is hit. If you split across different types, while one is falling another can hold things up.",
+              "There are two levels of splitting — by type (cash, stocks, gold, crypto) and within a type (different stocks, different cryptos). For example — a DCA plan split across different coins (BTC 50% / ETH 30% / SOL 20%) follows this same principle.",
+              "But splitting too much is not good either — if you split across 20 things, you no longer know any of them well. Splitting across 4–8 things you understand, in amounts you can measure, is enough."],
+     "takeaway": "Diversification does not make losses disappear — it makes losses bearable.",
+     "apply": "List everything you own — check how much is concentrated in one place."},
+    {"level": "inter", "title": "Stocks, Bonds, ETFs, Gold, Crypto — Asset Types",
+     "body": ["A stock is owning part of a company — if the company grows, the price rises, and you can get dividends. A bond is a loan — you get interest, the risk is low, and so is the return. An ETF buys many stocks at once — an S&P 500 ETF owns all 500 big American companies at the same time.",
+              "Gold is a store of value — its price rises slowly, but in a crisis its value does not vanish. Crypto is the newest and most volatile — it can earn a lot, but it can also fall by half.",
+              "Every type has its place — what matters is not relying on one alone, but splitting according to your age, your goals and how much risk you can bear."],
+     "takeaway": "Each asset is a different tool — you need to know which tool to use for which job.",
+     "apply": "In Tab 2 you look at the S&P 500 (SPCX) and the gold price every day — those are parts of your portfolio."},
+    {"level": "inter", "title": "Tax Basics — Tax Eats Your Return",
+     "body": ["Tax takes a part of your investment return. If you earn 20% and pay 10% tax, only 18% stays in your hand. That is why for every investment decision you should calculate the after-tax return.",
+              "In Myanmar the capital gains tax system for individual investors is still not clear — but keeping records of buy price, sell price and date is always right. If the law changes, having records will make things easier.",
+              "One rule — do not choose an investment to avoid tax. A good investment is not one with low tax — it is one with good returns and suitable risk."],
+     "takeaway": "Tax is part of the return — never calculate a return without tax.",
+     "apply": "Keep good records of trades and investments (a diary) — you will need them if tax questions come up."},
+    {"level": "inter", "title": "Insurance — Protection Against Disaster",
+     "body": ["Insurance is not an investment — it is protection. One hospital stay can cost tens of lakhs; insurance exists to cover that. Without insurance, such a cost could wipe out everything you have saved.",
+              "The rule for buying insurance — insure only losses you cannot bear (a big hospital bill, losing a life). Don't spend money insuring small losses (a broken phone) — you can bear those yourself.",
+              "Be careful with products that mix insurance and investment — the interest is low, the protection is incomplete, and you often lose on both sides."],
+     "takeaway": "Insurance is not for getting rich — it is for protecting yourself from becoming poor.",
+     "apply": "Think about where the money would come from if your family faced a hospital bill — if there is no answer, consider insurance."},
+    {"level": "inter", "title": "Saving for the Future — A Retirement Plan",
+     "body": ["Retirement is not something to think about only when you are old — it works only if you start early. Saving a little each month at 25 works better than saving a lot at 45 — because of compound interest.",
+              "In Myanmar the pension system is weak — you cannot rely on a government pension. You have to save by yourself. The target is to have 10–15 years of monthly expenses by age 60.",
+              "Most important is not a plan that relies on your children — only by preparing your own future yourself will you not become a burden on them."],
+     "takeaway": "The best time to plan for retirement was 20 years ago — the second-best time is today.",
+     "apply": "Like saving for your child, consider separate long-term savings for yourself too — start with just a small amount."},
+    {"level": "adv", "title": "Asset Allocation — How to Split Your Money",
+     "body": ["Asset allocation is the decision of how to split money between asset types — how much in stocks, how much in bonds/cash, how much in gold/crypto. This one decision alone determines about 80% of investment success.",
+              "The easiest rule is 100 minus your age — at 30, 70% stocks and 30% bonds/cash. As you get older, reduce stocks and increase the safer part. This is only a starting point — adjust it to your risk tolerance and your goals.",
+              "In real life in Myanmar there is almost no bond market — so the safe part has to be replaced with bank fixed deposits, gold and dollars. What matters is keeping the risky part, like stocks and crypto, as only a portion of your total."],
+     "takeaway": "What you buy matters less than how you split it.",
+     "apply": "Write down all your assets as percentages — stocks / crypto / gold / cash."},
+    {"level": "adv", "title": "Rebalancing — Bringing Your Allocation Back in Line",
+     "body": ["Rebalancing means bringing your allocation back to its original ratio. If stocks rise so 70% becomes 85%, sell a little stock and buy cash/gold. This automatically does 'sell what went up, buy what went down'.",
+              "How often? Once or twice a year is enough. Rebalancing too often wastes time and causes confusion. Rebalance only when the allocation has drifted by more than 5%.",
+              "Look at a DCA plan with the same eye — if you set BTC at 50% but BTC rises and it becomes 60%, consider checking the allocation once a year and rebalancing it."],
+     "takeaway": "Rebalancing is a system that forces you to sell what went up and buy what went down.",
+     "apply": "Note down that you will check your portfolio allocation once a year (for example, at the new year)."},
+    {"level": "adv", "title": "Valuation Basics — P/E, PEG, P/B",
+     "body": ["Valuation means checking whether a stock's price is fair. P/E is price ÷ earnings — the lower it is, the cheaper the price. Forward P/E is calculated with next year's earnings — if earnings are expected to grow, the forward P/E will be lower.",
+              "PEG compares P/E with growth — a PEG below 1 means the price is cheap relative to growth. P/B is price ÷ book value — it checks whether the price is high compared with what the company owns.",
+              "But don't look at one number alone — a stock with a low P/E may be cheap because the company is in trouble. Compare it with companies in the same business, and look at it together with growth. The pre-buy checklist in Tab 2 checks this automatically."],
+     "takeaway": "Cheap does not always mean good value — first ask why it is cheap.",
+     "apply": "In Tab 2, switch between NVDA and SNDK and compare their P/E and PEG."},
+    {"level": "adv", "title": "Advanced DCA — When Does DCA Win?",
+     "body": ["DCA works best in a market that moves up and down — when prices fall you get more, when prices rise you get less, and your average buying price becomes cheaper. In a market that only goes up, buying everything at once (lump sum) has historically earned more.",
+              "But for most people DCA is better — for a psychological reason. If you buy a lump sum and the price falls, you get discouraged and sell. DCA protects you from that mistake.",
+              "Value Averaging is an advanced version of DCA — you buy more when the price falls and less when it rises. But its rules are complicated — first do basic DCA for 1 year, then consider it."],
+     "takeaway": "DCA is not the most profitable method — it is the method with the fewest mistakes.",
+     "apply": "Keep doing DCA — remember that the months when prices fall are the best buying times."},
+    {"level": "adv", "title": "Behavioral Finance — How Your Mind Steals Your Money",
+     "body": ["People think they decide with reason, but in reality emotions and mistakes drive most decisions. Loss Aversion — the pain of losing $100 is twice as strong as the joy of gaining $100. That is why people hold losing trades for a long time and sell winning trades too early.",
+              "Anchoring — being stuck on your buying price. 'I paid $200 when I bought it, I will sell only when it gets back to $200' is anchoring — the market does not care about your buying price. Herding — following what everyone else does, the root of FOMO.",
+              "The protection is a system — written rules and automatic action (like DCA), using a checklist, writing a diary. You cannot trust your mind — trust the system. The psychology articles in Tab 4 are about exactly this."],
+     "takeaway": "In the market, the biggest enemy is not the market — it is your own mind.",
+     "apply": "Before every trade, always check Tab 4's Discipline Checklist — it is a net that catches mental mistakes."},
+    {"level": "adv", "title": "Real Estate vs Financial Assets — A House vs an Investment",
+     "body": ["Buying a house to live in is not the same as buying one to invest. A house to live in gives peace of mind, but it does not pay you money — it costs tax, repairs and maintenance. If it is an investment house, you have to calculate the rental return and the price rise.",
+              "The weakness of real estate is liquidity — selling can take months, and you cannot sell it in parts. Stocks and ETFs can be sold in part, and you get the money within a day.",
+              "In Myanmar land prices have historically risen — but that is not a reason to buy a house. Buying a house to live in is a life decision; buying one to invest is a money decision — don't mix the two."],
+     "takeaway": "A house to live in is a life need — not something you buy under the name of investment.",
+     "apply": "If you are thinking of buying a house, first calculate the rental return (one year's rent ÷ buying price)."},
+    {"level": "adv", "title": "Side Income / Business — Lessons from an Extra-Income Business",
+     "body": ["The purpose of side income is to add another income stream — if you rely on one salary alone, the moment it stops, everything stops. For example — a small business selling an online service, a little monthly income from each customer, a little profit — but when customers grow, it becomes a second salary.",
+              "The rule for growing a business — first make the profitable model solid, then expand. When customers grow, the monthly profit can become a second salary. But if advertising costs keep rising while customers don't grow, stop and think again.",
+              "Most important is keeping business money and personal money separate — if you spend all the sales money, nothing is left to grow the business. Put part of the profit back into the business (for example, to buy more stock) and use only part of it yourself."],
+     "takeaway": "Side income is not a road to wealth — it is a road to reducing dependence on one salary.",
+     "apply": "Keep a separate monthly profit/loss record for the extra-income business — check the customer count and profit every month."},
+    {"level": "adv", "title": "Family Money Management — For the Children",
+     "body": ["The main goal of family money is to make your children's future secure — an education fund, health protection, an emergency fund. A plan that regularly saves about $1 a day for a child is one part of this — after 10–20 years it becomes a big help for education.",
+              "Teach your child about money — starting around age 5–6, giving a little pocket money, using a savings box, teaching 'if you want this, you have to wait' is the best inheritance. A child who knows how to manage money will not suffer because of money when grown up.",
+              "Prepare documents for the family — who to contact in an emergency, a list of accounts, where the important papers are. It is an unpleasant subject, but it is work that protects the family."],
+     "takeaway": "The best inheritance for a child is not money — it is the knowledge of how to manage money.",
+     "apply": "Keep a record of the savings plan for your child, so you can explain it when they grow up — how you saved, and why you saved."},
+]
+
 # ==========================================
 # TAB 3: Daily Setup — Price Action checklist scan (PA only,
 # per Wai 2026-11-30: SMC removed so strategies stay separate).
@@ -2185,11 +2527,12 @@ with tabs[7]:
     FIN_LABELS = {"basic": t("🟢 အခြေခံ (၈ ခန်း)", "🟢 Basics (8)"),
                   "inter": t("🟡 အလယ်အလတ် (၈ ခန်း)", "🟡 Intermediate (8)"),
                   "adv": t("🔴 အဆင့်မြင့် (၈ ခန်း)", "🔴 Advanced (8)")}
-    _today_g = datetime.now(YGN).timetuple().tm_yday % len(FIN_LESSONS)
-    _today_lesson = FIN_LESSONS[_today_g]
+    LESSONS_ALL = FIN_LESSONS if _is_mm else FIN_LESSONS_EN
+    _today_g = datetime.now(YGN).timetuple().tm_yday % len(LESSONS_ALL)
+    _today_lesson = LESSONS_ALL[_today_g]
     if "fin_level" not in st.session_state:
         st.session_state["fin_level"] = _today_lesson["level"]
-        _tl = [l for l in FIN_LESSONS if l["level"] == _today_lesson["level"]]
+        _tl = [l for l in LESSONS_ALL if l["level"] == _today_lesson["level"]]
         st.session_state["fin_idx"] = _tl.index(_today_lesson)
         st.session_state["fin_sel"] = st.session_state["fin_idx"]
         st.session_state["fin_level_saved"] = _today_lesson["level"]
@@ -2198,16 +2541,16 @@ with tabs[7]:
     # sets st.session_state["fin_level"], which Streamlit forbids AFTER the
     # radio widget with that key has been instantiated in the same run.
     level = st.session_state["fin_level"]
-    lessons = [l for l in FIN_LESSONS if l["level"] == level]
+    lessons = [l for l in LESSONS_ALL if l["level"] == level]
     nav1, nav2, nav3 = st.columns(3)
     if nav1.button(t("⬅️ အရင်တစ်ခန်း", "⬅️ Previous"), key="fin_prev"):
         st.session_state["fin_idx"] = (st.session_state["fin_idx"] - 1) % len(lessons)
         st.session_state["fin_sel"] = st.session_state["fin_idx"]
         st.rerun()
     if nav2.button(t("📅 ဒီနေ့ သင်ခန်းစာ", "📅 Today's lesson"), key="fin_today"):
-        _g = datetime.now(YGN).timetuple().tm_yday % len(FIN_LESSONS)
-        _les = FIN_LESSONS[_g]
-        _ll = [l for l in FIN_LESSONS if l["level"] == _les["level"]]
+        _g = datetime.now(YGN).timetuple().tm_yday % len(LESSONS_ALL)
+        _les = LESSONS_ALL[_g]
+        _ll = [l for l in LESSONS_ALL if l["level"] == _les["level"]]
         st.session_state["fin_level"] = _les["level"]
         st.session_state["fin_level_saved"] = _les["level"]
         st.session_state["fin_idx"] = _ll.index(_les)
@@ -2219,7 +2562,7 @@ with tabs[7]:
         st.rerun()
     level = st.radio(t("အဆင့် ရွေးပါ", "Choose a level"), FIN_LEVELS,
                      format_func=lambda l: FIN_LABELS[l], horizontal=True, key="fin_level")
-    lessons = [l for l in FIN_LESSONS if l["level"] == level]
+    lessons = [l for l in LESSONS_ALL if l["level"] == level]
     if st.session_state.get("fin_level_saved") != level:
         st.session_state["fin_idx"] = 0
         st.session_state["fin_sel"] = 0
@@ -2233,9 +2576,9 @@ with tabs[7]:
                  format_func=lambda i: lessons[i]["title"],
                  key="fin_sel", on_change=_fin_pick)
     les = lessons[st.session_state["fin_idx"]]
-    _gpos = FIN_LESSONS.index(les) + 1
+    _gpos = LESSONS_ALL.index(les) + 1
     st.subheader(f"📖 {les['title']}")
-    st.caption(f"{FIN_LABELS[level]} · {len(lessons)} ခန်းထဲက {st.session_state['fin_idx'] + 1} ခန်းမြောက် · စုစုပေါင်း ၂၄ ခန်းထဲက {_gpos} ခန်းမြောက်")
+    st.caption(t(f"{FIN_LABELS[level]} · {len(lessons)} ခန်းထဲက {st.session_state['fin_idx'] + 1} ခန်းမြောက် · စုစုပေါင်း ၂၄ ခန်းထဲက {_gpos} ခန်းမြောက်", f"{FIN_LABELS[level]} · Lesson {st.session_state['fin_idx'] + 1} of {len(lessons)} · {_gpos} of 24 in total"))
     for _p in les["body"]:
         st.write(_p)
     st.success(f"💡 {t('အဓိက မှတ်ချက်', 'Key takeaway')}: {les['takeaway']}")
