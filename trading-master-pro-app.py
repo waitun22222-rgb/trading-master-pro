@@ -2435,9 +2435,9 @@ with tabs[7]:
                         horizontal=True, key="bt_entry")
     bt_entry_mode = "limit" if bt_entry.startswith("Limit") else "close"
     bt_score = st.radio(t("Complete Setup — ဘယ်နှမှတ်ပြည့်မှ ယူမလဲ", "Complete setup — minimum score"),
-                        [t("5/7", "5/7"), t("6/7", "6/7")],
+                        [t("5/7", "5/7"), t("6/7", "6/7"), t("7/7", "7/7")],
                         horizontal=True, key="bt_score")
-    bt_min_score = 6 if bt_score.startswith("6") else 5
+    bt_min_score = 7 if bt_score.startswith("7") else 6 if bt_score.startswith("6") else 5
     if bt_scope.startswith("All"):
         st.caption(t("All 86 Pairs စမ်းရင် ၁–၂ မိနစ်လောက် ကြာနိုင်ပါတယ် — 6 လ ဆို ပိုကြာနိုင်ပါတယ်။ နောက်အကြိမ်တွေက Cache ထဲက မြန်မြန်ရမယ်။",
                      "Testing all 86 pairs can take 1–2 minutes the first time — longer for 6 months. Later runs are fast from cache."))
