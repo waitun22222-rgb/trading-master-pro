@@ -2241,7 +2241,7 @@ def backtest_outcome(direction, entry, sl, tp, forward_4h, rr, max_candles=60):
 
 
 @st.cache_data(ttl=3600)
-def run_backtest(pairs_key, days, entry_mode="close"):
+def run_backtest(pairs_key, days, entry_mode="close", min_score=5):
     """Simulate Tab 6 PA signals over the last `days` days.
     For each day (at the D1 close, 06:30 Yangon) and each pair, run the same
     Tab 6 checklist on candles up to that close, then check what the market
@@ -2253,6 +2253,8 @@ def run_backtest(pairs_key, days, entry_mode="close"):
     below/above the close (Wai asked 2026-12-02) — fills only if price
     touches it within the next 6 x 4H candles (24h); otherwise 'No Fill'
     (not counted). Outcome is checked from the fill candle onward.
+    min_score: a setup counts as 'complete' only at this PA score or above
+    (5 or 6 out of 7 — Wai asked 2026-12-02 to test 6/7).
     Returns a list of trade dicts (App suggestion + market outcome), or None."""
     trades = []
     for pair in pairs_key:
@@ -2304,7 +2306,7 @@ def run_backtest(pairs_key, days, entry_mode="close"):
                                    "entry": limit, "sl": sl_nf, "tp": tp_nf, "rr": 2.0,
                                    "outcome": "No Fill", "r": 0.0,
                                    "outcome_wide": "No Fill", "r_wide": 0.0,
-                                   "complete": res["pa_score"] >= 5})
+                                   "complete": res["pa_score"] >= min_score})
                     continue
                 entry = limit
                 fwd_out = fwd[fill_idx:]
@@ -2329,7 +2331,7 @@ def run_backtest(pairs_key, days, entry_mode="close"):
                            "entry": entry, "sl": sl, "tp": tp, "rr": 2.0,
                            "outcome": outcome, "r": r_mult,
                            "outcome_wide": out_w, "r_wide": r_w,
-                           "complete": res["pa_score"] >= 5})
+                           "complete": res["pa_score"] >= min_score})
     return trades or None
 
 
@@ -2432,20 +2434,26 @@ with tabs[7]:
                          t("Limit 50% (Candle ထက်ဝက်)", "Limit 50% (half candle)")],
                         horizontal=True, key="bt_entry")
     bt_entry_mode = "limit" if bt_entry.startswith("Limit") else "close"
+    bt_score = st.radio(t("Complete Setup — ဘယ်နှမှတ်ပြည့်မှ ယူမလဲ", "Complete setup — minimum score"),
+                        [t("5/7", "5/7"), t("6/7", "6/7")],
+                        horizontal=True, key="bt_score")
+    bt_min_score = 6 if bt_score.startswith("6") else 5
     if bt_scope.startswith("All"):
         st.caption(t("All 86 Pairs စမ်းရင် ၁–၂ မိနစ်လောက် ကြာနိုင်ပါတယ် — 6 လ ဆို ပိုကြာနိုင်ပါတယ်။ နောက်အကြိမ်တွေက Cache ထဲက မြန်မြန်ရမယ်။",
                      "Testing all 86 pairs can take 1–2 minutes the first time — longer for 6 months. Later runs are fast from cache."))
     if st.button(t("▶️ Backtest Run မယ်", "▶️ Run backtest"), key="bt_run"):
         with st.spinner(t(f"ရက် {bt_days} ရက် × Pair {len(bt_pairs)} ခု ပြန်စမ်းနေတယ်…", f"Testing {bt_days} days × {len(bt_pairs)} pairs…")):
-            st.session_state["bt_trades"] = run_backtest(tuple(bt_pairs), bt_days, bt_entry_mode)
+            st.session_state["bt_trades"] = run_backtest(tuple(bt_pairs), bt_days, bt_entry_mode, bt_min_score)
             st.session_state["bt_days_saved"] = bt_days
             st.session_state["bt_entry_saved"] = bt_entry_mode
+            st.session_state["bt_score_saved"] = bt_min_score
             st.session_state["bt_time"] = datetime.now(YGN).strftime("%d %b %Y, %H:%M")
     trades = st.session_state.get("bt_trades")
     if trades:
         _bt_entry_lbl = t("Limit 50%", "Limit 50%") if st.session_state.get("bt_entry_saved") == "limit" else t("Close (Market)", "Close (Market)")
-        st.caption(t(f"စမ်းသပ်ချိန်: {st.session_state.get('bt_time', '')} (Yangon) · Signal {len(trades)} ခု တွေ့တယ် · Entry: {_bt_entry_lbl} · ဥပမာ Account $1,000 နဲ့ တွက်ထားတယ်",
-                     f"Tested at: {st.session_state.get('bt_time', '')} (Yangon) · {len(trades)} signals found · Entry: {_bt_entry_lbl} · calculated on an example $1,000 account"))
+        _bt_score_lbl = f"{st.session_state.get('bt_score_saved', 5)}/7"
+        st.caption(t(f"စမ်းသပ်ချိန်: {st.session_state.get('bt_time', '')} (Yangon) · Signal {len(trades)} ခု တွေ့တယ် · Entry: {_bt_entry_lbl} · Complete: {_bt_score_lbl} · ဥပမာ Account $1,000 နဲ့ တွက်ထားတယ်",
+                     f"Tested at: {st.session_state.get('bt_time', '')} (Yangon) · {len(trades)} signals found · Entry: {_bt_entry_lbl} · Complete: {_bt_score_lbl} · calculated on an example $1,000 account"))
         disc_curve, disc, disc_picked = simulate_backtest(trades, "disc")
         und_curve, und, und_picked = simulate_backtest(trades, "undisc")
         c1, c2 = st.columns(2)
@@ -2455,8 +2463,8 @@ with tabs[7]:
                        f"{disc['trades']} trades · {disc['wins']} wins ({disc['win_rate']:.0f}%) · total {disc['total_r']:+.2f}R"))
             st.write(t(f"Final: **${disc['final']:,.0f}** ({disc['pnl']:+,.0f}) · Max Drawdown {disc['max_dd']:.1f}%",
                        f"Final: **${disc['final']:,.0f}** ({disc['pnl']:+,.0f}) · Max drawdown {disc['max_dd']:.1f}%"))
-            st.caption(t("Complete Setup (5/7+) ပဲ၊ Risk 1%, Profit 2% (R:R 1:2), တစ်နေ့ 1 Trade, SL မရွှေ့",
-                         "Complete setups (5/7+) only, 1% risk, 2% profit (R:R 1:2), 1 trade a day, SL never moved"))
+            st.caption(t(f"Complete Setup ({st.session_state.get('bt_score_saved', 5)}/7+) ပဲ၊ Risk 1%, Profit 2% (R:R 1:2), တစ်နေ့ 1 Trade, SL မရွှေ့",
+                         f"Complete setups ({st.session_state.get('bt_score_saved', 5)}/7+) only, 1% risk, 2% profit (R:R 1:2), 1 trade a day, SL never moved"))
         with c2:
             st.subheader(t("❌ Discipline မရှိရင်", "❌ Without discipline"))
             st.write(t(f"Trade {und['trades']} ကြိမ် · နိုင်တာ {und['wins']} ကြိမ် ({und['win_rate']:.0f}%) · စုစုပေါင်း {und['total_r']:+.2f}R",
