@@ -1628,31 +1628,41 @@ with tabs[3]:
     st.write(t("Trading Psychology နဲ့ Investing အကြောင်း ဆောင်းပါးအတို တစ်နေ့ တစ်ပုဒ် — ဖတ်ပြီး ကိုယ့် Trading / Invest Plan နဲ့ တိုက်ဆိုင်စဉ်းစားပါ။",
                "One short article a day on trading psychology and investing — read it and compare it with your own trading / investing plan."))
     ARTICLES = EDU_ARTICLES if _is_mm else EDU_ARTICLES_EN
+    # v5.9.1: language-specific selectbox key. A shared "edu_sel" key kept stale
+    # widget state across language switches (Burmese options showing in English
+    # mode + TypeError on edu_idx), so each language gets its own widget.
+    _edu_sel_key = "edu_sel_mm" if _is_mm else "edu_sel_en"
     if "edu_idx" not in st.session_state:
         st.session_state["edu_idx"] = datetime.now(YGN).timetuple().tm_yday % len(ARTICLES)
-        st.session_state["edu_sel"] = st.session_state["edu_idx"]
+    if _edu_sel_key not in st.session_state:
+        st.session_state[_edu_sel_key] = st.session_state["edu_idx"]
     nav1, nav2, nav3 = st.columns(3)
     if nav1.button(t("⬅️ အရင်တစ်ပုဒ်", "⬅️ Previous"), key="edu_prev"):
         st.session_state["edu_idx"] = (st.session_state["edu_idx"] - 1) % len(ARTICLES)
-        st.session_state["edu_sel"] = st.session_state["edu_idx"]
+        st.session_state[_edu_sel_key] = st.session_state["edu_idx"]
         st.rerun()
     if nav2.button(t("📅 ဒီနေ့ ဆောင်းပါး", "📅 Today's article"), key="edu_today"):
         st.session_state["edu_idx"] = datetime.now(YGN).timetuple().tm_yday % len(ARTICLES)
-        st.session_state["edu_sel"] = st.session_state["edu_idx"]
+        st.session_state[_edu_sel_key] = st.session_state["edu_idx"]
         st.rerun()
     if nav3.button(t("နောက်တစ်ပုဒ် ➡️", "Next ➡️"), key="edu_next"):
         st.session_state["edu_idx"] = (st.session_state["edu_idx"] + 1) % len(ARTICLES)
-        st.session_state["edu_sel"] = st.session_state["edu_idx"]
+        st.session_state[_edu_sel_key] = st.session_state["edu_idx"]
         st.rerun()
 
     def _edu_pick():
-        st.session_state["edu_idx"] = st.session_state["edu_sel"]
+        st.session_state["edu_idx"] = st.session_state[_edu_sel_key]
 
     st.selectbox(t("ဆောင်းပါး ရွေးပါ", "Choose an article"),
                  options=list(range(len(ARTICLES))),
                  format_func=lambda i: f"{ARTICLES[i]['cat']} — {ARTICLES[i]['title']}",
-                 key="edu_sel", on_change=_edu_pick)
-    art = ARTICLES[st.session_state["edu_idx"]]
+                 key=_edu_sel_key, on_change=_edu_pick)
+    try:
+        _ei = int(st.session_state["edu_idx"]) % len(ARTICLES)
+    except (KeyError, TypeError, ValueError):
+        _ei = datetime.now(YGN).timetuple().tm_yday % len(ARTICLES)
+    st.session_state["edu_idx"] = _ei
+    art = ARTICLES[_ei]
     st.subheader(f"📖 {art['title']}")
     st.caption(t(f"{art['cat']} · {len(ARTICLES)} ပုဒ်ထဲက {st.session_state['edu_idx'] + 1} ပုဒ်မြောက်", f"{art['cat']} · Article {st.session_state['edu_idx'] + 1} of {len(ARTICLES)}"))
     for _p in art["body"]:
@@ -2528,13 +2538,17 @@ with tabs[7]:
                   "inter": t("🟡 အလယ်အလတ် (၈ ခန်း)", "🟡 Intermediate (8)"),
                   "adv": t("🔴 အဆင့်မြင့် (၈ ခန်း)", "🔴 Advanced (8)")}
     LESSONS_ALL = FIN_LESSONS if _is_mm else FIN_LESSONS_EN
+    # v5.9.1: language-specific selectbox key (same stale-widget-state fix as Tab 4).
+    _fin_sel_key = "fin_sel_mm" if _is_mm else "fin_sel_en"
+    if "fin_idx" in st.session_state and _fin_sel_key not in st.session_state:
+        st.session_state[_fin_sel_key] = st.session_state["fin_idx"]
     _today_g = datetime.now(YGN).timetuple().tm_yday % len(LESSONS_ALL)
     _today_lesson = LESSONS_ALL[_today_g]
     if "fin_level" not in st.session_state:
         st.session_state["fin_level"] = _today_lesson["level"]
         _tl = [l for l in LESSONS_ALL if l["level"] == _today_lesson["level"]]
         st.session_state["fin_idx"] = _tl.index(_today_lesson)
-        st.session_state["fin_sel"] = st.session_state["fin_idx"]
+        st.session_state[_fin_sel_key] = st.session_state["fin_idx"]
         st.session_state["fin_level_saved"] = _today_lesson["level"]
     # NOTE: read the level from session_state BEFORE any widget is created,
     # and render the level radio AFTER the nav buttons — the "today" button
@@ -2545,7 +2559,7 @@ with tabs[7]:
     nav1, nav2, nav3 = st.columns(3)
     if nav1.button(t("⬅️ အရင်တစ်ခန်း", "⬅️ Previous"), key="fin_prev"):
         st.session_state["fin_idx"] = (st.session_state["fin_idx"] - 1) % len(lessons)
-        st.session_state["fin_sel"] = st.session_state["fin_idx"]
+        st.session_state[_fin_sel_key] = st.session_state["fin_idx"]
         st.rerun()
     if nav2.button(t("📅 ဒီနေ့ သင်ခန်းစာ", "📅 Today's lesson"), key="fin_today"):
         _g = datetime.now(YGN).timetuple().tm_yday % len(LESSONS_ALL)
@@ -2554,28 +2568,33 @@ with tabs[7]:
         st.session_state["fin_level"] = _les["level"]
         st.session_state["fin_level_saved"] = _les["level"]
         st.session_state["fin_idx"] = _ll.index(_les)
-        st.session_state["fin_sel"] = st.session_state["fin_idx"]
+        st.session_state[_fin_sel_key] = st.session_state["fin_idx"]
         st.rerun()
     if nav3.button(t("နောက်တစ်ခန်း ➡️", "Next ➡️"), key="fin_next"):
         st.session_state["fin_idx"] = (st.session_state["fin_idx"] + 1) % len(lessons)
-        st.session_state["fin_sel"] = st.session_state["fin_idx"]
+        st.session_state[_fin_sel_key] = st.session_state["fin_idx"]
         st.rerun()
     level = st.radio(t("အဆင့် ရွေးပါ", "Choose a level"), FIN_LEVELS,
                      format_func=lambda l: FIN_LABELS[l], horizontal=True, key="fin_level")
     lessons = [l for l in LESSONS_ALL if l["level"] == level]
     if st.session_state.get("fin_level_saved") != level:
         st.session_state["fin_idx"] = 0
-        st.session_state["fin_sel"] = 0
+        st.session_state[_fin_sel_key] = 0
         st.session_state["fin_level_saved"] = level
 
     def _fin_pick():
-        st.session_state["fin_idx"] = st.session_state["fin_sel"]
+        st.session_state["fin_idx"] = st.session_state[_fin_sel_key]
 
     st.selectbox(t("သင်ခန်းစာ ရွေးပါ", "Choose a lesson"),
                  options=list(range(len(lessons))),
                  format_func=lambda i: lessons[i]["title"],
-                 key="fin_sel", on_change=_fin_pick)
-    les = lessons[st.session_state["fin_idx"]]
+                 key=_fin_sel_key, on_change=_fin_pick)
+    try:
+        _fi = int(st.session_state["fin_idx"]) % len(lessons)
+    except (KeyError, TypeError, ValueError):
+        _fi = 0
+    st.session_state["fin_idx"] = _fi
+    les = lessons[_fi]
     _gpos = LESSONS_ALL.index(les) + 1
     st.subheader(f"📖 {les['title']}")
     st.caption(t(f"{FIN_LABELS[level]} · {len(lessons)} ခန်းထဲက {st.session_state['fin_idx'] + 1} ခန်းမြောက် · စုစုပေါင်း ၂၄ ခန်းထဲက {_gpos} ခန်းမြောက်", f"{FIN_LABELS[level]} · Lesson {st.session_state['fin_idx'] + 1} of {len(lessons)} · {_gpos} of 24 in total"))
