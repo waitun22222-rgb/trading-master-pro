@@ -2183,9 +2183,11 @@ FIN_LESSONS_EN = [
 # ==========================================
 # TAB 3: Daily Setup — Price Action checklist scan (PA only,
 # per Wai 2026-11-30: SMC removed so strategies stay separate).
-# ANALYSIS ONLY, NOT a trade signal. Wai decides entry himself.
-# Scans H4 + D1, scores each pair against the Tab 1 PA checklist,
-# and writes a short article for the best 1-3 setups of the day.
+# Signals + AI view, NO exact prices (Wai asked 2026-12-03:
+# exact Entry/SL/TP prices feel like too much responsibility).
+# Wai decides entry himself. Scans H4 + D1, scores each pair
+# against the Tab 1 PA checklist, and writes a short article
+# for the best 1-3 setups of the day.
 # ==========================================
 def swing_points(closed, left=2, right=2):
     """[(idx, 'H'/'L', price)] simple fractal swing highs/lows."""
@@ -2407,10 +2409,10 @@ def _checklist_rows(items):
 
 with tabs[2]:
     st.header(t("📝 Daily Setup — Price Action Checklist Scan", "📝 Daily Setup — Price Action Checklist Scan"))
-    st.write(t("တစ်ရက်ကို အကောင်းဆုံး Setup ၁–၃ ခုကို Price Action Checklist (7 ချက်) နဲ့ တိုက်ဆိုင်ပြီး ဆောင်းပါးအတိုပုံစံနဲ့ သုံးသပ်ပေးပါတယ် — SMC မပါဘူး၊ Strategy ရောထွေးမှာစိုးလို့ PA သက်သက်ပါ။",
-               "Scores the best 1–3 setups of the day against the Price Action checklist (7 items), written up as short articles — PA only, no SMC, so strategies stay separate."))
-    st.warning(t("⚠️ ဒါက Technical Analysis သုံးသပ်ချက်နဲ့ အကြံပြုချက်သာ ဖြစ်ပါတယ် — Trade ဝင်ဖို့ Signal မဟုတ်ပါ။ ဝင်မဝင်ဆိုတာ ကိုယ်တိုင်ဆုံးဖြတ်ပါ။",
-                "⚠️ This is technical analysis and suggestions only — NOT a trade signal. You decide whether to enter."))
+    st.write(t("တစ်ရက်ကို အကောင်းဆုံး Signal ၁–၃ ခုကို Price Action Checklist (7 ချက်) နဲ့ တိုက်ဆိုင်ပြီး ဆောင်းပါးအတိုပုံစံနဲ့ သုံးသပ်ပေးပါတယ် — SMC မပါဘူး၊ Strategy ရောထွေးမှာစိုးလို့ PA သက်သက်ပါ။",
+               "Scores the best 1–3 signals of the day against the Price Action checklist (7 items), written up as short articles — PA only, no SMC, so strategies stay separate."))
+    st.warning(t("⚠️ ဒါက Checklist အရ ထွက်လာတဲ့ Signal နဲ့ AI အမြင်/အကြံပြုချက်သာ ဖြစ်ပါတယ် — Entry/SL/TP ဈေးအတိအကျ မပေးပါ။ ဝင်မဝင်ဆိုတာ ကိုယ်တိုင်ဆုံးဖြတ်ပါ။",
+                "⚠️ These are checklist-based signals with an AI view and suggestions only — no exact entry, stop-loss or take-profit prices are given. You decide whether to enter."))
     st.caption(t("D1 Trend Bias (MA200 + Slope) နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို ⚠️ သတိပေးစာ ပြတယ် — Uptrend မှာ Long ဦးစားပေး၊ Downtrend မှာ Short ဦးစားပေးပါ။",
                 "A setup against the D1 trend bias (MA200 + slope) gets a ⚠️ warning — prefer Long in an uptrend, Short in a downtrend."))
     scope = st.radio(t("ဘယ် Pair တွေ စစ်မလဲ", "Which pairs to scan"),
@@ -2443,10 +2445,12 @@ with tabs[2]:
         ranked = sorted(results, key=lambda r: r["pa_score"], reverse=True)
         complete = [r for r in ranked if r["pa_score"] >= 6 and r["direction"] != "Neutral"]
         if complete:
-            st.subheader(t(f"🏆 ဒီနေ့ အကောင်းဆုံး Setup — {len(complete)} ခု", f"🏆 Today's best setups — {len(complete)}"))
+            st.subheader(t(f"🏆 ဒီနေ့ Signal — {len(complete)} ခု", f"🏆 Today's signals — {len(complete)}"))
             for rank, r in enumerate(complete[:3], 1):
-                dir_mm = "Long (အတက်)" if r["direction"] == "Long" else "Short (အကျ)"
-                st.markdown(f"### {rank}. {r['pair']} — {dir_mm} · {r['pa_score']}/7 ✅")
+                _sig_mm = "Long Signal (အတက်ဘက်)" if r["direction"] == "Long" else "Short Signal (အကျဘက်)"
+                _sig_en = "Long Signal" if r["direction"] == "Long" else "Short Signal"
+                st.markdown(t(f"### {rank}. {r['pair']} — 📡 {_sig_mm} · {r['pa_score']}/7 ✅",
+                              f"### {rank}. {r['pair']} — 📡 {_sig_en} · {r['pa_score']}/7 ✅"))
                 # Trend-bias warning (Wai asked 2026-12-02): counter-trend
                 # setups get a warning; aligned setups get a green note.
                 _bias = r.get("d1_bias", "Mixed")
@@ -2458,46 +2462,35 @@ with tabs[2]:
                 elif _aligned:
                     st.success(t(f"✅ {'Uptrend' if _bias == 'Up' else 'Downtrend'} Bias နဲ့ တူတယ် — {'Long' if r['direction'] == 'Long' else 'Short'} ဦးစားပေးရမယ့် အခြေအနေ။",
                                  f"✅ Aligned with the {'uptrend' if _bias == 'Up' else 'downtrend'} bias — prefer {'Long' if r['direction'] == 'Long' else 'Short'} here."))
-                ma_txt = fmt_p(r["ma_d1"]) if r["ma_d1"] else "—"
-                dist_txt = f"({r['dist_d1']:+.1f}%)" if r["dist_d1"] is not None else ""
-                st.write(t(f"လက်ရှိဈေး {fmt_p(r['price'])} · MA200 (D1) {ma_txt} {dist_txt} · Pattern: {r['pat_names']}",
-                           f"Price {fmt_p(r['price'])} · MA200 (D1) {ma_txt} {dist_txt} · Pattern: {r['pat_names']}"))
+                _dist_mm = f"MA200 နဲ့ {r['dist_d1']:+.1f}% ကွာနေတယ်" if r["dist_d1"] is not None else "MA200 data မလုံလောက်"
+                _dist_en = f"{r['dist_d1']:+.1f}% from MA200" if r["dist_d1"] is not None else "Not enough MA200 data"
+                st.write(t(f"Pattern: {r['pat_names']} · D1 Trend: {'အတက်' if r['d1_up'] else 'အကျ'} · {_dist_mm}",
+                           f"Pattern: {r['pat_names']} · D1 trend: {'up' if r['d1_up'] else 'down'} · {_dist_en}"))
                 st.write(t("**ဘာတွေ့ရလဲ:** ", "**What the chart shows:** ") +
                          (t(f"D1 Trend က {'အတက်' if r['d1_up'] else 'အကျ'} ဘက်မှာ ရှင်းတယ်။ H4 ကလည်း {'တူညီတဲ့ ဘက်' if r['h4_up'] == r['d1_up'] else 'ဆန့်ကျင်ဘက်'} မှာရှိတယ်။ Pattern: {r['pat_names']}။",
                             f"D1 trend is clearly {'up' if r['d1_up'] else 'down'}. H4 is on the {'same' if r['h4_up'] == r['d1_up'] else 'opposite'} side. Pattern: {r['pat_names']}.")))
                 st.write(t("**PA Checklist** (Tab 1 Rulebook အရ)", "**PA Checklist** (per Tab 1 rulebook)"))
                 st.dataframe(_checklist_rows(r["pa"]), hide_index=True, use_container_width=True)
-                sl_txt = fmt_p(r["sl_ref"]) if r["sl_ref"] else "—"
-                tp_txt = fmt_p(r["tp_ref"]) if r["tp_ref"] else "—"
-                rr_txt = f"1 : {r['rr']:.2f}" if r["rr"] else "—"
-                # Entry / SL / TP — clear prices (Wai asked 2026-12-02)
-                _e = r["price"]
-                _sl_d = abs(_e - r["sl_ref"]) / _e * 100 if r["sl_ref"] and _e else None
-                _tp_d = abs(r["tp_ref"] - _e) / _e * 100 if r["tp_ref"] and _e else None
-                _sl_side_mm = "အောက်" if r["direction"] == "Long" else "အထက်"
-                _tp_side_mm = "အထက်" if r["direction"] == "Long" else "အောက်"
-                _sl_side_en = "below" if r["direction"] == "Long" else "above"
-                _tp_side_en = "above" if r["direction"] == "Long" else "below"
-                _sl_cap_mm = f"Entry {_sl_side_mm} {_sl_d:.2f}% · Invalidation" if _sl_d is not None else "Invalidation"
-                _sl_cap_en = f"{_sl_d:.2f}% {_sl_side_en} entry · Invalidation" if _sl_d is not None else "Invalidation"
-                _tp_cap_mm = f"Entry {_tp_side_mm} {_tp_d:.2f}% · အနီးဆုံး Swing" if _tp_d is not None else "အနီးဆုံး Swing"
-                _tp_cap_en = f"{_tp_d:.2f}% {_tp_side_en} entry · Nearest swing" if _tp_d is not None else "Nearest swing"
-                st.write(t("**📍 Entry / SL / TP**", "**📍 Entry / SL / TP**"))
-                _ec, _sc, _tc = st.columns(3)
-                with _ec:
-                    st.write(t(f"**🎯 Entry:** {fmt_p(_e)}", f"**🎯 Entry:** {fmt_p(_e)}"))
-                    st.caption(t("H4 အပိတ်ဈေး (Reference)", "H4 close (reference)"))
-                with _sc:
-                    st.write(t(f"**🛑 SL:** {sl_txt}", f"**🛑 SL:** {sl_txt}"))
-                    st.caption(t(_sl_cap_mm, _sl_cap_en))
-                with _tc:
-                    st.write(t(f"**🎯 TP1:** {tp_txt}", f"**🎯 TP1:** {tp_txt}"))
-                    st.caption(t(_tp_cap_mm, _tp_cap_en))
-                st.write(t(f"SL ကို {'ဖောက်သွားရင်' if r['direction'] == 'Long' else 'ကျော်သွားရင်'} ဒီ Setup ရဲ့ အကြောင်းပြချက် ပျက်သွားပြီ။ **R:R (TP1 အထိ):** {rr_txt}",
-                           f"If price breaks through the SL, this setup's case is gone. **R:R (to TP1):** {rr_txt}"))
-                if r["rr"] and r["rr"] < 2:
-                    st.caption(t("⚠️ TP1 အထိ R:R 1:2 မပြည့်သေးဘူး — TP ကို နောက် Swing High/Low မှာ ထားမှ 1:2 ပြည့်နိုင်တယ်။",
-                                 "⚠️ R:R to TP1 is below 1:2 — only a further swing high/low as TP would reach 1:2."))
+                # AI view / suggestion — words only, never prices (Wai asked 2026-12-03).
+                if _aligned:
+                    _ai_trend_mm = "D1 Trend နဲ့ H4 က တစ်ဘက်တည်း ဖြစ်ပြီး Pattern လည်း Trend ဘက်မှာပဲ ပေါ်နေလို့ Signal က အားကောင်းတဲ့ ဘက်မှာ ရှိတယ်။"
+                    _ai_trend_en = "D1 trend and H4 agree and the pattern is in the trend direction, so the signal is on the strong side."
+                elif _counter:
+                    _ai_trend_mm = "D1 Trend နဲ့ ဆန့်ကျင်နေတဲ့ Signal မို့ သတိထားပါ — Backtest မှာ ဒီလို Trend ဆန့်ကျင်တဲ့ Setup တွေ ရှုံးနေတတ်တယ်။ အတည်ပြုချက် ပိုစောင့်ဖို့ လိုတယ်။"
+                    _ai_trend_en = "This signal goes against the D1 trend — be careful. Backtests show these counter-trend setups often lose, so wait for stronger confirmation."
+                else:
+                    _ai_trend_mm = "D1 Bias မရှင်းဘူး (Mixed) — Trend မရှင်းတဲ့ အချိန်မို့ အတည်ပြုချက် ပိုလိုတယ်။"
+                    _ai_trend_en = "The D1 bias is unclear (mixed) — with no clear trend, stronger confirmation is needed."
+                if r["direction"] == "Long":
+                    _ai_watch_mm = "စောင့်ကြည့်ရန်: နောက် H4 Candle ၁–၂ လုံး အတက်ဘက်ကို ဆက်ပိတ်မလား၊ ကိုယ့် S/R Zone နားမှာ ဘယ်လို တုံ့ပြန်လဲ ကြည့်ပါ။ Pattern Candle ရဲ့ အနိမ့် (သို့) အနီးဆုံး Swing Low အောက် ကျော်သွားရင် ဒီ Signal ရဲ့ အကြောင်းပြချက် ပျက်သွားပြီလို့ ယူဆပါ။"
+                    _ai_watch_en = "Watch for: whether the next 1–2 H4 candles keep closing up, and how price reacts near your S/R zones. If price breaks below the pattern candle's low (or the nearest swing low), treat this signal as invalid."
+                else:
+                    _ai_watch_mm = "စောင့်ကြည့်ရန်: နောက် H4 Candle ၁–၂ လုံး အကျဘက်ကို ဆက်ပိတ်မလား၊ ကိုယ့် S/R Zone နားမှာ ဘယ်လို တုံ့ပြန်လဲ ကြည့်ပါ။ Pattern Candle ရဲ့ အမြင့် (သို့) အနီးဆုံး Swing High အထက် ကျော်သွားရင် ဒီ Signal ရဲ့ အကြောင်းပြချက် ပျက်သွားပြီလို့ ယူဆပါ။"
+                    _ai_watch_en = "Watch for: whether the next 1–2 H4 candles keep closing down, and how price reacts near your S/R zones. If price breaks above the pattern candle's high (or the nearest swing high), treat this signal as invalid."
+                st.write(t("**🤖 AI အမြင် / အကြံပြုချက်:** " + _ai_trend_mm + " " + _ai_watch_mm,
+                           "**🤖 AI view / suggestion:** " + _ai_trend_en + " " + _ai_watch_en))
+                st.caption(t("ဒါက အကြံပြုချက်သာ — Entry/SL/TP ဈေးအတိအကျ မပေးပါ။ ဝင်မဝင်ကို ကိုယ်တိုင်ဆုံးဖြတ်ပါ။",
+                             "This is a suggestion only — no exact entry, stop-loss or take-profit prices are given. You decide whether to enter."))
                 st.write(t("**စောင့်ကြည့်ရမယ့် အချက်:** ကိုယ့် S/R Zone နဲ့ တိုက်ဆိုင်စစ်ပါ၊ Tab 2 မှာ ဒီနေ့ အရေးကြီး သတင်း (CPI / FOMC / NFP) ရှိမရှိ ကြည့်ပါ၊ London (13:30) / NY (19:30) Session မှာ ဈေးဘယ်လို တုံ့ပြန်လဲ စောင့်ပါ။",
                            "**What to watch:** check against your own S/R zones, check Tab 2 for any high-impact news today (CPI / FOMC / NFP), and watch how price reacts in the London (13:30) / NY (19:30) sessions."))
                 st.markdown("---")
@@ -2508,13 +2501,9 @@ with tabs[2]:
         table = pd.DataFrame([{
             "Pair": r["pair"],
             t("Direction", "Direction"): r["direction"],
-            t("Entry", "Entry"): fmt_p(r["price"]),
             "PA": f"{r['pa_score']}/7",
             t("D1 Bias", "D1 Bias"): (("📈 Up" if r.get("d1_bias") == "Up" else ("📉 Down" if r.get("d1_bias") == "Down" else "➖ Mixed"))
                                      + (" ⚠️" if (r["direction"] == "Long" and r.get("d1_bias") == "Down") or (r["direction"] == "Short" and r.get("d1_bias") == "Up") else "")),
-            "R:R": f"1:{r['rr']:.2f}" if r["rr"] else "—",
-            t("SL Ref", "SL Ref"): fmt_p(r["sl_ref"]) if r["sl_ref"] else "—",
-            t("TP1 Ref", "TP1 Ref"): fmt_p(r["tp_ref"]) if r["tp_ref"] else "—",
         } for r in ranked])
         st.dataframe(table, hide_index=True, use_container_width=True)
     st.subheader(t("✅ ကိုယ်တိုင်စစ်ရန် — App က အလိုလို မစစ်နိုင်တာတွေ", "✅ Check yourself — what the app cannot check"))
