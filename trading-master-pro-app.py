@@ -9,6 +9,7 @@ from urllib.parse import quote
 from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 from datetime import datetime
+from statistics import median
 
 # --- App ၏ အပြင်အဆင် သတ်မှတ်ခြင်း ---
 st.set_page_config(page_title="Trading Master Pro", page_icon="📈", layout="wide")
@@ -516,13 +517,15 @@ def chart_link_buttons(pair):
 
 @st.cache_data(ttl=300)
 def fetch_klines(symbol, interval, limit=250):
-    """Binance Futures klines -> list of (o, h, l, c, close_ms) or None."""
+    """Binance Futures klines -> list of
+    (o, h, l, c, close_ms, quote_volume) or None."""
     for base in ("https://data-api.binance.vision", "https://www.binance.com"):
         try:
             r = requests.get(f"{base}/fapi/v1/klines?symbol={symbol}&interval={interval}&limit={limit}", timeout=10)
             data = r.json()
             if isinstance(data, list) and len(data) > 5:
-                return [(float(k[1]), float(k[2]), float(k[3]), float(k[4]), int(k[6])) for k in data]
+                return [(float(k[1]), float(k[2]), float(k[3]), float(k[4]),
+                         int(k[6]), float(k[7])) for k in data]
         except Exception:
             continue
     return None
@@ -533,7 +536,9 @@ def closed_candles(klines):
 
 @st.cache_data(ttl=300)
 def fetch_fx_klines(pair, interval):
-    """Yahoo Finance OHLC -> list of (o, h, l, c, close_ms) or None.
+    """Yahoo Finance OHLC -> list of
+    (o, h, l, c, close_ms, quote_volume=None) or None.
+    Forex volume is not reliable, so volume warnings are Binance-only.
     1d: 2y daily bars. 4h: 1h bars resampled to 4h."""
     try:
         sym = FX_YAHOO[pair]
@@ -557,7 +562,7 @@ def fetch_fx_klines(pair, interval):
             df = df.set_index("dt").resample("4h").agg({"o": "first", "h": "max", "l": "min", "c": "last"}).dropna()
             rows = [[int(idx.timestamp()), float(rw["o"]), float(rw["h"]), float(rw["l"]), float(rw["c"])] for idx, rw in df.iterrows()]
         step_s = 86400 if interval == "1d" else 14400
-        return [(o, h, l, c, (t + step_s) * 1000) for t, o, h, l, c in rows]
+        return [(o, h, l, c, (t + step_s) * 1000, None) for t, o, h, l, c in rows]
     except Exception:
         return None
 
@@ -601,8 +606,8 @@ def detect_patterns(closed):
     Bullish Engulfing, Bearish Engulfing (same rules as the hourly watch)."""
     if len(closed) < 2:
         return []
-    o, h, l, c, _ = closed[-1]
-    po, ph, pl, pc, _ = closed[-2]
+    o, h, l, c = closed[-1][:4]
+    po, ph, pl, pc = closed[-2][:4]
     body = abs(c - o)
     lower = min(o, c) - l
     upper = h - max(o, c)
@@ -2260,9 +2265,9 @@ def detect_ob(closed, lookback=20):
     bodies = sorted(abs(k[3] - k[0]) for k in seg)
     med = bodies[len(bodies) // 2] or 1e-9
     for i in range(len(seg) - 1, 0, -1):
-        o, h, l, c, _ = seg[i]
+        o, h, l, c = seg[i][:4]
         if abs(c - o) >= 2 * med:
-            po, ph, pl, pc, _ = seg[i - 1]
+            po, ph, pl, pc = seg[i - 1][:4]
             if c > o and pc < po:
                 return ("bull", pl, ph)
             if c < o and pc > po:
@@ -2277,6 +2282,51 @@ def near_lows_highs(closed, window=10):
     hi10 = max(k[1] for k in seg)
     last = closed[-1]
     return (last[2] <= lo10 * 1.02, last[1] >= hi10 * 0.98)
+
+def h4_volume_warning(c4h, direction):
+    """H4 Volume/VSA warning only — never changes the PA checklist score.
+
+    Backtested 2026-12-05: Absorption/Climax were the weak categories, while
+    Strong volume was not reliable as a hard filter. Reference volume/range
+    use the prior 20 H4 candles from the same time slot. Forex has no
+    reliable volume in this app, so it returns None.
+    Returns {'type': 'Absorption'|'Climax', 'volume_ratio': x,
+    'range_ratio': y} or None."""
+    if direction not in ("Long", "Short") or len(c4h) < 30:
+        return None
+    cur = c4h[-1]
+    if len(cur) < 6 or cur[5] is None:
+        return None
+    refs = [k for k in c4h[:-1]
+            if len(k) >= 6 and k[5] is not None
+            and (cur[4] - k[4]) % 86400000 == 0][-20:]
+    if len(refs) < 20:
+        return None
+    med_vol = median(k[5] for k in refs)
+    med_range = median(k[1] - k[2] for k in refs)
+    o, h, l, c = cur[:4]
+    rng = h - l
+    if med_vol <= 0 or med_range <= 0 or rng <= 0:
+        return None
+    volume_ratio = cur[5] / med_vol
+    range_ratio = rng / med_range
+    close_pos = (c - l) / rng
+    upper_ratio = (h - max(o, c)) / rng
+    lower_ratio = (min(o, c) - l) / rng
+    near_low, near_high = near_lows_highs(c4h)
+    if direction == "Long":
+        absorption = volume_ratio >= 1.8 and upper_ratio >= 0.35 and close_pos <= 0.55
+        climax = volume_ratio >= 2.5 and range_ratio >= 1.8 and near_high
+    else:
+        absorption = volume_ratio >= 1.8 and lower_ratio >= 0.35 and close_pos >= 0.45
+        climax = volume_ratio >= 2.5 and range_ratio >= 1.8 and near_low
+    if absorption:
+        return {"type": "Absorption", "volume_ratio": volume_ratio,
+                "range_ratio": range_ratio}
+    if climax:
+        return {"type": "Climax", "volume_ratio": volume_ratio,
+                "range_ratio": range_ratio}
+    return None
 
 def analyze_setup_from(c1d, c4h, pair):
     """PA-only (7) checklist scan from already-closed D1 + H4 candle lists.
@@ -2388,6 +2438,7 @@ def analyze_setup_from(c1d, c4h, pair):
             "d1_up": d1_up, "h4_up": h4_up, "d1_bias": d1_bias,
             "pa": pa, "pa_score": pa_score, "pat_names": pat_names,
             "ma_d1": ma_d1, "ma_h4": ma_h4, "dist_d1": dist_d1,
+            "volume_warning": h4_volume_warning(c4h, direction),
             "sl_ref": sl_ref, "tp_ref": tp_ref, "rr": rr}
 
 
@@ -2415,6 +2466,8 @@ with tabs[2]:
                 "⚠️ These are checklist-based signals with an AI view and suggestions only — no exact entry, stop-loss or take-profit prices are given. You decide whether to enter."))
     st.caption(t("D1 Trend Bias (MA200 + Slope) နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို ⚠️ သတိပေးစာ ပြတယ် — Uptrend မှာ Long ဦးစားပေး၊ Downtrend မှာ Short ဦးစားပေးပါ။",
                 "A setup against the D1 trend bias (MA200 + slope) gets a ⚠️ warning — prefer Long in an uptrend, Short in a downtrend."))
+    st.caption(t("H4 Volume က Checklist အမှတ်ထဲ မပါဘူး — Absorption / Climax တွေ့မှသာ သတိပေးစာ ပြတယ်။",
+                "H4 volume is not part of the checklist score — it only shows a warning for Absorption / Climax."))
     scope = st.radio(t("ဘယ် Pair တွေ စစ်မလဲ", "Which pairs to scan"),
                      [t("11 Default Pairs", "11 Default Pairs"),
                       t("Whitelist Pairs", "Whitelist Pairs"),
@@ -2462,6 +2515,19 @@ with tabs[2]:
                 elif _aligned:
                     st.success(t(f"✅ {'Uptrend' if _bias == 'Up' else 'Downtrend'} Bias နဲ့ တူတယ် — {'Long' if r['direction'] == 'Long' else 'Short'} ဦးစားပေးရမယ့် အခြေအနေ။",
                                  f"✅ Aligned with the {'uptrend' if _bias == 'Up' else 'downtrend'} bias — prefer {'Long' if r['direction'] == 'Long' else 'Short'} here."))
+                # H4 Volume/VSA warning only (Wai decided 2026-12-05):
+                # it never changes the 7-item checklist score.
+                _vw = r.get("volume_warning")
+                if _vw and _vw.get("type") == "Absorption":
+                    if r["direction"] == "Long":
+                        st.warning(t(f"⚠️ H4 Volume Absorption — Volume ပုံမှန်ထက် {_vw['volume_ratio']:.1f}× များပေမယ့် အပေါ် Wick ရှည်ပြီး Close က အလယ်နားပဲ ပိတ်ထားတယ်။ ဝယ်အားကို Seller စုပ်ယူနေနိုင်လို့ သတိထားပါ။ Checklist အမှတ် မပြောင်းပါ။",
+                                     f"⚠️ H4 volume absorption — volume is {_vw['volume_ratio']:.1f}× normal, but the upper wick is long and the close is only near the middle. Sellers may be absorbing buying pressure, so be careful. The checklist score is unchanged."))
+                    else:
+                        st.warning(t(f"⚠️ H4 Volume Absorption — Volume ပုံမှန်ထက် {_vw['volume_ratio']:.1f}× များပေမယ့် အောက် Wick ရှည်ပြီး Close က အလယ်နားပဲ ပိတ်ထားတယ်။ ရောင်းအားကို Buyer စုပ်ယူနေနိုင်လို့ သတိထားပါ။ Checklist အမှတ် မပြောင်းပါ။",
+                                     f"⚠️ H4 volume absorption — volume is {_vw['volume_ratio']:.1f}× normal, but the lower wick is long and the close is only near the middle. Buyers may be absorbing selling pressure, so be careful. The checklist score is unchanged."))
+                elif _vw and _vw.get("type") == "Climax":
+                    st.warning(t(f"⚠️ H4 Volume Climax — Volume ပုံမှန်ထက် {_vw['volume_ratio']:.1f}×၊ Candle Range {_vw['range_ratio']:.1f}× ဖြစ်ပြီး {'High' if r['direction'] == 'Long' else 'Low'} နားမှာ ရှိနေတယ်။ နောက်ကျပြီး လိုက်ဝင်တာ ဖြစ်နိုင်လို့ သတိထားပါ။ Checklist အမှတ် မပြောင်းပါ။",
+                                 f"⚠️ H4 volume climax — volume is {_vw['volume_ratio']:.1f}× normal and the candle range is {_vw['range_ratio']:.1f}× near the {'high' if r['direction'] == 'Long' else 'low'}. Chasing here may be late, so be careful. The checklist score is unchanged."))
                 _dist_mm = f"MA200 နဲ့ {r['dist_d1']:+.1f}% ကွာနေတယ်" if r["dist_d1"] is not None else "MA200 data မလုံလောက်"
                 _dist_en = f"{r['dist_d1']:+.1f}% from MA200" if r["dist_d1"] is not None else "Not enough MA200 data"
                 st.write(t(f"Pattern: {r['pat_names']} · D1 Trend: {'အတက်' if r['d1_up'] else 'အကျ'} · {_dist_mm}",
@@ -2601,7 +2667,7 @@ def backtest_outcome(direction, entry, sl, tp, forward_4h, rr, max_candles=60):
     Returns (outcome, r_multiple, n_candles). outcome: 'TP' | 'SL' | 'Open'.
     Conservative rule: if one candle touches both TP and SL, SL counts first."""
     for i, k in enumerate(forward_4h[:max_candles], 1):
-        o, h, l, c, _ = k
+        o, h, l, c = k[:4]
         if direction == "Long":
             if l <= sl:
                 return ("SL", -1.0, i)
