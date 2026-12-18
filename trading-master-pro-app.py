@@ -14,6 +14,11 @@ from statistics import median
 # --- App ၏ အပြင်အဆင် သတ်မှတ်ခြင်း ---
 st.set_page_config(page_title="Trading Master Pro", page_icon="📈", layout="wide")
 
+# Diary / Lot Size Calculator / Backtesting tabs are hidden for now
+# (Wai, 2026-12-18: too many tabs). Code is kept intact below.
+# To re-enable all three tabs, change this one line to True.
+SHOW_EXTRA_TABS = False
+
 # ==========================================
 # Language Controller
 # ==========================================
@@ -122,7 +127,7 @@ st.sidebar.caption(t("ပုံမှန်အားဖြင့် Pair ၈၆ 
                      "All 86 pairs (70 crypto + 16 Forex) are available by default. Tick the box to show only your whitelisted pairs. The whitelist is saved in a file next to the app and may reset to the original 11 on redeploy."))
 PA_PAIRS = wl if (only_wl and wl) else (ALL_PAIRS + FX_PAIRS)
 
-tabs = st.tabs([
+_tab_labels = [
     t("📊 1. Technical Analysis", "📊 1. Technical Analysis"),
     t("🌍 2. Fundamental Analysis", "🌍 2. Fundamental Analysis"),
     t("📝 3. Daily Setup", "📝 3. Daily Setup"),
@@ -130,8 +135,19 @@ tabs = st.tabs([
     t("📓 5. Trading Diary", "📓 5. Trading Diary"),
     t("🧮 6. Lot Size Calculator", "🧮 6. Lot Size Calculator"),
     t("📊 7. Backtesting", "📊 7. Backtesting"),
-    t("💰 8. ငွေကြေး ပညာပေး", "💰 8. Financial Literacy"),
-])
+    # Financial Literacy is tab 8 with extra tabs, tab 5 without them.
+    t("💰 8. ငွေကြေး ပညာပေး", "💰 8. Financial Literacy") if SHOW_EXTRA_TABS
+    else t("💰 5. ငွေကြေး ပညာပေး", "💰 5. Financial Literacy"),
+]
+if SHOW_EXTRA_TABS:
+    tabs = st.tabs(_tab_labels)
+else:
+    _visible_tabs = st.tabs([_tab_labels[0], _tab_labels[1], _tab_labels[2],
+                             _tab_labels[3], _tab_labels[7]])
+    # Keep original indices: tabs[4]/[5]/[6] (Diary/Lot/Backtesting) are
+    # None and their sections are skipped via SHOW_EXTRA_TABS guards.
+    tabs = [_visible_tabs[0], _visible_tabs[1], _visible_tabs[2],
+            _visible_tabs[3], None, None, None, _visible_tabs[4]]
 
 tv_symbols = {
     "BTC/USDT": "BINANCE:BTCUSDT",
@@ -642,7 +658,7 @@ def show_pa_rules():
 - **S/R နားမှာပဲ ဝင်ပါ** — Support နားမှာ Long၊ Resistance နားမှာ Short။ Range အလယ်မှာ မဝင်ပါနဲ့။
 - **Candle ပိတ်ပြီးမှ ဝင်ပါ** — ပုံစံပေါ်နေတုန်း (မပိတ်သေးတဲ့ Candle) မှာ မဝင်ပါနဲ့။
 - **Pattern + S/R ပေါင်းမှ အားကောင်းတယ်** — Pattern တစ်ခုတည်းက အားနည်းတယ်။
-- **SL က Pattern Candle ရဲ့ Low/High အောက်/အပေါ်မှာ ထားပါ**၊ Risk 1–2% ပဲ ယူပါ (Tab 6 Calculator သုံးပါ)။
+- **SL က Pattern Candle ရဲ့ Low/High အောက်/အပေါ်မှာ ထားပါ**၊ Risk 1–2% ပဲ ယူပါ (Lot Size Calculator နဲ့ တွက်ပါ)။
 - **ရှေ့မှာ S/R ကြီး ပိတ်နေရင် မဝင်ပါနဲ့** — Target မရောက်ခင် Resistance/Support နဲ့ တိုးနိုင်တယ်။
 - **H4 နဲ့ D1 Bias ကွဲနေရင် စောင့်ပါ** — နှစ်ခုလုံး တူတဲ့ ဘက်မှ ဝင်ပါ။
 """,
@@ -652,7 +668,7 @@ def show_pa_rules():
 - **Enter only near S/R** — longs near support, shorts near resistance; never mid-range.
 - **Wait for the candle to CLOSE** — never enter on a forming pattern.
 - **Pattern + S/R confluence is strong** — a pattern alone is weak.
-- **Place SL below/above the pattern candle's low/high**, risk only 1–2% per trade (use the Tab 6 calculator).
+- **Place SL below/above the pattern candle's low/high**, risk only 1–2% per trade (use a lot size calculator).
 - **Do not enter when a major S/R sits just ahead** — it can block the target.
 - **If H4 and D1 bias disagree, wait** — enter only when both agree.
 """))
@@ -731,11 +747,11 @@ def show_pa_rules():
 - ☐ **H4 နဲ့ D1 Bias တူလား?** (ကွဲနေရင် စောင့်ပါ)
 - ☐ **Candle Pattern ရှိလား?** (ဘယ် Pattern, ဘယ် Timeframe, နေရာမှန်လား)
 - ☐ **Confluence ဘယ်နှစ်ခု ရှိလဲ?** (အနည်းဆုံး 2–3 ခု — S/R + Pattern, MA + S/R, Pattern + MA…)
-- ☐ **R:R အနည်းဆုံး 1:2 ရှိလား?** (SL/TP တွက်ပြီးပြီလား — Tab 6)
+- ☐ **R:R အနည်းဆုံး 1:2 ရှိလား?** (SL/TP တွက်ပြီးပြီလား — Lot Size Calculator)
 - ☐ **ရှေ့မှာ S/R ပိတ်နေလား?** (Target လမ်းမှာ Resistance/Support ရှိလား)
 - ☐ **သတင်းကြီး ရှိလား?** (CPI, FOMC, NFP — သတင်းမတိုင်ခင် မဝင်ပါနဲ့)
 - ☐ **Session ဘယ်အချိန်လဲ?** (London/NY Open = Volatility များ, Asia = တိတ်ဆိတ်တယ်)
-- ☐ **Risk 1–2% ပဲလား?** (Lot တွက်ပြီးပြီလား — Tab 6)
+- ☐ **Risk 1–2% ပဲလား?** (Lot တွက်ပြီးပြီလား — Lot Size Calculator)
 - ☐ **Invalidation သိလား?** (ဘယ်ဈေးရောက်ရင် ဒီ Idea မှားပြီလဲ)
 - ☐ **စိတ်အေးနေလား?** (FOMO / Revenge မဟုတ်လား — Tab 4 Checklist)
 """,
@@ -746,11 +762,11 @@ def show_pa_rules():
 - ☐ **Do H4 and D1 bias agree?** (If not, wait)
 - ☐ **Is there a candle pattern?** (Which pattern, which timeframe, right location?)
 - ☐ **How many confluences?** (At least 2–3 — S/R + pattern, MA + S/R, pattern + MA…)
-- ☐ **Is R:R at least 1:2?** (SL/TP calculated — Tab 6)
+- ☐ **Is R:R at least 1:2?** (SL/TP calculated — Lot Size Calculator)
 - ☐ **Is S/R blocking the path?** (Resistance/support between entry and target?)
 - ☐ **Is big news coming?** (CPI, FOMC, NFP — do not enter before news)
 - ☐ **Which session is it?** (London/NY open = volatile, Asia = quiet)
-- ☐ **Is risk only 1–2%?** (Lot size calculated — Tab 6)
+- ☐ **Is risk only 1–2%?** (Lot size calculated — Lot Size Calculator)
 - ☐ **Do you know the invalidation?** (At what price is this idea wrong?)
 - ☐ **Are you calm?** (Not FOMO / revenge — Tab 4 checklist)
 """))
@@ -859,7 +875,7 @@ def show_smc_rules():
 - **အဆင့် 3** — CHOCH အတည်ပြုပါ (Candle ပိတ်ပြီးမှ)။
 - **အဆင့် 4** — OB + FVG ပေါင်းတဲ့ Zone မှာ Entry ရှာပါ (Discount မှာ Long, Premium မှာ Short)။
 - **အဆင့် 5** — SL = Sweep Low/High အပြင် (OB အောက်/အပေါ် အနည်းငယ်), TP = ဆန့်ကျင်ဘက် Liquidity (နောက် Swing High/Low)။
-- **အဆင့် 6** — R:R အနည်းဆုံး 1:2 စစ်ပါ, Risk 1–2% ပဲ (Tab 6 Calculator)။
+- **အဆင့် 6** — R:R အနည်းဆုံး 1:2 စစ်ပါ, Risk 1–2% ပဲ (Lot Size Calculator)။
 - **Invalidation** — ဈေး OB/FVG ကို ဖောက်ပိတ်သွားရင် Idea မှားပြီ, ထွက်ပါ။ SL ကို ရွှေ့မပစ်ပါနဲ့။
 """,
 """
@@ -868,7 +884,7 @@ def show_smc_rules():
 - **Step 3** — Confirm the CHOCH (after the candle closes).
 - **Step 4** — Look for an entry where OB + FVG overlap (long in discount, short in premium).
 - **Step 5** — SL beyond the sweep low/high (just past the OB), TP at the opposing liquidity (the next swing high/low).
-- **Step 6** — Check R:R is at least 1:2, risk only 1–2% (Tab 6 calculator).
+- **Step 6** — Check R:R is at least 1:2, risk only 1–2% (Lot Size Calculator).
 - **Invalidation** — if price closes through the OB/FVG, the idea is wrong: exit. Never move the SL away.
 """))
 
@@ -1249,7 +1265,7 @@ EDU_ARTICLES = [
               "Plan ထဲမှာ TP ကို ရေးထားရင် TP ရောက်တာနဲ့ ယူပါ။ ဈေးက ဆက်တက်သွားရင် ကိစ္စမရှိဘူး — Plan အတိုင်း အမြတ်ရခဲ့ပြီ။",
               "နည်းလမ်းတစ်ခုက Partial Profit — TP1 မှာ တစ်ဝက်ယူ၊ ကျန်တစ်ဝက်ကို ဆက်ထားတာ။ အမြတ်လည်း ရတယ်၊ ဆက်တက်ရင်လည်း ပါတယ်ပေါ့။"],
      "takeaway": "အမြတ်ယူတာ ဘယ်တော့မှ မမှားဘူး — မှားတာက အမြတ်ကို လောဘနဲ့ ဆုံးရှုံးတာပါ။",
-     "apply": "Tab 6 Lot Size Calculator မှာ TP ထည့်ရင် R:R ကို ပြတယ် — 1:2 ပြည့်တဲ့ TP ကို ရေးပြီး ရောက်ရင် ယူပါ။"},
+     "apply": "Lot Size Calculator မှာ TP ထည့်ရင် R:R ကို ပြတယ် — 1:2 ပြည့်တဲ့ TP ကို ရေးပြီး ရောက်ရင် ယူပါ။"},
     {"cat": "🧠 Trading Psychology", "title": "ကြောက်စိတ် — SL ကြောက်လို့ မဝင်တာ၊ စောစောထွက်တာ",
      "body": ["ကြောက်စိတ်က နှစ်မျိုးရှိတယ် — ရှုံးမှာကြောက်တာ (မဝင်ရဲဘူး) နဲ့ အမြတ်ပျောက်မှာကြောက်တာ (စောစောထွက်တယ်)။ နှစ်မျိုးလုံးက Plan ကို ဖျက်တယ်။",
               "ကြောက်စိတ်ရဲ့ အရင်းခံက Risk ကြီးလွန်းတာပါ။ Risk က Account ရဲ့ 1% ပဲဆိုရင် ရှုံးလည်း ခံနိုင်တယ် — ကြောက်စရာ မရှိဘူး။ Risk 10% ဆိုရင်တော့ ဘယ်သူမဆို ကြောက်မယ်။",
@@ -1261,7 +1277,7 @@ EDU_ARTICLES = [
               "မှတ်တမ်းမရှိရင် အမှားကို ထပ်ခါထပ်ခါ လုပ်မိတယ်၊ ဒါပေမယ့် ကိုယ်မှားနေမှန်း မသိဘူး။ မှတ်တမ်းရှိရင် အမှားက မျက်စိရှေ့မှာ ပေါ်လာတယ်။",
               "ရေးရတာ ရိုးရိုးလေးပါ — Entry, SL, TP, ဘာကြောင့် ဝင်တယ်၊ ရလဒ် ဘာလဲ၊ ဘာသင်ခန်းစာရလဲ။ 5 ကြောင်းပဲ။ Trade တစ်ပွဲကို 2 မိနစ်ပဲ ကြာတယ်။"],
      "takeaway": "မှတ်တမ်းမရှိတဲ့ Trader က အမှားကို ထပ်လုပ်တယ် — မှတ်တမ်းရှိတဲ့ Trader က အမှားကို ပြင်တယ်။",
-     "apply": "Tab 5 Trading Diary မှာ တစ်ပွဲချင်းစီ ရေးပါ — တနင်္ဂနွေမှာ ပြန်ဖတ်ပြီး ထပ်နေတဲ့ အမှားကို ရှာပါ။"},
+     "apply": "Trading Diary မှာ တစ်ပွဲချင်းစီ ရေးပါ — တနင်္ဂနွေမှာ ပြန်ဖတ်ပြီး ထပ်နေတဲ့ အမှားကို ရှာပါ။"},
     {"cat": "🧠 Trading Psychology", "title": "Break ယူခြင်း — ပင်ပန်းနေချိန် Trade မလုပ်ပါနဲ့",
      "body": ["ဆုံးဖြတ်ချက်ဆိုတာ စွမ်းအင်လိုတယ်။ Trade တွေ ဆက်တိုက်လုပ်တာ၊ Chart ကို နာရီပေါင်းများစွာ ကြည့်တာ၊ အရှုံးတွေ ဆက်တိုက်ရတာက ဦးနှောက်ကို ပင်ပန်းစေတယ်။ ပင်ပန်းလာရင် ဆုံးဖြတ်ချက်တွေ မှားလာတယ်။",
               "ပရော်ဖက်ရှင်နယ် Trader တွေတောင် အရှုံး 2 ကြိမ် ပြည့်ရင် ရပ်ကြတယ်။ အိပ်ရေးပျက်ရင် Trade မလုပ်ဘူး။ စိတ်ရှုပ်နေရင် Chart ကို မဖွင့်ဘူး။",
@@ -1279,7 +1295,7 @@ EDU_ARTICLES = [
               "တာဝန်ယူတာက နာကျင်တယ်၊ ဒါပေမယ့် အားကောင်းတယ်။ \"ငါ့ Plan မှားတယ်\" ဆိုရင် Plan ကို ပြင်လို့ရတယ်။ \"ဈေးကွက် မှားတယ်\" ဆိုရင် ဘာမှ ပြင်လို့မရဘူး။",
               "ရှုံးတိုင်း မေးပါ — \"ငါ ဘာမှားလဲ\"။ အဖြေကို Diary မှာ ရေးပါ။ အဲဒီမေးခွန်းကို မှန်မှန်မေးတဲ့ Trader ပဲ တိုးတက်တယ်။"],
      "takeaway": "ဈေးကွက်ကို အပြစ်တင်တဲ့ Trader က ဘယ်တော့မှ မတိုးတက်ဘူး — ကိုယ့်ကိုယ်ကို ပြင်တဲ့ Trader ပဲ တိုးတက်တယ်။",
-     "apply": "ရှုံးတဲ့ Trade တိုင်း Tab 5 Diary မှာ \"ဘာမှားလဲ\" ဆိုတာ တစ်ကြောင်းရေးပါ။"},
+     "apply": "ရှုံးတဲ့ Trade တိုင်း Diary မှာ \"ဘာမှားလဲ\" ဆိုတာ တစ်ကြောင်းရေးပါ။"},
     {"cat": "💰 Investing", "title": "Compounding — အတိုးအပေါ် အတိုး",
      "body": ["Compounding ဆိုတာ အမြတ်ကနေ ထပ်ပြီး အမြတ်ရတာပါ။ တစ်နှစ်ကို 10% ရတယ်ဆိုပါစို့ — ပထမနှစ် $100 က $110 ဖြစ်တယ်၊ ဒုတိယနှစ်မှာ $110 ရဲ့ 10% = $11 ရတယ်။ အချိန်ကြာလေ၊ အရှိန်များလေပါ။",
               "Compounding ရဲ့ အဓိက လောင်စာက အချိန်ပါ။ $100 ကို တစ်လ $10 ထပ်ထည့်ပြီး နှစ် 20 လောက် ထားရင် ရလဒ်က အံ့သြစရာကောင်းတယ်။ စောစောစလေ၊ ပိုကောင်းလေပါ။",
@@ -1437,7 +1453,7 @@ EDU_ARTICLES_EN = [
               "If your plan has a TP written in it, take it as soon as the TP is hit. If the price keeps rising after that, it does not matter — you already took your profit according to the plan.",
               "One method is partial profit — take half at TP1 and keep the other half running. You get a profit, and if it keeps rising you are still in."],
      "takeaway": "Taking a profit is never wrong — what is wrong is losing a profit to greed.",
-     "apply": "In the Tab 6 Lot Size Calculator, entering a TP shows the R:R — write a TP that reaches 1:2 and take it when it is hit."},
+     "apply": "In a lot size calculator, entering a TP shows the R:R — write a TP that reaches 1:2 and take it when it is hit."},
     {"cat": "🧠 Trading Psychology", "title": "Fear — Not Entering Because of the SL, or Exiting Too Early",
      "body": ["Fear comes in two forms — fear of losing (not daring to enter) and fear of losing the profit (exiting too early). Both break the plan.",
               "The root of fear is risk that is too big. If the risk is only 1% of your account, you can bear a loss — there is nothing to fear. But at 10% risk, anyone would be afraid.",
@@ -1449,7 +1465,7 @@ EDU_ARTICLES_EN = [
               "Without a record, you repeat the same mistakes again and again without knowing you are making them. With a record, the mistakes appear right in front of your eyes.",
               "Writing it is simple — entry, SL, TP, why you entered, what the result was, what lesson you learned. Just 5 lines. One trade takes only 2 minutes."],
      "takeaway": "A trader without a record repeats mistakes — a trader with a record fixes them.",
-     "apply": "Write every trade in the Tab 5 Trading Diary — on Sunday, read it back and look for the mistake that keeps repeating."},
+     "apply": "Write every trade in your trading diary — on Sunday, read it back and look for the mistake that keeps repeating."},
     {"cat": "🧠 Trading Psychology", "title": "Taking a Break — Do Not Trade When You Are Tired",
      "body": ["Decisions need energy. Trading trade after trade, watching the chart for hours, and taking loss after loss tire the brain. When you are tired, your decisions start going wrong.",
               "Even professional traders stop after 2 losses. They do not trade when they have not slept. They do not open the chart when their mind is troubled.",
@@ -1467,7 +1483,7 @@ EDU_ARTICLES_EN = [
               "Taking responsibility hurts, but it makes you stronger. If you say \"my plan was wrong\", you can fix the plan. If you say \"the market was wrong\", there is nothing you can fix.",
               "After every loss, ask — \"What did I do wrong?\" Write the answer in your diary. Only a trader who asks this question regularly improves."],
      "takeaway": "A trader who blames the market never improves — only a trader who fixes themselves improves.",
-     "apply": "For every losing trade, write one line in the Tab 5 Diary: \"what went wrong\"."},
+     "apply": "For every losing trade, write one line in your diary: \"what went wrong\"."},
     {"cat": "💰 Investing", "title": "Compounding — Interest on Interest",
      "body": ["Compounding means profit earning more profit. Suppose you earn 10% a year — in the first year $100 becomes $110, and in the second year 10% of $110 is $11. The longer the time, the faster it grows.",
               "The main fuel of compounding is time. If you put in $100 and add $10 a month for about 20 years, the result is amazing. The earlier you start, the better.",
@@ -1675,213 +1691,215 @@ with tabs[3]:
     st.success(f"💡 {t('အဓိက မှတ်ချက်', 'Key takeaway')}: {art['takeaway']}")
     st.info(f"👉 {t('ကိုယ့်အတွက်', 'For you')}: {art['apply']}")
 
-# ==========================================
-# TAB 5: Trading Diary (RR, Volume, chart screenshot — saved to CSV)
-# ==========================================
-with tabs[4]:
-    st.header(t("📓 Trading Diary", "📓 Trading Diary"))
+if SHOW_EXTRA_TABS:  # hidden tab — set SHOW_EXTRA_TABS=True near top to re-enable
+    # ==========================================
+    # TAB 5: Trading Diary (RR, Volume, chart screenshot — saved to CSV)
+    # ==========================================
+    with tabs[4]:
+        st.header(t("📓 Trading Diary", "📓 Trading Diary"))
 
-    diary_cols = ["Pair", "Type", "Entry", "Exit", "Return %", "RR Ratio",
-                  "Volume", "Result", "Setup", "Notes", "Chart"]
+        diary_cols = ["Pair", "Type", "Entry", "Exit", "Return %", "RR Ratio",
+                      "Volume", "Result", "Setup", "Notes", "Chart"]
 
-    # Load saved diary once per session
-    if "journal_data" not in st.session_state:
-        if os.path.exists(DIARY_FILE):
-            try:
-                df_old = pd.read_csv(DIARY_FILE)
-                for c in diary_cols:
-                    if c not in df_old.columns:
-                        df_old[c] = ""
-                st.session_state.journal_data = df_old[diary_cols].to_dict("records")
-            except Exception:
+        # Load saved diary once per session
+        if "journal_data" not in st.session_state:
+            if os.path.exists(DIARY_FILE):
+                try:
+                    df_old = pd.read_csv(DIARY_FILE)
+                    for c in diary_cols:
+                        if c not in df_old.columns:
+                            df_old[c] = ""
+                    st.session_state.journal_data = df_old[diary_cols].to_dict("records")
+                except Exception:
+                    st.session_state.journal_data = []
+            else:
                 st.session_state.journal_data = []
+
+        def save_diary():
+            pd.DataFrame(st.session_state.journal_data).to_csv(DIARY_FILE, index=False)
+
+        with st.form("diary_form", clear_on_submit=True):
+            col_a, col_b, col_c = st.columns(3)
+            with col_a:
+                j_symbol = st.selectbox(t("အရောင်းအဝယ် Pair", "Trading Pair"), list(tv_symbols.keys()))
+                j_type = st.radio(t("Position အမျိုးအစား", "Position Type"), ["Buy (Long)", "Sell (Short)"])
+            with col_b:
+                j_entry = st.number_input(t("Entry ဈေး", "Entry Price"), min_value=0.0, format="%.4f")
+                j_exit = st.number_input(t("Exit ဈေး", "Exit Price"), min_value=0.0, format="%.4f")
+                j_rr = st.number_input(t("RR Ratio (1 : X)", "RR Ratio (1 : X)"), min_value=0.0, value=2.0, step=0.5, format="%.1f")
+            with col_c:
+                j_volume = st.number_input(t("Volume (USDT)", "Volume (USDT)"), min_value=0.0, format="%.2f")
+                j_result = st.selectbox(t("ရလဒ်", "Result"), ["Win 🏆", "Loss 💔", "Break Even 🤝"])
+                j_setup = st.selectbox(t("Setup အမျိုးအစား", "Setup Type"), ["Price Action", "SMC"])
+
+            j_notes = st.text_input(t("မှတ်ချက်", "Notes"))
+            j_chart = st.file_uploader(t("📸 Chart Screenshot ပုံ (Chart Screenshot ရိုက်ထားတဲ့ပုံကို တင်ပါ)",
+                                         "📸 Chart Screenshot (upload a screenshot of your chart)"),
+                                       type=["png", "jpg", "jpeg"])
+
+            submitted = st.form_submit_button(t("💾 မှတ်တမ်းတင်ရန်", "💾 Save to Diary"))
+            if submitted:
+                if j_entry > 0 and j_exit > 0:
+                    ret_pct = (j_exit - j_entry) / j_entry * 100
+                    if j_type.startswith("Sell"):
+                        ret_pct = -ret_pct
+                else:
+                    ret_pct = 0.0
+                chart_name = ""
+                if j_chart is not None:
+                    os.makedirs(DIARY_IMG_DIR, exist_ok=True)
+                    safe_name = "".join(c for c in j_chart.name if c.isalnum() or c in ("-", "_", "."))
+                    chart_name = datetime.now().strftime("%Y%m%d_%H%M%S") + "_" + safe_name
+                    with open(os.path.join(DIARY_IMG_DIR, chart_name), "wb") as f:
+                        f.write(j_chart.getbuffer())
+                st.session_state.journal_data.append({
+                    "Pair": j_symbol, "Type": j_type, "Entry": j_entry,
+                    "Exit": j_exit, "Return %": round(ret_pct, 2),
+                    "RR Ratio": j_rr, "Volume": j_volume,
+                    "Result": j_result, "Setup": j_setup, "Notes": j_notes,
+                    "Chart": chart_name
+                })
+                save_diary()
+                st.success(t("မှတ်တမ်းတင်ပြီးပါပြီ — CSV ဖိုင်ထဲလည်း သိမ်းထားပါတယ်။",
+                             "Saved! Also stored in the CSV file."))
+
+        if st.session_state.journal_data:
+            df_j = pd.DataFrame(st.session_state.journal_data)
+            s1, s2, s3, s4 = st.columns(4)
+            total = len(df_j)
+            wins = (df_j["Result"].astype(str).str.startswith("Win")).sum()
+            win_rate = (wins / total * 100) if total else 0.0
+            avg_ret = df_j["Return %"].mean() if "Return %" in df_j.columns else 0.0
+            avg_rr = df_j["RR Ratio"].mean() if "RR Ratio" in df_j.columns else 0.0
+            s1.metric(t("Total Trades", "Total Trades"), total)
+            s2.metric(t("Win Rate", "Win Rate"), f"{win_rate:.1f}%")
+            s3.metric(t("Avg Return / Trade", "Avg Return / Trade"), f"{avg_ret:.2f}%")
+            s4.metric(t("Avg RR Ratio", "Avg RR Ratio"), f"1:{avg_rr:.1f}")
+            st.dataframe(df_j, use_container_width=True)
+            st.download_button(
+                t("⬇️ Diary CSV Download လုပ်ရန်", "⬇️ Download Diary CSV"),
+                data=pd.DataFrame(st.session_state.journal_data).to_csv(index=False).encode("utf-8"),
+                file_name="trading_diary.csv", mime="text/csv")
+
+            # Show saved chart screenshots (newest first)
+            with_images = [r for r in reversed(st.session_state.journal_data)
+                           if str(r.get("Chart", "")).strip() != ""
+                           and os.path.exists(os.path.join(DIARY_IMG_DIR, str(r["Chart"])))]
+            if with_images:
+                st.subheader(t("📸 သိမ်းထားတဲ့ Chart ပုံများ", "📸 Saved Chart Screenshots"))
+                for r in with_images[:6]:
+                    st.caption(f"{r.get('Pair', '')} — {r.get('Type', '')} — {r.get('Result', '')} — {r.get('Notes', '')}")
+                    st.image(os.path.join(DIARY_IMG_DIR, str(r["Chart"])), use_container_width=True)
+
+            if st.checkbox(t("မှတ်တမ်းအားလုံး ဖျက်ရန် (အတည်ပြုရန်)", "Delete all records (confirm)"), key="diary_clear_confirm"):
+                if st.button(t("🗑️ အကုန်ဖျက်မယ်", "🗑️ Delete All"), key="diary_clear"):
+                    st.session_state.journal_data = []
+                    if os.path.exists(DIARY_FILE):
+                        os.remove(DIARY_FILE)
+                    st.rerun()
         else:
-            st.session_state.journal_data = []
+            st.info(t("မှတ်တမ်းမရှိသေးပါ — အပေါ်က Form မှာ Trade တစ်ခု ထည့်ပါ။",
+                      "No records yet — add a trade in the form above."))
+        st.caption(t("⚠️ Diary နဲ့ ပုံတွေကို App နဲ့အတူ ဖိုင်ထဲ သိမ်းထားပါတယ်။ App ကို ပြန်တင်ရင် (redeploy) ပျောက်နိုင်လို့ အခါအားလျော်စွာ Download လုပ်ပြီး သိမ်းထားပါ။",
+                     "⚠️ The diary and images are stored in files next to the app. They can be lost on redeploy, so download a backup copy from time to time."))
 
-    def save_diary():
-        pd.DataFrame(st.session_state.journal_data).to_csv(DIARY_FILE, index=False)
+if SHOW_EXTRA_TABS:  # hidden tab — set SHOW_EXTRA_TABS=True near top to re-enable
+    # ==========================================
+    # TAB 6: Lot Size Calculator (risk-based position sizing)
+    # ==========================================
+    with tabs[5]:
+        st.header(t("🧮 Lot Size Calculator", "🧮 Lot Size Calculator"))
+        st.write(t("Account Balance နဲ့ Risk % ပေါ်မူတည်ပြီး ဘယ်လောက် Lot (Quantity) ဝင်ရမလဲ တွက်ပေးပါတယ် — SL ထိရင် ဆုံးရှုံးမယ့်ငွေက Risk Amount အတိအကျပဲ ဖြစ်မယ်။",
+                   "Calculates how much to buy/sell (quantity) from your account balance and risk % — if the stop-loss is hit, you lose exactly the risk amount."))
 
-    with st.form("diary_form", clear_on_submit=True):
-        col_a, col_b, col_c = st.columns(3)
-        with col_a:
-            j_symbol = st.selectbox(t("အရောင်းအဝယ် Pair", "Trading Pair"), list(tv_symbols.keys()))
-            j_type = st.radio(t("Position အမျိုးအစား", "Position Type"), ["Buy (Long)", "Sell (Short)"])
-        with col_b:
-            j_entry = st.number_input(t("Entry ဈေး", "Entry Price"), min_value=0.0, format="%.4f")
-            j_exit = st.number_input(t("Exit ဈေး", "Exit Price"), min_value=0.0, format="%.4f")
-            j_rr = st.number_input(t("RR Ratio (1 : X)", "RR Ratio (1 : X)"), min_value=0.0, value=2.0, step=0.5, format="%.1f")
-        with col_c:
-            j_volume = st.number_input(t("Volume (USDT)", "Volume (USDT)"), min_value=0.0, format="%.2f")
-            j_result = st.selectbox(t("ရလဒ်", "Result"), ["Win 🏆", "Loss 💔", "Break Even 🤝"])
-            j_setup = st.selectbox(t("Setup အမျိုးအစား", "Setup Type"), ["Price Action", "SMC"])
+        in_col, out_col = st.columns([1, 1])
+        with in_col:
+            st.subheader(t("📝 ထည့်သွင်းရန်", "📝 Inputs"))
+            if st.session_state.get("ls_pair") not in PA_PAIRS:
+                st.session_state["ls_pair"] = PA_PAIRS[0]
+            ls_pair = st.selectbox(t("Pair", "Pair"), PA_PAIRS, key="ls_pair")
+            if st.button(t("📥 Live Price ယူမယ်", "📥 Get Live Price"), key="ls_live_btn"):
+                lp, _lp_chg = get_live_price(ls_pair)
+                if lp is not None:
+                    st.session_state["ls_entry_input"] = float(lp)
+                    st.success(t(f"Live Price: ${lp:,.2f} — Entry မှာ ထည့်ပြီးပြီ။",
+                                 f"Live price: ${lp:,.2f} — filled into Entry."))
+                    st.rerun()
+                else:
+                    st.warning(t("Live Price ဆွဲမရပါ — Entry ကို ကိုယ်တိုင် ရိုက်ပါ။",
+                                 "Could not fetch live price — enter the price manually."))
+            ls_balance = st.number_input(t("Account Balance (USDT)", "Account Balance (USDT)"),
+                                         min_value=0.0, value=100.0, step=10.0, format="%.2f", key="ls_balance")
+            ls_risk = st.number_input(t("Risk per Trade (%)", "Risk per Trade (%)"),
+                                      min_value=0.1, max_value=10.0, value=1.0, step=0.5, format="%.1f", key="ls_risk")
+            ls_dir = st.radio(t("Direction", "Direction"), ["Long (Buy)", "Short (Sell)"],
+                              horizontal=True, key="ls_dir")
+            ls_entry = st.number_input(t("Entry Price ($)", "Entry Price ($)"),
+                                       min_value=0.0, value=0.0, format="%.4f", key="ls_entry_input")
+            ls_sl = st.number_input(t("Stop Loss Price ($)", "Stop Loss Price ($)"),
+                                    min_value=0.0, value=0.0, format="%.4f", key="ls_sl_input")
+            ls_tp = st.number_input(t("Take Profit Price ($) — မရှိရင် 0 ထားပါ", "Take Profit Price ($) — 0 if none"),
+                                    min_value=0.0, value=0.0, format="%.4f", key="ls_tp_input")
+            ls_lev = st.number_input(t("Leverage (x)", "Leverage (x)"),
+                                     min_value=1, max_value=125, value=10, step=1, key="ls_lev")
 
-        j_notes = st.text_input(t("မှတ်ချက်", "Notes"))
-        j_chart = st.file_uploader(t("📸 Chart Screenshot ပုံ (Chart Screenshot ရိုက်ထားတဲ့ပုံကို တင်ပါ)",
-                                     "📸 Chart Screenshot (upload a screenshot of your chart)"),
-                                   type=["png", "jpg", "jpeg"])
-
-        submitted = st.form_submit_button(t("💾 မှတ်တမ်းတင်ရန်", "💾 Save to Diary"))
-        if submitted:
-            if j_entry > 0 and j_exit > 0:
-                ret_pct = (j_exit - j_entry) / j_entry * 100
-                if j_type.startswith("Sell"):
-                    ret_pct = -ret_pct
-            else:
-                ret_pct = 0.0
-            chart_name = ""
-            if j_chart is not None:
-                os.makedirs(DIARY_IMG_DIR, exist_ok=True)
-                safe_name = "".join(c for c in j_chart.name if c.isalnum() or c in ("-", "_", "."))
-                chart_name = datetime.now().strftime("%Y%m%d_%H%M%S") + "_" + safe_name
-                with open(os.path.join(DIARY_IMG_DIR, chart_name), "wb") as f:
-                    f.write(j_chart.getbuffer())
-            st.session_state.journal_data.append({
-                "Pair": j_symbol, "Type": j_type, "Entry": j_entry,
-                "Exit": j_exit, "Return %": round(ret_pct, 2),
-                "RR Ratio": j_rr, "Volume": j_volume,
-                "Result": j_result, "Setup": j_setup, "Notes": j_notes,
-                "Chart": chart_name
-            })
-            save_diary()
-            st.success(t("မှတ်တမ်းတင်ပြီးပါပြီ — CSV ဖိုင်ထဲလည်း သိမ်းထားပါတယ်။",
-                         "Saved! Also stored in the CSV file."))
-
-    if st.session_state.journal_data:
-        df_j = pd.DataFrame(st.session_state.journal_data)
-        s1, s2, s3, s4 = st.columns(4)
-        total = len(df_j)
-        wins = (df_j["Result"].astype(str).str.startswith("Win")).sum()
-        win_rate = (wins / total * 100) if total else 0.0
-        avg_ret = df_j["Return %"].mean() if "Return %" in df_j.columns else 0.0
-        avg_rr = df_j["RR Ratio"].mean() if "RR Ratio" in df_j.columns else 0.0
-        s1.metric(t("Total Trades", "Total Trades"), total)
-        s2.metric(t("Win Rate", "Win Rate"), f"{win_rate:.1f}%")
-        s3.metric(t("Avg Return / Trade", "Avg Return / Trade"), f"{avg_ret:.2f}%")
-        s4.metric(t("Avg RR Ratio", "Avg RR Ratio"), f"1:{avg_rr:.1f}")
-        st.dataframe(df_j, use_container_width=True)
-        st.download_button(
-            t("⬇️ Diary CSV Download လုပ်ရန်", "⬇️ Download Diary CSV"),
-            data=pd.DataFrame(st.session_state.journal_data).to_csv(index=False).encode("utf-8"),
-            file_name="trading_diary.csv", mime="text/csv")
-
-        # Show saved chart screenshots (newest first)
-        with_images = [r for r in reversed(st.session_state.journal_data)
-                       if str(r.get("Chart", "")).strip() != ""
-                       and os.path.exists(os.path.join(DIARY_IMG_DIR, str(r["Chart"])))]
-        if with_images:
-            st.subheader(t("📸 သိမ်းထားတဲ့ Chart ပုံများ", "📸 Saved Chart Screenshots"))
-            for r in with_images[:6]:
-                st.caption(f"{r.get('Pair', '')} — {r.get('Type', '')} — {r.get('Result', '')} — {r.get('Notes', '')}")
-                st.image(os.path.join(DIARY_IMG_DIR, str(r["Chart"])), use_container_width=True)
-
-        if st.checkbox(t("မှတ်တမ်းအားလုံး ဖျက်ရန် (အတည်ပြုရန်)", "Delete all records (confirm)"), key="diary_clear_confirm"):
-            if st.button(t("🗑️ အကုန်ဖျက်မယ်", "🗑️ Delete All"), key="diary_clear"):
-                st.session_state.journal_data = []
-                if os.path.exists(DIARY_FILE):
-                    os.remove(DIARY_FILE)
-                st.rerun()
-    else:
-        st.info(t("မှတ်တမ်းမရှိသေးပါ — အပေါ်က Form မှာ Trade တစ်ခု ထည့်ပါ။",
-                  "No records yet — add a trade in the form above."))
-    st.caption(t("⚠️ Diary နဲ့ ပုံတွေကို App နဲ့အတူ ဖိုင်ထဲ သိမ်းထားပါတယ်။ App ကို ပြန်တင်ရင် (redeploy) ပျောက်နိုင်လို့ အခါအားလျော်စွာ Download လုပ်ပြီး သိမ်းထားပါ။",
-                 "⚠️ The diary and images are stored in files next to the app. They can be lost on redeploy, so download a backup copy from time to time."))
-
-# ==========================================
-# TAB 6: Lot Size Calculator (risk-based position sizing)
-# ==========================================
-with tabs[5]:
-    st.header(t("🧮 Lot Size Calculator", "🧮 Lot Size Calculator"))
-    st.write(t("Account Balance နဲ့ Risk % ပေါ်မူတည်ပြီး ဘယ်လောက် Lot (Quantity) ဝင်ရမလဲ တွက်ပေးပါတယ် — SL ထိရင် ဆုံးရှုံးမယ့်ငွေက Risk Amount အတိအကျပဲ ဖြစ်မယ်။",
-               "Calculates how much to buy/sell (quantity) from your account balance and risk % — if the stop-loss is hit, you lose exactly the risk amount."))
-
-    in_col, out_col = st.columns([1, 1])
-    with in_col:
-        st.subheader(t("📝 ထည့်သွင်းရန်", "📝 Inputs"))
-        if st.session_state.get("ls_pair") not in PA_PAIRS:
-            st.session_state["ls_pair"] = PA_PAIRS[0]
-        ls_pair = st.selectbox(t("Pair", "Pair"), PA_PAIRS, key="ls_pair")
-        if st.button(t("📥 Live Price ယူမယ်", "📥 Get Live Price"), key="ls_live_btn"):
-            lp, _lp_chg = get_live_price(ls_pair)
-            if lp is not None:
-                st.session_state["ls_entry_input"] = float(lp)
-                st.success(t(f"Live Price: ${lp:,.2f} — Entry မှာ ထည့်ပြီးပြီ။",
-                             f"Live price: ${lp:,.2f} — filled into Entry."))
-                st.rerun()
-            else:
-                st.warning(t("Live Price ဆွဲမရပါ — Entry ကို ကိုယ်တိုင် ရိုက်ပါ။",
-                             "Could not fetch live price — enter the price manually."))
-        ls_balance = st.number_input(t("Account Balance (USDT)", "Account Balance (USDT)"),
-                                     min_value=0.0, value=100.0, step=10.0, format="%.2f", key="ls_balance")
-        ls_risk = st.number_input(t("Risk per Trade (%)", "Risk per Trade (%)"),
-                                  min_value=0.1, max_value=10.0, value=1.0, step=0.5, format="%.1f", key="ls_risk")
-        ls_dir = st.radio(t("Direction", "Direction"), ["Long (Buy)", "Short (Sell)"],
-                          horizontal=True, key="ls_dir")
-        ls_entry = st.number_input(t("Entry Price ($)", "Entry Price ($)"),
-                                   min_value=0.0, value=0.0, format="%.4f", key="ls_entry_input")
-        ls_sl = st.number_input(t("Stop Loss Price ($)", "Stop Loss Price ($)"),
-                                min_value=0.0, value=0.0, format="%.4f", key="ls_sl_input")
-        ls_tp = st.number_input(t("Take Profit Price ($) — မရှိရင် 0 ထားပါ", "Take Profit Price ($) — 0 if none"),
-                                min_value=0.0, value=0.0, format="%.4f", key="ls_tp_input")
-        ls_lev = st.number_input(t("Leverage (x)", "Leverage (x)"),
-                                 min_value=1, max_value=125, value=10, step=1, key="ls_lev")
-
-    with out_col:
-        st.subheader(t("📊 ရလဒ်", "📊 Results"))
-        is_long = ls_dir.startswith("Long")
-        err = None
-        if ls_entry <= 0 or ls_sl <= 0:
-            st.info(t("Entry နဲ့ Stop Loss ဈေးတွေ ထည့်ပါ — ရလဒ် ချက်ချင်း တွက်ပြပါမယ်။",
-                      "Enter Entry and Stop Loss prices — results calculate instantly."))
-        elif ls_entry == ls_sl:
-            err = t("Entry နဲ့ Stop Loss တူလို့ မရပါ။",
-                    "Entry and Stop Loss cannot be the same.")
-        elif is_long and ls_sl > ls_entry:
-            err = t("Long အတွက် Stop Loss က Entry အောက်မှာ ရှိရမယ်။",
-                    "For a Long, the Stop Loss must be below Entry.")
-        elif (not is_long) and ls_sl < ls_entry:
-            err = t("Short အတွက် Stop Loss က Entry အပေါ်မှာ ရှိရမယ်။",
-                    "For a Short, the Stop Loss must be above Entry.")
-        if err:
-            st.error(err)
-        elif ls_entry > 0 and ls_sl > 0:
-            risk_amt = ls_balance * ls_risk / 100.0
-            risk_per_unit = abs(ls_entry - ls_sl)
-            qty = risk_amt / risk_per_unit
-            pos_value = qty * ls_entry
-            margin = pos_value / ls_lev
-            margin_pct = (margin / ls_balance * 100.0) if ls_balance > 0 else 0.0
-            if qty >= 1000:
-                qty_str = f"{qty:,.2f}"
-            elif qty >= 1:
-                qty_str = f"{qty:,.4f}"
-            else:
-                qty_str = f"{qty:,.6f}"
-            m1, m2 = st.columns(2)
-            m1.metric(t("Risk Amount (ဆုံးရှုံးနိုင်ငွေ)", "Risk Amount"), f"${risk_amt:,.2f}")
-            m2.metric(t("Risk per Unit", "Risk per Unit"), f"${risk_per_unit:,.4f}")
-            m1.metric(t("Position Size (Lot / Quantity)", "Position Size (Lot / Quantity)"), qty_str)
-            m2.metric(t("Position Value", "Position Value"), f"${pos_value:,.2f}")
-            m1.metric(t("Required Margin", "Required Margin"), f"${margin:,.2f}")
-            m2.metric(t("Margin / Balance", "Margin / Balance"), f"{margin_pct:.1f}%")
-            if ls_tp > 0:
-                rr = abs(ls_tp - ls_entry) / risk_per_unit
-                st.metric(t("Risk : Reward", "Risk : Reward"), f"1 : {rr:.2f}")
-                st.write(t(f"TP ထိရင် အမြတ် ≈ ${risk_amt * rr:,.2f} • SL ထိရင် အရှုံး = ${risk_amt:,.2f}",
-                           f"If TP hits, profit ≈ ${risk_amt * rr:,.2f} • If SL hits, loss = ${risk_amt:,.2f}"))
-            st.markdown("---")
-            st.write(t(f"🧮 ဖော်မြူလာ: Quantity = (Balance ${ls_balance:,.0f} × {ls_risk:.1f}%) ÷ |Entry − SL| = ${risk_amt:,.2f} ÷ ${risk_per_unit:,.4f}",
-                       f"🧮 Formula: Quantity = (Balance ${ls_balance:,.0f} × {ls_risk:.1f}%) ÷ |Entry − SL| = ${risk_amt:,.2f} ÷ ${risk_per_unit:,.4f}"))
-            if margin > ls_balance:
-                st.warning(t(f"⚠️ Margin ${margin:,.2f} က Balance ${ls_balance:,.2f} ထက် များနေတယ် — Leverage မြှင့်တာ (သို့) Risk % လျှော့တာ လုပ်ပါ။",
-                             f"⚠️ Margin ${margin:,.2f} exceeds your balance ${ls_balance:,.2f} — raise leverage or lower risk %."))
-            elif margin_pct > 50:
-                st.warning(t("⚠️ Margin က Balance ရဲ့ 50% ကျော်နေတယ် — Position ကြီးနေတယ်၊ သတိထားပါ။",
-                             "⚠️ Margin is over 50% of your balance — the position is large, be careful."))
-            st.caption(t("💡 Quantity ကို Exchange ရဲ့ Step Size အတိုင်း အောက်ကို ချပြီး ရိုက်ပါ (ဥပမာ 0.0123 → 0.012)။ Fee (ကော်မရှင်) မပါဝင်သေးပါ။",
-                         "💡 Round the quantity DOWN to the exchange's step size (e.g. 0.0123 → 0.012). Trading fees are not included."))
-            if ls_pair in FX_PAIRS:
-                st.caption(t(f"💱 Forex အတွက် Quantity က Base Currency Unit ပါ — Standard Lot = Quantity ÷ 100,000 ≈ {qty / 100000:.3f} lot။ Position Value / Margin က ခန့်မှန်းချက်သာ (Quote Currency ပြောင်းနှုန်း မပါပါ) — Broker ရဲ့ Lot နဲ့ Margin ကို MT5 မှာ ပြန်စစ်ပါ။",
-                             f"💱 For Forex, quantity is in base-currency units — standard lots = quantity ÷ 100,000 ≈ {qty / 100000:.3f} lot. Position value / margin are approximations only (no quote-currency conversion) — re-check lot and margin in MT5."))
+        with out_col:
+            st.subheader(t("📊 ရလဒ်", "📊 Results"))
+            is_long = ls_dir.startswith("Long")
+            err = None
+            if ls_entry <= 0 or ls_sl <= 0:
+                st.info(t("Entry နဲ့ Stop Loss ဈေးတွေ ထည့်ပါ — ရလဒ် ချက်ချင်း တွက်ပြပါမယ်။",
+                          "Enter Entry and Stop Loss prices — results calculate instantly."))
+            elif ls_entry == ls_sl:
+                err = t("Entry နဲ့ Stop Loss တူလို့ မရပါ။",
+                        "Entry and Stop Loss cannot be the same.")
+            elif is_long and ls_sl > ls_entry:
+                err = t("Long အတွက် Stop Loss က Entry အောက်မှာ ရှိရမယ်။",
+                        "For a Long, the Stop Loss must be below Entry.")
+            elif (not is_long) and ls_sl < ls_entry:
+                err = t("Short အတွက် Stop Loss က Entry အပေါ်မှာ ရှိရမယ်။",
+                        "For a Short, the Stop Loss must be above Entry.")
+            if err:
+                st.error(err)
+            elif ls_entry > 0 and ls_sl > 0:
+                risk_amt = ls_balance * ls_risk / 100.0
+                risk_per_unit = abs(ls_entry - ls_sl)
+                qty = risk_amt / risk_per_unit
+                pos_value = qty * ls_entry
+                margin = pos_value / ls_lev
+                margin_pct = (margin / ls_balance * 100.0) if ls_balance > 0 else 0.0
+                if qty >= 1000:
+                    qty_str = f"{qty:,.2f}"
+                elif qty >= 1:
+                    qty_str = f"{qty:,.4f}"
+                else:
+                    qty_str = f"{qty:,.6f}"
+                m1, m2 = st.columns(2)
+                m1.metric(t("Risk Amount (ဆုံးရှုံးနိုင်ငွေ)", "Risk Amount"), f"${risk_amt:,.2f}")
+                m2.metric(t("Risk per Unit", "Risk per Unit"), f"${risk_per_unit:,.4f}")
+                m1.metric(t("Position Size (Lot / Quantity)", "Position Size (Lot / Quantity)"), qty_str)
+                m2.metric(t("Position Value", "Position Value"), f"${pos_value:,.2f}")
+                m1.metric(t("Required Margin", "Required Margin"), f"${margin:,.2f}")
+                m2.metric(t("Margin / Balance", "Margin / Balance"), f"{margin_pct:.1f}%")
+                if ls_tp > 0:
+                    rr = abs(ls_tp - ls_entry) / risk_per_unit
+                    st.metric(t("Risk : Reward", "Risk : Reward"), f"1 : {rr:.2f}")
+                    st.write(t(f"TP ထိရင် အမြတ် ≈ ${risk_amt * rr:,.2f} • SL ထိရင် အရှုံး = ${risk_amt:,.2f}",
+                               f"If TP hits, profit ≈ ${risk_amt * rr:,.2f} • If SL hits, loss = ${risk_amt:,.2f}"))
+                st.markdown("---")
+                st.write(t(f"🧮 ဖော်မြူလာ: Quantity = (Balance ${ls_balance:,.0f} × {ls_risk:.1f}%) ÷ |Entry − SL| = ${risk_amt:,.2f} ÷ ${risk_per_unit:,.4f}",
+                           f"🧮 Formula: Quantity = (Balance ${ls_balance:,.0f} × {ls_risk:.1f}%) ÷ |Entry − SL| = ${risk_amt:,.2f} ÷ ${risk_per_unit:,.4f}"))
+                if margin > ls_balance:
+                    st.warning(t(f"⚠️ Margin ${margin:,.2f} က Balance ${ls_balance:,.2f} ထက် များနေတယ် — Leverage မြှင့်တာ (သို့) Risk % လျှော့တာ လုပ်ပါ။",
+                                 f"⚠️ Margin ${margin:,.2f} exceeds your balance ${ls_balance:,.2f} — raise leverage or lower risk %."))
+                elif margin_pct > 50:
+                    st.warning(t("⚠️ Margin က Balance ရဲ့ 50% ကျော်နေတယ် — Position ကြီးနေတယ်၊ သတိထားပါ။",
+                                 "⚠️ Margin is over 50% of your balance — the position is large, be careful."))
+                st.caption(t("💡 Quantity ကို Exchange ရဲ့ Step Size အတိုင်း အောက်ကို ချပြီး ရိုက်ပါ (ဥပမာ 0.0123 → 0.012)။ Fee (ကော်မရှင်) မပါဝင်သေးပါ။",
+                             "💡 Round the quantity DOWN to the exchange's step size (e.g. 0.0123 → 0.012). Trading fees are not included."))
+                if ls_pair in FX_PAIRS:
+                    st.caption(t(f"💱 Forex အတွက် Quantity က Base Currency Unit ပါ — Standard Lot = Quantity ÷ 100,000 ≈ {qty / 100000:.3f} lot။ Position Value / Margin က ခန့်မှန်းချက်သာ (Quote Currency ပြောင်းနှုန်း မပါပါ) — Broker ရဲ့ Lot နဲ့ Margin ကို MT5 မှာ ပြန်စစ်ပါ။",
+                                 f"💱 For Forex, quantity is in base-currency units — standard lots = quantity ÷ 100,000 ≈ {qty / 100000:.3f} lot. Position value / margin are approximations only (no quote-currency conversion) — re-check lot and margin in MT5."))
 
 # Financial Literacy lessons (Tab 8) — 24 lessons, 8 per level.
 # Each: level, title, body (3 short paragraphs), takeaway, apply.
@@ -2885,8 +2903,8 @@ with tabs[2]:
     st.write(t("• ကိုယ့် **S/R Zone** တွေ — ဈေးက Zone နားမှာ ရှိလား၊ Zone ကို ဖောက်ပြီးပြီလား\n• **Tab 2 သတင်း** — ဒီနေ့ CPI / FOMC / NFP လို အရေးကြီး Event ရှိလား\n• **Session အချိန်** — London / NY Killzone (ရာသီအလိုက် အချိန်ရွေ့တယ်) မှာ ဝင်မလား\n• **စိတ်အခြေအနေ** — စိတ်အေးနေလား၊ အရှုံးကို လက်ခံနိုင်လား (Tab 4 ကြည့်ပါ)",
                "• Your own **S/R zones** — is price at a zone, or has it broken one?\n• **Tab 2 news** — any high-impact event today (CPI / FOMC / NFP)?\n• **Session timing** — entering in the London / NY killzone (times shift with daylight saving)?\n• **Mindset** — calm, and able to accept a loss? (see Tab 4)"))
     st.subheader(t("🛡️ Risk Management + Psychology သတိပေးချက်", "🛡️ Risk Management + Psychology reminder"))
-    st.write(t("• Risk တစ်ကြိမ်ကို **1%** ပဲ — ဥပမာ $1,000 Account ဆို $10 (Tab 6 Lot Size Calculator နဲ့ တွက်ပါ)\n• **R:R အနည်းဆုံး 1:2** — 1:2 မပြည့်ရင် မဝင်တာ ပိုကောင်းတယ်\n• **တစ်ကြိမ်မှာ Position တစ်ခု** ပဲ — တစ်နေ့ **အများဆုံး 1 Trade**\n• **တစ်နေ့ အရှုံး ၂ ကြိမ်** ပြည့်ရင် ရပ်ပါ — **Stop Loss ကို ဘယ်တော့မှ မရွှေ့ပါနဲ့**\n• အရှုံးခံရင် စိတ်မပူပါနဲ့ — Loss တစ်ခုက Plan ရဲ့ အစိတ်အပိုင်းပါ၊ Revenge Trade မလုပ်ပါနဲ့",
-               "• Risk only **1%** per trade — e.g. on a $1,000 account that's $10 (size it in Tab 6)\n• **R:R at least 1:2** — if it doesn't reach 1:2, skipping is better\n• **One position at a time** — at most **1 trade a day**\n• Stop after **2 losses in a day** — and **never move your stop-loss**\n• A loss is part of the plan, not a failure — no revenge trading"))
+    st.write(t("• Risk တစ်ကြိမ်ကို **1%** ပဲ — ဥပမာ $1,000 Account ဆို $10 (Lot Size Calculator နဲ့ တွက်ပါ)\n• **R:R အနည်းဆုံး 1:2** — 1:2 မပြည့်ရင် မဝင်တာ ပိုကောင်းတယ်\n• **တစ်ကြိမ်မှာ Position တစ်ခု** ပဲ — တစ်နေ့ **အများဆုံး 1 Trade**\n• **တစ်နေ့ အရှုံး ၂ ကြိမ်** ပြည့်ရင် ရပ်ပါ — **Stop Loss ကို ဘယ်တော့မှ မရွှေ့ပါနဲ့**\n• အရှုံးခံရင် စိတ်မပူပါနဲ့ — Loss တစ်ခုက Plan ရဲ့ အစိတ်အပိုင်းပါ၊ Revenge Trade မလုပ်ပါနဲ့",
+               "• Risk only **1%** per trade — e.g. on a $1,000 account that's $10 (size it with a lot size calculator)\n• **R:R at least 1:2** — if it doesn't reach 1:2, skipping is better\n• **One position at a time** — at most **1 trade a day**\n• Stop after **2 losses in a day** — and **never move your stop-loss**\n• A loss is part of the plan, not a failure — no revenge trading"))
     st.caption(t("ဒီ Tab က စာရင်းအင်းနဲ့ တွက်ချက်မှုအရ သုံးသပ်ချက်သာ — ဈေးကွက်က အမြဲ မှန်တယ်လို့ အာမမခံပါ။ ကိုယ့် Analysis နဲ့ အတည်ပြုပြီးမှ ဆုံးဖြတ်ပါ။",
                 "This tab is a statistical, rules-based review only — the market is never guaranteed. Confirm with your own analysis before deciding."))
 
@@ -3155,146 +3173,147 @@ def _dir_split(picked, start_equity=1000.0):
     return out
 
 
-with tabs[6]:
-    st.header(t("📊 Backtesting — App အကြံပြုချက် vs စျေးကွက်", "📊 Backtesting — App suggestion vs Market"))
-    st.write(t("Tab 3 ရဲ့ PA Checklist အတိုင်း အရင်ရက်တွေမှာ ဘယ် Setup တွေ ထွက်ခဲ့လဲ၊ စျေးကွက်က တကယ် ဘယ်လို သွားခဲ့လဲ၊ Discipline လိုက်နာရင် ဘယ်လို Result ရမလဲ — သမိုင်းနဲ့ စမ်းသပ်ပြထားတာပါ။",
-               "What setups did Tab 3's PA checklist flag on past days, what did the market actually do, and what result would discipline have given — tested on history."))
-    st.error(t("⚠️ Discipline မရှိရင် ရှုံးမယ် — ဒါက အမြဲ သတိထားရမယ့် အချက်",
-               "⚠️ No discipline = losing — always remember this"))
-    st.write(t("• အရှုံးခံပြီး **Revenge Trade** လုပ်ရင် အရှုံးပိုကြီးသွားမယ်\n• **Stop Loss ရွှေ့ရင်** အရှုံး 1% ကနေ 2% ဖြစ်သွားမယ် — အရှုံးများလာရင် Account ကုန်သွားမယ်\n• **Overtrading** (တစ်နေ့ Trade အများကြီး) လုပ်ရင် Fee + အမှား များမယ်\n• **Signal အကုန်ဝင်ရင်** (Checklist မပြည့်တာတွေပါ) အရှုံး Trade များလာမယ်\n• Discipline ဆိုတာ — Checklist ပြည့်တဲ့ Setup ပဲ ဝင်၊ Risk 1% / Profit 2% (R:R 1:2), တစ်နေ့ 1 Trade, SL ဘယ်တော့မှ မရွှေ့",
-               "• **Revenge trading** after a loss makes losses bigger\n• **Moving your stop-loss** turns a 1% loss into a 2% loss — enough of those and the account is gone\n• **Overtrading** (many trades a day) piles up fees and mistakes\n• **Taking every signal** (including incomplete checklists) adds losing trades\n• Discipline means — only complete-checklist setups, Risk 1% / Profit 2% (R:R 1:2), 1 trade a day, never move the SL"))
-    bt_scope = st.radio(t("ဘယ် Pair တွေ စမ်းမလဲ", "Which pairs to test"),
-                        [t("11 Default Pairs", "11 Default Pairs"),
-                         t("Whitelist Pairs", "Whitelist Pairs"),
-                         t("All 86 Pairs", "All 86 Pairs")],
-                        horizontal=True, key="bt_scope")
-    if bt_scope.startswith("11"):
-        bt_pairs = list(DEFAULT_PAIRS)
-    elif bt_scope.startswith("Whitelist"):
-        wl, _ = load_whitelist()
-        bt_pairs = list(wl) if wl else list(DEFAULT_PAIRS)
-    else:
-        bt_pairs = list(ALL_PAIRS + FX_PAIRS)
-    bt_days = st.radio(t("ဘယ်နှရက် ပြန်စမ်းမလဲ", "How many days back to test"),
-                       [14, 30, 180],
-                       format_func=lambda d: t("6 လ", "6 months") if d == 180 else t(f"{d} ရက်", f"{d} days"),
-                       horizontal=True, key="bt_days")
-    bt_entry = st.radio(t("Entry ဘယ်လိုဝင်မလဲ", "How to enter"),
-                        [t("Close မှာ Market (အပိတ်ဈေး)", "Market at close"),
-                         t("Limit 50% (Candle ထက်ဝက်)", "Limit 50% (half candle)")],
-                        horizontal=True, key="bt_entry")
-    bt_entry_mode = "limit" if bt_entry.startswith("Limit") else "close"
-    bt_score = st.radio(t("Complete Setup — ဘယ်နှမှတ်ပြည့်မှ ယူမလဲ", "Complete setup — minimum score"),
-                        [t("5/7", "5/7"), t("6/7", "6/7"), t("7/7", "7/7")],
-                        horizontal=True, key="bt_score")
-    bt_min_score = 7 if bt_score.startswith("7") else 6 if bt_score.startswith("6") else 5
-    if bt_scope.startswith("All"):
-        st.caption(t("All 86 Pairs စမ်းရင် ၁–၂ မိနစ်လောက် ကြာနိုင်ပါတယ် — 6 လ ဆို ပိုကြာနိုင်ပါတယ်။ နောက်အကြိမ်တွေက Cache ထဲက မြန်မြန်ရမယ်။",
-                     "Testing all 86 pairs can take 1–2 minutes the first time — longer for 6 months. Later runs are fast from cache."))
-    if st.button(t("▶️ Backtest Run မယ်", "▶️ Run backtest"), key="bt_run"):
-        with st.spinner(t(f"ရက် {bt_days} ရက် × Pair {len(bt_pairs)} ခု ပြန်စမ်းနေတယ်…", f"Testing {bt_days} days × {len(bt_pairs)} pairs…")):
-            st.session_state["bt_trades"] = run_backtest(tuple(bt_pairs), bt_days, bt_entry_mode, bt_min_score)
-            st.session_state["bt_days_saved"] = bt_days
-            st.session_state["bt_entry_saved"] = bt_entry_mode
-            st.session_state["bt_score_saved"] = bt_min_score
-            st.session_state["bt_time"] = datetime.now(YGN).strftime("%d %b %Y, %H:%M")
-    trades = st.session_state.get("bt_trades")
-    if trades:
-        _bt_entry_lbl = t("Limit 50%", "Limit 50%") if st.session_state.get("bt_entry_saved") == "limit" else t("Close (Market)", "Close (Market)")
-        _bt_score_lbl = f"{st.session_state.get('bt_score_saved', 5)}/7"
-        st.caption(t(f"စမ်းသပ်ချိန်: {st.session_state.get('bt_time', '')} (Yangon) · Signal {len(trades)} ခု တွေ့တယ် · Entry: {_bt_entry_lbl} · Complete: {_bt_score_lbl} · ဥပမာ Account $1,000 နဲ့ တွက်ထားတယ်",
-                     f"Tested at: {st.session_state.get('bt_time', '')} (Yangon) · {len(trades)} signals found · Entry: {_bt_entry_lbl} · Complete: {_bt_score_lbl} · calculated on an example $1,000 account"))
-        disc_curve, disc, disc_picked = simulate_backtest(trades, "disc")
-        und_curve, und, und_picked = simulate_backtest(trades, "undisc")
-        c1, c2 = st.columns(2)
-        with c1:
-            st.subheader(t("✅ Discipline လိုက်နာရင်", "✅ With discipline"))
-            st.write(t(f"Trade {disc['trades']} ကြိမ် · နိုင်တာ {disc['wins']} ကြိမ် ({disc['win_rate']:.0f}%) · စုစုပေါင်း {disc['total_r']:+.2f}R",
-                       f"{disc['trades']} trades · {disc['wins']} wins ({disc['win_rate']:.0f}%) · total {disc['total_r']:+.2f}R"))
-            st.write(t(f"Final: **${disc['final']:,.0f}** ({disc['pnl']:+,.0f}) · Max Drawdown {disc['max_dd']:.1f}%",
-                       f"Final: **${disc['final']:,.0f}** ({disc['pnl']:+,.0f}) · Max drawdown {disc['max_dd']:.1f}%"))
-            st.caption(t(f"Complete Setup ({st.session_state.get('bt_score_saved', 5)}/7+) ပဲ၊ Risk 1%, Profit 2% (R:R 1:2), တစ်နေ့ 1 Trade, SL မရွှေ့",
-                         f"Complete setups ({st.session_state.get('bt_score_saved', 5)}/7+) only, 1% risk, 2% profit (R:R 1:2), 1 trade a day, SL never moved"))
-        with c2:
-            st.subheader(t("❌ Discipline မရှိရင်", "❌ Without discipline"))
-            st.write(t(f"Trade {und['trades']} ကြိမ် · နိုင်တာ {und['wins']} ကြိမ် ({und['win_rate']:.0f}%) · စုစုပေါင်း {und['total_r']:+.2f}R",
-                       f"{und['trades']} trades · {und['wins']} wins ({und['win_rate']:.0f}%) · total {und['total_r']:+.2f}R"))
-            st.write(t(f"Final: **${und['final']:,.0f}** ({und['pnl']:+,.0f}) · Max Drawdown {und['max_dd']:.1f}%",
-                       f"Final: **${und['final']:,.0f}** ({und['pnl']:+,.0f}) · Max drawdown {und['max_dd']:.1f}%"))
-            st.caption(t("Signal အကုန်ဝင်၊ တစ်နေ့ 3 Trade အထိ၊ Risk 1%, Profit 2%, SL 2% ထိ ရွှေ့ (အရှုံး 2R ဖြစ်သွားတယ်)",
-                         "Every signal taken, up to 3 trades a day, 1% risk, 2% profit, SL widened to 2% (a loss becomes −2R)"))
-        st.subheader(t("📊 Long vs Short — ဘယ်ဘက်က ရှုံးနေလဲ", "📊 Long vs Short — which side is losing"))
-        disc_split = _dir_split(disc_picked)
-        und_split = _dir_split(und_picked)
-        split_rows = []
-        for label, split in [(t("✅ Discipline", "✅ With discipline"), disc_split),
-                             (t("❌ Discipline မရှိ", "❌ No discipline"), und_split)]:
-            for dirn in ("Long", "Short"):
-                s = split[dirn]
-                split_rows.append({t("လမ်းကြောင်း", "Path"): label,
-                                   t("ဘက်", "Side"): dirn,
-                                   t("Trade", "Trades"): s["n"],
-                                   t("နိုင်", "Wins"): f"{s['wins']} ({s['win_rate']:.0f}%)",
-                                   t("စုစုပေါင်း R", "Total R"): f"{s['r']:+.2f}",
-                                   t("နောက်ဆုံး $", "Final $"): f"${s['final']:,.0f}"})
-        st.dataframe(pd.DataFrame(split_rows), hide_index=True, use_container_width=True)
-        _dl, _ds = disc_split["Long"], disc_split["Short"]
-        if _dl["r"] != _ds["r"]:
-            _worse = "Long" if _dl["r"] < _ds["r"] else "Short"
-            st.info(t(f"Discipline လမ်းကြောင်းမှာ ဒီကာလမှာ {_worse} ဘက်က ပိုရှုံးတယ် — Long {_dl['r']:+.2f}R, Short {_ds['r']:+.2f}R။ Trend Bias နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို Tab 3 မှာ ⚠️ သတိပေးစာ ပြထားတယ်။",
-                      f"On the disciplined path this period the {_worse} side lost more — Long {_dl['r']:+.2f}R, Short {_ds['r']:+.2f}R. Tab 3 shows a ⚠️ warning on setups against the trend bias."))
-        st.subheader(t("📈 Account က ဘယ်လို ပြောင်းသွားလဲ (ဥပမာ $1,000)", "📈 How the account moved (example $1,000)"))
-        max_len = max(len(disc_curve), len(und_curve))
-        chart_df = pd.DataFrame({
-            t("Discipline ရှိ", "With discipline"): disc_curve + [None] * (max_len - len(disc_curve)),
-            t("Discipline မရှိ", "No discipline"): und_curve + [None] * (max_len - len(und_curve)),
-        })
-        st.line_chart(chart_df)
-        st.subheader(t("📋 Discipline လမ်းကြောင်း Trade မှတ်တမ်း", "📋 Disciplined-path trade log"))
-        st.write(t("App က အကြံပြုခဲ့တဲ့ Setup (Complete Setup, Risk 1% / Profit 2%) နဲ့ စျေးကွက် တကယ် ဖြစ်သွားတာ — TP ထိရင် အစိမ်း၊ SL ထိရင် အနီ၊ 10 ရက်အတွင်း ဘယ်မှမထိရင် Open (မရေတွက်ဘူး)။",
-                   "The setups the app suggested (complete setups, Risk 1% / Profit 2%) and what the market actually did — TP hit is green, SL hit is red, neither within 10 days is Open (not counted)."))
-        disc_rows = []
-        by_day = {}
-        for tr in trades:
-            by_day.setdefault(tr["ts"], []).append(tr)
-        for ts in sorted(by_day):
-            day = sorted(by_day[ts], key=lambda x: (-x["score"], -(x["rr"] or 0)))
-            for tr in [x for x in day if x["complete"]][:1]:
-                if tr["outcome"] in ("Open", "No Fill"):
-                    continue
-                disc_rows.append({
-                    t("ရက်", "Date"): tr["date"], "Pair": tr["pair"],
-                    t("ဘက်", "Side"): "Long" if tr["direction"] == "Long" else "Short",
-                    "Score": f"{tr['score']}/7",
-                    t("Entry", "Entry"): fmt_p(tr["entry"]),
-                    t("Fill", "Fill"): f"{tr['fill']} Candle" if tr.get("fill") else "—",
-                    t("SL Ref", "SL Ref"): fmt_p(tr["sl"]),
-                    t("TP1 Ref", "TP1 Ref"): fmt_p(tr["tp"]),
-                    "R:R": f"1:{tr['rr']:.2f}",
-                    t("စျေးကွက်", "Market"): "✅ TP" if tr["outcome"] == "TP" else "❌ SL",
-                    "R": f"{tr['r']:+.2f}",
-                })
-        if disc_rows:
-            st.dataframe(pd.DataFrame(disc_rows), hide_index=True, use_container_width=True)
+if SHOW_EXTRA_TABS:  # hidden tab — set SHOW_EXTRA_TABS=True near top to re-enable
+    with tabs[6]:
+        st.header(t("📊 Backtesting — App အကြံပြုချက် vs စျေးကွက်", "📊 Backtesting — App suggestion vs Market"))
+        st.write(t("Tab 3 ရဲ့ PA Checklist အတိုင်း အရင်ရက်တွေမှာ ဘယ် Setup တွေ ထွက်ခဲ့လဲ၊ စျေးကွက်က တကယ် ဘယ်လို သွားခဲ့လဲ၊ Discipline လိုက်နာရင် ဘယ်လို Result ရမလဲ — သမိုင်းနဲ့ စမ်းသပ်ပြထားတာပါ။",
+                   "What setups did Tab 3's PA checklist flag on past days, what did the market actually do, and what result would discipline have given — tested on history."))
+        st.error(t("⚠️ Discipline မရှိရင် ရှုံးမယ် — ဒါက အမြဲ သတိထားရမယ့် အချက်",
+                   "⚠️ No discipline = losing — always remember this"))
+        st.write(t("• အရှုံးခံပြီး **Revenge Trade** လုပ်ရင် အရှုံးပိုကြီးသွားမယ်\n• **Stop Loss ရွှေ့ရင်** အရှုံး 1% ကနေ 2% ဖြစ်သွားမယ် — အရှုံးများလာရင် Account ကုန်သွားမယ်\n• **Overtrading** (တစ်နေ့ Trade အများကြီး) လုပ်ရင် Fee + အမှား များမယ်\n• **Signal အကုန်ဝင်ရင်** (Checklist မပြည့်တာတွေပါ) အရှုံး Trade များလာမယ်\n• Discipline ဆိုတာ — Checklist ပြည့်တဲ့ Setup ပဲ ဝင်၊ Risk 1% / Profit 2% (R:R 1:2), တစ်နေ့ 1 Trade, SL ဘယ်တော့မှ မရွှေ့",
+                   "• **Revenge trading** after a loss makes losses bigger\n• **Moving your stop-loss** turns a 1% loss into a 2% loss — enough of those and the account is gone\n• **Overtrading** (many trades a day) piles up fees and mistakes\n• **Taking every signal** (including incomplete checklists) adds losing trades\n• Discipline means — only complete-checklist setups, Risk 1% / Profit 2% (R:R 1:2), 1 trade a day, never move the SL"))
+        bt_scope = st.radio(t("ဘယ် Pair တွေ စမ်းမလဲ", "Which pairs to test"),
+                            [t("11 Default Pairs", "11 Default Pairs"),
+                             t("Whitelist Pairs", "Whitelist Pairs"),
+                             t("All 86 Pairs", "All 86 Pairs")],
+                            horizontal=True, key="bt_scope")
+        if bt_scope.startswith("11"):
+            bt_pairs = list(DEFAULT_PAIRS)
+        elif bt_scope.startswith("Whitelist"):
+            wl, _ = load_whitelist()
+            bt_pairs = list(wl) if wl else list(DEFAULT_PAIRS)
         else:
-            st.info(t("Discipline လမ်းကြောင်းမှာ ရေတွက်စရာ Trade မရှိသေးဘူး (Complete Setup မတွေ့တာ ဒါမှမဟုတ် Open ချည်းပဲ)။",
-                      "No completed trades on the disciplined path yet (no complete setup found, or all still open)."))
-        st.subheader(t("📋 Pair အလိုက် အကျဉ်းချုပ် (Discipline လမ်းကြောင်း)", "📋 Per-pair summary (disciplined path)"))
-        per_pair = {}
-        for row in disc_rows:
-            p = per_pair.setdefault(row["Pair"], {"trades": 0, "wins": 0, "r": 0.0})
-            p["trades"] += 1
-            if row[t("စျေးကွက်", "Market")] == "✅ TP":
-                p["wins"] += 1
-            p["r"] += float(row["R"])
-        if per_pair:
-            st.dataframe(pd.DataFrame([{"Pair": k, t("Trade", "Trades"): v["trades"],
-                                        t("နိုင်", "Wins"): v["wins"],
-                                        t("စုစုပေါင်း R", "Total R"): f"{v['r']:+.2f}"}
-                                       for k, v in sorted(per_pair.items(), key=lambda kv: -kv[1]["r"])]),
-                         hide_index=True, use_container_width=True)
-    elif "bt_trades" in st.session_state and trades is None:
-        st.info(t("Signal တစ်ခုမှ မတွေ့ဘူး — Pair Scope ဒါမှမဟုတ် ရက်အရေအတွက် ပြောင်းပြီး ပြန်စမ်းကြည့်ပါ။",
-                  "No signals found — try a different pair scope or day count."))
-    st.caption(t("နည်းလမ်း: Signal က D1 ပိတ်ချိန် (06:30 Yangon) မှာ Tab 3 Checklist အတိုင်း စစ်တယ်။ Entry Mode ၂ မျိုး ရှိတယ် — Close (Market): Signal ထွက်တဲ့ H4 Close ဈေးနဲ့ ဝင်။ Limit 50%: Signal Candle ရဲ့ Range ထက်ဝက် ပြန်ဆုတ်တဲ့ဈေးမှာ Limit ထား (Long = Close − Range/2, Short = Close + Range/2)၊ 24 နာရီ (6 × 4H Candle) အတွင်း မထိရင် Order Cancel (No Fill — မရေတွက်)၊ Fill ဖြစ်မှ SL 1% / TP 2% စတွက်တယ်။ SL = Entry ရဲ့ 1% အောက်/အထက်၊ TP = Entry ရဲ့ 2% အပေါ်/အောက် — Risk 1% / Profit 2% (R:R 1:2) အတိအကျ။ စျေးကွက် ရလဒ်က နောက် 10 ရက် (60 × 4H Candle) အတွင်း TP / SL ထိမထိ စစ်တယ်။ TP နဲ့ SL နှစ်ခုလုံး တစ်ကင်ဒယ်ထဲ ထိရင် SL ထိတယ်လို့ ယူဆတယ် (conservative)။ Long vs Short ခွဲပြထားတယ် — ဘယ်ဘက်က ရှုံးနေလဲ ကြည့်လို့ရတယ်။ D1 Trend Bias (MA200 + Slope) နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို Tab 3 မှာ ⚠️ သတိပေးစာ ပြတယ်။ Fee / Funding / Slippage မပါဘူး — တကယ့် Result က ဒီထက် နည်းနည်း ဆိုးနိုင်တယ်။ သမိုင်း Result က အနာဂတ်ကို အာမမခံဘူး။ Forex Pair တွေက 4H data 60 ရက်ပဲ ရလို့ 6 လ စမ်းရင် သူတို့ရဲ့ နောက် 60 ရက်ပိုင်းပဲ ပါမယ်။",
-                "Method: signals are checked at the D1 close (06:30 Yangon) with the Tab 3 checklist. Two entry modes — Close (Market): enter at the H4 close when the signal appears. Limit 50%: place a limit at half the signal candle's range back from the close (Long = close − range/2, Short = close + range/2); if price doesn't touch it within 24 hours (6 × 4H candles) the order is cancelled (No Fill — not counted), and SL 1% / TP 2% are measured from the fill. SL = 1% below/above entry, TP = 2% above/below entry — exactly Risk 1% / Profit 2% (R:R 1:2). The market result is whether TP or SL was hit within the next 10 days (60 × 4H candles). If one candle touches both TP and SL, SL counts as hit (conservative). Long and Short are shown separately, so you can see which side is losing. Tab 3 shows a ⚠️ warning on setups against the D1 trend bias (MA200 + slope). Fees, funding and slippage are excluded — real results would be slightly worse. Past results never guarantee the future. Forex pairs only have 60 days of 4H history, so a 6-month test covers only their last 60 days."))
+            bt_pairs = list(ALL_PAIRS + FX_PAIRS)
+        bt_days = st.radio(t("ဘယ်နှရက် ပြန်စမ်းမလဲ", "How many days back to test"),
+                           [14, 30, 180],
+                           format_func=lambda d: t("6 လ", "6 months") if d == 180 else t(f"{d} ရက်", f"{d} days"),
+                           horizontal=True, key="bt_days")
+        bt_entry = st.radio(t("Entry ဘယ်လိုဝင်မလဲ", "How to enter"),
+                            [t("Close မှာ Market (အပိတ်ဈေး)", "Market at close"),
+                             t("Limit 50% (Candle ထက်ဝက်)", "Limit 50% (half candle)")],
+                            horizontal=True, key="bt_entry")
+        bt_entry_mode = "limit" if bt_entry.startswith("Limit") else "close"
+        bt_score = st.radio(t("Complete Setup — ဘယ်နှမှတ်ပြည့်မှ ယူမလဲ", "Complete setup — minimum score"),
+                            [t("5/7", "5/7"), t("6/7", "6/7"), t("7/7", "7/7")],
+                            horizontal=True, key="bt_score")
+        bt_min_score = 7 if bt_score.startswith("7") else 6 if bt_score.startswith("6") else 5
+        if bt_scope.startswith("All"):
+            st.caption(t("All 86 Pairs စမ်းရင် ၁–၂ မိနစ်လောက် ကြာနိုင်ပါတယ် — 6 လ ဆို ပိုကြာနိုင်ပါတယ်။ နောက်အကြိမ်တွေက Cache ထဲက မြန်မြန်ရမယ်။",
+                         "Testing all 86 pairs can take 1–2 minutes the first time — longer for 6 months. Later runs are fast from cache."))
+        if st.button(t("▶️ Backtest Run မယ်", "▶️ Run backtest"), key="bt_run"):
+            with st.spinner(t(f"ရက် {bt_days} ရက် × Pair {len(bt_pairs)} ခု ပြန်စမ်းနေတယ်…", f"Testing {bt_days} days × {len(bt_pairs)} pairs…")):
+                st.session_state["bt_trades"] = run_backtest(tuple(bt_pairs), bt_days, bt_entry_mode, bt_min_score)
+                st.session_state["bt_days_saved"] = bt_days
+                st.session_state["bt_entry_saved"] = bt_entry_mode
+                st.session_state["bt_score_saved"] = bt_min_score
+                st.session_state["bt_time"] = datetime.now(YGN).strftime("%d %b %Y, %H:%M")
+        trades = st.session_state.get("bt_trades")
+        if trades:
+            _bt_entry_lbl = t("Limit 50%", "Limit 50%") if st.session_state.get("bt_entry_saved") == "limit" else t("Close (Market)", "Close (Market)")
+            _bt_score_lbl = f"{st.session_state.get('bt_score_saved', 5)}/7"
+            st.caption(t(f"စမ်းသပ်ချိန်: {st.session_state.get('bt_time', '')} (Yangon) · Signal {len(trades)} ခု တွေ့တယ် · Entry: {_bt_entry_lbl} · Complete: {_bt_score_lbl} · ဥပမာ Account $1,000 နဲ့ တွက်ထားတယ်",
+                         f"Tested at: {st.session_state.get('bt_time', '')} (Yangon) · {len(trades)} signals found · Entry: {_bt_entry_lbl} · Complete: {_bt_score_lbl} · calculated on an example $1,000 account"))
+            disc_curve, disc, disc_picked = simulate_backtest(trades, "disc")
+            und_curve, und, und_picked = simulate_backtest(trades, "undisc")
+            c1, c2 = st.columns(2)
+            with c1:
+                st.subheader(t("✅ Discipline လိုက်နာရင်", "✅ With discipline"))
+                st.write(t(f"Trade {disc['trades']} ကြိမ် · နိုင်တာ {disc['wins']} ကြိမ် ({disc['win_rate']:.0f}%) · စုစုပေါင်း {disc['total_r']:+.2f}R",
+                           f"{disc['trades']} trades · {disc['wins']} wins ({disc['win_rate']:.0f}%) · total {disc['total_r']:+.2f}R"))
+                st.write(t(f"Final: **${disc['final']:,.0f}** ({disc['pnl']:+,.0f}) · Max Drawdown {disc['max_dd']:.1f}%",
+                           f"Final: **${disc['final']:,.0f}** ({disc['pnl']:+,.0f}) · Max drawdown {disc['max_dd']:.1f}%"))
+                st.caption(t(f"Complete Setup ({st.session_state.get('bt_score_saved', 5)}/7+) ပဲ၊ Risk 1%, Profit 2% (R:R 1:2), တစ်နေ့ 1 Trade, SL မရွှေ့",
+                             f"Complete setups ({st.session_state.get('bt_score_saved', 5)}/7+) only, 1% risk, 2% profit (R:R 1:2), 1 trade a day, SL never moved"))
+            with c2:
+                st.subheader(t("❌ Discipline မရှိရင်", "❌ Without discipline"))
+                st.write(t(f"Trade {und['trades']} ကြိမ် · နိုင်တာ {und['wins']} ကြိမ် ({und['win_rate']:.0f}%) · စုစုပေါင်း {und['total_r']:+.2f}R",
+                           f"{und['trades']} trades · {und['wins']} wins ({und['win_rate']:.0f}%) · total {und['total_r']:+.2f}R"))
+                st.write(t(f"Final: **${und['final']:,.0f}** ({und['pnl']:+,.0f}) · Max Drawdown {und['max_dd']:.1f}%",
+                           f"Final: **${und['final']:,.0f}** ({und['pnl']:+,.0f}) · Max drawdown {und['max_dd']:.1f}%"))
+                st.caption(t("Signal အကုန်ဝင်၊ တစ်နေ့ 3 Trade အထိ၊ Risk 1%, Profit 2%, SL 2% ထိ ရွှေ့ (အရှုံး 2R ဖြစ်သွားတယ်)",
+                             "Every signal taken, up to 3 trades a day, 1% risk, 2% profit, SL widened to 2% (a loss becomes −2R)"))
+            st.subheader(t("📊 Long vs Short — ဘယ်ဘက်က ရှုံးနေလဲ", "📊 Long vs Short — which side is losing"))
+            disc_split = _dir_split(disc_picked)
+            und_split = _dir_split(und_picked)
+            split_rows = []
+            for label, split in [(t("✅ Discipline", "✅ With discipline"), disc_split),
+                                 (t("❌ Discipline မရှိ", "❌ No discipline"), und_split)]:
+                for dirn in ("Long", "Short"):
+                    s = split[dirn]
+                    split_rows.append({t("လမ်းကြောင်း", "Path"): label,
+                                       t("ဘက်", "Side"): dirn,
+                                       t("Trade", "Trades"): s["n"],
+                                       t("နိုင်", "Wins"): f"{s['wins']} ({s['win_rate']:.0f}%)",
+                                       t("စုစုပေါင်း R", "Total R"): f"{s['r']:+.2f}",
+                                       t("နောက်ဆုံး $", "Final $"): f"${s['final']:,.0f}"})
+            st.dataframe(pd.DataFrame(split_rows), hide_index=True, use_container_width=True)
+            _dl, _ds = disc_split["Long"], disc_split["Short"]
+            if _dl["r"] != _ds["r"]:
+                _worse = "Long" if _dl["r"] < _ds["r"] else "Short"
+                st.info(t(f"Discipline လမ်းကြောင်းမှာ ဒီကာလမှာ {_worse} ဘက်က ပိုရှုံးတယ် — Long {_dl['r']:+.2f}R, Short {_ds['r']:+.2f}R။ Trend Bias နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို Tab 3 မှာ ⚠️ သတိပေးစာ ပြထားတယ်။",
+                          f"On the disciplined path this period the {_worse} side lost more — Long {_dl['r']:+.2f}R, Short {_ds['r']:+.2f}R. Tab 3 shows a ⚠️ warning on setups against the trend bias."))
+            st.subheader(t("📈 Account က ဘယ်လို ပြောင်းသွားလဲ (ဥပမာ $1,000)", "📈 How the account moved (example $1,000)"))
+            max_len = max(len(disc_curve), len(und_curve))
+            chart_df = pd.DataFrame({
+                t("Discipline ရှိ", "With discipline"): disc_curve + [None] * (max_len - len(disc_curve)),
+                t("Discipline မရှိ", "No discipline"): und_curve + [None] * (max_len - len(und_curve)),
+            })
+            st.line_chart(chart_df)
+            st.subheader(t("📋 Discipline လမ်းကြောင်း Trade မှတ်တမ်း", "📋 Disciplined-path trade log"))
+            st.write(t("App က အကြံပြုခဲ့တဲ့ Setup (Complete Setup, Risk 1% / Profit 2%) နဲ့ စျေးကွက် တကယ် ဖြစ်သွားတာ — TP ထိရင် အစိမ်း၊ SL ထိရင် အနီ၊ 10 ရက်အတွင်း ဘယ်မှမထိရင် Open (မရေတွက်ဘူး)။",
+                       "The setups the app suggested (complete setups, Risk 1% / Profit 2%) and what the market actually did — TP hit is green, SL hit is red, neither within 10 days is Open (not counted)."))
+            disc_rows = []
+            by_day = {}
+            for tr in trades:
+                by_day.setdefault(tr["ts"], []).append(tr)
+            for ts in sorted(by_day):
+                day = sorted(by_day[ts], key=lambda x: (-x["score"], -(x["rr"] or 0)))
+                for tr in [x for x in day if x["complete"]][:1]:
+                    if tr["outcome"] in ("Open", "No Fill"):
+                        continue
+                    disc_rows.append({
+                        t("ရက်", "Date"): tr["date"], "Pair": tr["pair"],
+                        t("ဘက်", "Side"): "Long" if tr["direction"] == "Long" else "Short",
+                        "Score": f"{tr['score']}/7",
+                        t("Entry", "Entry"): fmt_p(tr["entry"]),
+                        t("Fill", "Fill"): f"{tr['fill']} Candle" if tr.get("fill") else "—",
+                        t("SL Ref", "SL Ref"): fmt_p(tr["sl"]),
+                        t("TP1 Ref", "TP1 Ref"): fmt_p(tr["tp"]),
+                        "R:R": f"1:{tr['rr']:.2f}",
+                        t("စျေးကွက်", "Market"): "✅ TP" if tr["outcome"] == "TP" else "❌ SL",
+                        "R": f"{tr['r']:+.2f}",
+                    })
+            if disc_rows:
+                st.dataframe(pd.DataFrame(disc_rows), hide_index=True, use_container_width=True)
+            else:
+                st.info(t("Discipline လမ်းကြောင်းမှာ ရေတွက်စရာ Trade မရှိသေးဘူး (Complete Setup မတွေ့တာ ဒါမှမဟုတ် Open ချည်းပဲ)။",
+                          "No completed trades on the disciplined path yet (no complete setup found, or all still open)."))
+            st.subheader(t("📋 Pair အလိုက် အကျဉ်းချုပ် (Discipline လမ်းကြောင်း)", "📋 Per-pair summary (disciplined path)"))
+            per_pair = {}
+            for row in disc_rows:
+                p = per_pair.setdefault(row["Pair"], {"trades": 0, "wins": 0, "r": 0.0})
+                p["trades"] += 1
+                if row[t("စျေးကွက်", "Market")] == "✅ TP":
+                    p["wins"] += 1
+                p["r"] += float(row["R"])
+            if per_pair:
+                st.dataframe(pd.DataFrame([{"Pair": k, t("Trade", "Trades"): v["trades"],
+                                            t("နိုင်", "Wins"): v["wins"],
+                                            t("စုစုပေါင်း R", "Total R"): f"{v['r']:+.2f}"}
+                                           for k, v in sorted(per_pair.items(), key=lambda kv: -kv[1]["r"])]),
+                             hide_index=True, use_container_width=True)
+        elif "bt_trades" in st.session_state and trades is None:
+            st.info(t("Signal တစ်ခုမှ မတွေ့ဘူး — Pair Scope ဒါမှမဟုတ် ရက်အရေအတွက် ပြောင်းပြီး ပြန်စမ်းကြည့်ပါ။",
+                      "No signals found — try a different pair scope or day count."))
+        st.caption(t("နည်းလမ်း: Signal က D1 ပိတ်ချိန် (06:30 Yangon) မှာ Tab 3 Checklist အတိုင်း စစ်တယ်။ Entry Mode ၂ မျိုး ရှိတယ် — Close (Market): Signal ထွက်တဲ့ H4 Close ဈေးနဲ့ ဝင်။ Limit 50%: Signal Candle ရဲ့ Range ထက်ဝက် ပြန်ဆုတ်တဲ့ဈေးမှာ Limit ထား (Long = Close − Range/2, Short = Close + Range/2)၊ 24 နာရီ (6 × 4H Candle) အတွင်း မထိရင် Order Cancel (No Fill — မရေတွက်)၊ Fill ဖြစ်မှ SL 1% / TP 2% စတွက်တယ်။ SL = Entry ရဲ့ 1% အောက်/အထက်၊ TP = Entry ရဲ့ 2% အပေါ်/အောက် — Risk 1% / Profit 2% (R:R 1:2) အတိအကျ။ စျေးကွက် ရလဒ်က နောက် 10 ရက် (60 × 4H Candle) အတွင်း TP / SL ထိမထိ စစ်တယ်။ TP နဲ့ SL နှစ်ခုလုံး တစ်ကင်ဒယ်ထဲ ထိရင် SL ထိတယ်လို့ ယူဆတယ် (conservative)။ Long vs Short ခွဲပြထားတယ် — ဘယ်ဘက်က ရှုံးနေလဲ ကြည့်လို့ရတယ်။ D1 Trend Bias (MA200 + Slope) နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို Tab 3 မှာ ⚠️ သတိပေးစာ ပြတယ်။ Fee / Funding / Slippage မပါဘူး — တကယ့် Result က ဒီထက် နည်းနည်း ဆိုးနိုင်တယ်။ သမိုင်း Result က အနာဂတ်ကို အာမမခံဘူး။ Forex Pair တွေက 4H data 60 ရက်ပဲ ရလို့ 6 လ စမ်းရင် သူတို့ရဲ့ နောက် 60 ရက်ပိုင်းပဲ ပါမယ်။",
+                    "Method: signals are checked at the D1 close (06:30 Yangon) with the Tab 3 checklist. Two entry modes — Close (Market): enter at the H4 close when the signal appears. Limit 50%: place a limit at half the signal candle's range back from the close (Long = close − range/2, Short = close + range/2); if price doesn't touch it within 24 hours (6 × 4H candles) the order is cancelled (No Fill — not counted), and SL 1% / TP 2% are measured from the fill. SL = 1% below/above entry, TP = 2% above/below entry — exactly Risk 1% / Profit 2% (R:R 1:2). The market result is whether TP or SL was hit within the next 10 days (60 × 4H candles). If one candle touches both TP and SL, SL counts as hit (conservative). Long and Short are shown separately, so you can see which side is losing. Tab 3 shows a ⚠️ warning on setups against the D1 trend bias (MA200 + slope). Fees, funding and slippage are excluded — real results would be slightly worse. Past results never guarantee the future. Forex pairs only have 60 days of 4H history, so a 6-month test covers only their last 60 days."))
