@@ -2458,10 +2458,264 @@ def _checklist_rows(items):
         [{"✓ / ✗": "✅" if ok else "❌", t("စစ်ဆေးချက်", "Check"): label, t("တွေ့ရှိချက်", "Finding"): note}
          for label, ok, note in items])
 
+# ==========================================
+# SMC Setup (H1 bias + order block, M15 sweep/MSS status)
+# Wai asked 2026-12-18 to show SMC setups in the app.
+# Same mechanical rules as the 2026-12-17 H1/M15 backtest:
+# - H1 swings: 2-candle fractal each side, confirmed 2 candles later.
+# - H1 bias: bullish after H1 close breaks the last swing high (BOS up),
+#   bearish after close below the last swing low (BOS down).
+# - Order block: last opposite-close H1 candle before the impulse that
+#   produced the BOS (search back <=20 candles); zone = its low..high.
+#   One zone per bias leg; invalid if H1 closes beyond the far side.
+# - M15 status: price returns into zone -> liquidity sweep (wick beyond
+#   recent M15 swing, close back inside) within 48 M15 candles ->
+#   MSS (M15 close beyond minor swing) within 16 candles after sweep.
+# Display only: bias, zone and status in words. NO Entry/SL/TP prices
+# (Wai's standing rule since 2026-12-03).
+# ==========================================
+def smc_swings(candles):
+    """[(center_idx, confirm_idx, price, 'high'/'low')] 2-candle fractals."""
+    out = []
+    for i in range(2, len(candles) - 2):
+        h, l = candles[i]["h"], candles[i]["l"]
+        if all(h > candles[j]["h"] for j in (i - 2, i - 1, i + 1, i + 2)):
+            out.append((i, i + 2, h, "high"))
+        if all(l < candles[j]["l"] for j in (i - 2, i - 1, i + 1, i + 2)):
+            out.append((i, i + 2, l, "low"))
+    return out
+
+def smc_h1_state(h1):
+    """Final H1 state from closed H1 candles.
+    Returns dict: bias 'long'/'short'/None, zlo, zhi, zone_time (ms when
+    the zone became known), invalidated (bool)."""
+    sw_by_confirm = {}
+    for center, confirm, price, kind in smc_swings(h1):
+        sw_by_confirm.setdefault(confirm, []).append((price, kind))
+    bias = None
+    zone = None  # (zlo, zhi, zone_time)
+    invalidated = False
+    last_sh = last_sl = None
+    for i, c in enumerate(h1):
+        bos = None
+        if last_sh is not None and c["c"] > last_sh and bias != "long":
+            bos = "long"
+        elif last_sl is not None and c["c"] < last_sl and bias != "short":
+            bos = "short"
+        if bos:
+            j = i
+            if bos == "long":
+                while j > 0 and h1[j]["c"] > h1[j]["o"] and h1[j - 1]["c"] < h1[j]["c"]:
+                    j -= 1
+                ob = None
+                for k in range(j - 1, max(-1, j - 21), -1):
+                    if h1[k]["c"] < h1[k]["o"]:
+                        ob = h1[k]
+                        break
+            else:
+                while j > 0 and h1[j]["c"] < h1[j]["o"] and h1[j - 1]["c"] > h1[j]["c"]:
+                    j -= 1
+                ob = None
+                for k in range(j - 1, max(-1, j - 21), -1):
+                    if h1[k]["c"] > h1[k]["o"]:
+                        ob = h1[k]
+                        break
+            bias = bos
+            invalidated = False
+            zone = (ob["l"], ob["h"], c["t"] + 3600000) if ob else None
+        elif zone is not None:
+            zlo, zhi, _zt = zone
+            if (bias == "long" and c["c"] < zlo) or (bias == "short" and c["c"] > zhi):
+                zone = None
+                invalidated = True
+        for price, kind in sw_by_confirm.get(i, []):
+            if kind == "high":
+                last_sh = price
+            else:
+                last_sl = price
+    return {"bias": bias,
+            "zlo": zone[0] if zone else None,
+            "zhi": zone[1] if zone else None,
+            "zone_time": zone[2] if zone else None,
+            "invalidated": invalidated}
+
+def smc_status_from(h1, m15):
+    """SMC status from closed H1 + M15 candle dicts (t=open ms).
+    Returns dict with bias/zone/price/distance/status code, or None
+    if data is too short. Status codes: no_bias, no_zone, zone_old,
+    wait_zone, in_zone, touched, sweep_done, mss_ready, mss_done,
+    expired, invalidated."""
+    if len(h1) < 60 or len(m15) < 60:
+        return None
+    st_h1 = smc_h1_state(h1)
+    bias, zlo, zhi = st_h1["bias"], st_h1["zlo"], st_h1["zhi"]
+    price = m15[-1]["c"]
+    out = {"bias": bias, "zlo": zlo, "zhi": zhi, "price": price,
+           "dist_pct": None, "dist_side": None, "status": "no_bias",
+           "sweep_ago": None, "mss_ago": None,
+           "zone_age_h": None}
+    if bias is None:
+        return out
+    if zlo is None:
+        out["status"] = "invalidated" if st_h1["invalidated"] else "no_zone"
+        return out
+    out["zone_age_h"] = (m15[-1]["t"] - st_h1["zone_time"]) / 3600000
+    if zlo <= price <= zhi:
+        out["dist_pct"], out["dist_side"] = 0.0, "in"
+    elif price > zhi:
+        out["dist_pct"], out["dist_side"] = (price - zhi) / price * 100, "above"
+    else:
+        out["dist_pct"], out["dist_side"] = (zlo - price) / price * 100, "below"
+    if st_h1["zone_time"] < m15[0]["t"]:
+        out["status"] = "zone_old"
+        return out
+    # M15 state machine, same sequence/windows as the backtest.
+    import bisect as _bisect
+    sw = smc_swings(m15)
+    highs = [(ci, cf, p) for ci, cf, p, k in sw if k == "high"]
+    lows = [(ci, cf, p) for ci, cf, p, k in sw if k == "low"]
+    conf = {id(highs): [cf for _, cf, _ in highs],
+            id(lows): [cf for _, cf, _ in lows]}
+    def recent_swing(lst, idx, min_center):
+        j = _bisect.bisect_left(conf[id(lst)], idx) - 1
+        while j >= 0 and lst[j][0] < min_center:
+            j -= 1
+        return (lst[j][0], lst[j][2]) if j >= 0 else None
+    state = "wait_zone"
+    touch_idx = sweep_idx = mss_idx = None
+    for i, c in enumerate(m15):
+        if c["t"] < st_h1["zone_time"]:
+            continue
+        if state in ("mss_done", "expired", "invalidated"):
+            break
+        if (bias == "long" and c["c"] < zlo) or (bias == "short" and c["c"] > zhi):
+            state = "invalidated"
+            break
+        if state == "wait_zone":
+            if c["l"] <= zhi and c["h"] >= zlo:
+                state, touch_idx = "wait_sweep", i
+            else:
+                continue
+        if state == "wait_sweep":
+            if i - touch_idx > 48:
+                state = "expired"
+                break
+            if bias == "long":
+                ref = recent_swing(lows, i, touch_idx - 96)
+                if ref and c["l"] < ref[1] and c["c"] > ref[1] and c["l"] <= zhi:
+                    sweep_idx, state = i, "wait_mss"
+            else:
+                ref = recent_swing(highs, i, touch_idx - 96)
+                if ref and c["h"] > ref[1] and c["c"] < ref[1] and c["h"] >= zlo:
+                    sweep_idx, state = i, "wait_mss"
+            continue
+        if state == "wait_mss":
+            if i - sweep_idx > 16:
+                state = "expired"
+                break
+            if i == sweep_idx:
+                continue
+            if bias == "long":
+                ref = recent_swing(highs, i, touch_idx - 16)
+                if ref and c["c"] > ref[1]:
+                    mss_idx, state = i, "mss_done"
+            else:
+                ref = recent_swing(lows, i, touch_idx - 16)
+                if ref and c["c"] < ref[1]:
+                    mss_idx, state = i, "mss_done"
+    last_i = len(m15) - 1
+    if sweep_idx is not None:
+        out["sweep_ago"] = last_i - sweep_idx
+    if mss_idx is not None:
+        out["mss_ago"] = last_i - mss_idx
+    if state == "wait_zone":
+        out["status"] = "wait_zone"
+    elif state == "wait_sweep":
+        out["status"] = "in_zone" if out["dist_side"] == "in" else "touched"
+    elif state == "wait_mss":
+        out["status"] = "sweep_done"
+    elif state == "mss_done":
+        # MSS only counts as "ready" while it is still fresh (<=16 M15).
+        out["status"] = "mss_ready" if out["mss_ago"] is not None and out["mss_ago"] <= 16 else "mss_done"
+    else:
+        out["status"] = state  # expired / invalidated
+    return out
+
+@st.cache_data(ttl=300)
+def fetch_smc_klines(symbol, interval, limit):
+    """Binance Futures klines -> list of candle dicts (closed only) or None.
+    www.binance.com first (fapi host returns 451 from some networks)."""
+    step_ms = {"1h": 3600000, "15m": 900000}[interval]
+    for base in ("https://www.binance.com", "https://fapi.binance.com",
+                 "https://data-api.binance.vision"):
+        try:
+            r = requests.get(f"{base}/fapi/v1/klines",
+                             params={"symbol": symbol, "interval": interval,
+                                     "limit": limit}, timeout=10)
+            data = r.json()
+            if isinstance(data, list) and len(data) > 5:
+                now_ms = int(datetime.now(ZoneInfo("UTC")).timestamp() * 1000)
+                return [{"t": int(k[0]), "o": float(k[1]), "h": float(k[2]),
+                         "l": float(k[3]), "c": float(k[4])}
+                        for k in data if int(k[0]) + step_ms <= now_ms]
+        except Exception:
+            continue
+    return None
+
+@st.cache_data(ttl=300)
+def analyze_smc_pair(pair):
+    """Live SMC status for one pair, or {'pair': pair, 'error': True}."""
+    h1 = fetch_smc_klines(pair, "1h", 400)
+    m15 = fetch_smc_klines(pair, "15m", 1500)
+    if not h1 or not m15:
+        return {"pair": pair, "error": True}
+    res = smc_status_from(h1, m15)
+    if res is None:
+        return {"pair": pair, "error": True}
+    res["pair"] = pair
+    res["error"] = False
+    return res
+
+def smc_fmt_price(v):
+    if v is None:
+        return "—"
+    if v >= 1000:
+        return f"{v:,.1f}"
+    if v >= 10:
+        return f"{v:,.2f}"
+    if v >= 0.1:
+        return f"{v:,.4f}"
+    return f"{v:,.6f}"
+
+def smc_status_text(r):
+    """Bilingual M15 status in words only — never Entry/SL/TP prices."""
+    s = r.get("status")
+    if s == "mss_ready":
+        return t("✅ MSS confirm — Setup Ready", "✅ MSS confirmed — setup ready")
+    if s == "sweep_done":
+        return t("🟡 Sweep ဖြစ်ပြီးပြီ — MSS စောင့်နေတယ်", "🟡 Sweep done — waiting for MSS")
+    if s == "in_zone":
+        return t("🟡 Zone ထဲ ရောက်နေပြီ — Sweep စောင့်နေတယ်", "🟡 Price in zone — waiting for sweep")
+    if s == "touched":
+        return t("🟡 Zone ထိပြီးပြီ — Sweep စောင့်နေတယ်", "🟡 Zone touched — waiting for sweep")
+    if s == "wait_zone":
+        return t("⏳ Zone ထဲ ပြန်လာဖို့ စောင့်နေတယ်", "⏳ Waiting for price to return to zone")
+    if s == "mss_done":
+        return t("✔️ MSS ဖြစ်ပြီးသား — နောက် Zone စောင့်ပါ", "✔️ MSS already happened — wait for next zone")
+    if s == "expired":
+        return t("⌛ အချိန်ကျော်သွားပြီ — နောက် Zone စောင့်ပါ", "⌛ Setup expired — wait for next zone")
+    if s == "invalidated":
+        return t("❌ Zone ပျက်သွားပြီ", "❌ Zone invalidated")
+    if s == "zone_old":
+        return t("⌛ Zone ကြာနေပြီ — အခြေအနေ အတည်မပြုနိုင်", "⌛ Zone is old — status cannot be confirmed")
+    if s == "no_zone":
+        return t("— Order Block Zone မရှိ", "— No order block zone")
+    return t("➖ Bias မရှင်း (Neutral)", "➖ No clear bias (neutral)")
+
 with tabs[2]:
     st.header(t("📝 Daily Setup — Price Action Checklist Scan", "📝 Daily Setup — Price Action Checklist Scan"))
-    st.write(t("တစ်ရက်ကို အကောင်းဆုံး Signal ၁–၃ ခုကို Price Action Checklist (7 ချက်) နဲ့ တိုက်ဆိုင်ပြီး ဆောင်းပါးအတိုပုံစံနဲ့ သုံးသပ်ပေးပါတယ် — SMC မပါဘူး၊ Strategy ရောထွေးမှာစိုးလို့ PA သက်သက်ပါ။",
-               "Scores the best 1–3 signals of the day against the Price Action checklist (7 items), written up as short articles — PA only, no SMC, so strategies stay separate."))
+    st.write(t("တစ်ရက်ကို အကောင်းဆုံး Signal ၁–၃ ခုကို Price Action Checklist (7 ချက်) နဲ့ တိုက်ဆိုင်ပြီး ဆောင်းပါးအတိုပုံစံနဲ့ သုံးသပ်ပေးပါတယ် — PA Checklist သက်သက်ပါ။ SMC Setup ကိုတော့ အောက်မှာ သီးသန့် Section အဖြစ် ပြထားပါတယ် — Strategy နှစ်ခု မရောပါနဲ့။",
+               "Scores the best 1–3 signals of the day against the Price Action checklist (7 items), written up as short articles — PA checklist only. SMC setups are shown in a separate section below — keep the two strategies apart."))
     st.warning(t("⚠️ ဒါက Checklist အရ ထွက်လာတဲ့ Signal နဲ့ AI အမြင်/အကြံပြုချက်သာ ဖြစ်ပါတယ် — Entry/SL/TP ဈေးအတိအကျ မပေးပါ။ ဝင်မဝင်ဆိုတာ ကိုယ်တိုင်ဆုံးဖြတ်ပါ။",
                 "⚠️ These are checklist-based signals with an AI view and suggestions only — no exact entry, stop-loss or take-profit prices are given. You decide whether to enter."))
     st.caption(t("D1 Trend Bias (MA200 + Slope) နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို ⚠️ သတိပေးစာ ပြတယ် — Uptrend မှာ Long ဦးစားပေး၊ Downtrend မှာ Short ဦးစားပေးပါ။",
@@ -2572,6 +2826,58 @@ with tabs[2]:
                                      + (" ⚠️" if (r["direction"] == "Long" and r.get("d1_bias") == "Down") or (r["direction"] == "Short" and r.get("d1_bias") == "Up") else "")),
         } for r in ranked])
         st.dataframe(table, hide_index=True, use_container_width=True)
+        # --- SMC Setup section (Wai asked 2026-12-18) ---
+        # Separate strategy from the PA checklist above: H1 bias +
+        # order block zone, M15 sweep/MSS status in words only.
+        st.subheader(t("🧭 SMC Setup — H1 Bias + Order Block, M15 Entry Status",
+                       "🧭 SMC Setup — H1 bias + order block, M15 entry status"))
+        st.write(t("PA Checklist နဲ့ သီးသန့် Strategy ပါ — H1 မှာ BOS နဲ့ Direction (Bias) သတ်မှတ်ပြီး Order Block Zone ဆွဲတယ်။ M15 မှာ ဈေး Zone ထဲ ပြန်လာ၊ Liquidity Sweep ဖြစ်၊ MSS Confirm ဖြစ်မှ Setup Ready လို့ ပြတယ်။",
+                   "A separate strategy from the PA checklist: H1 BOS sets the direction (bias) and the order block zone. On M15, price must return to the zone, sweep liquidity, then confirm with an MSS before a setup counts as ready."))
+        st.caption(t("Entry/SL/TP ဈေးအတိအကျ မပြပါ — Bias၊ Zone နဲ့ အခြေအနေကိုပဲ စာနဲ့ပြတယ်။ Backtest တစ်ခုတည်းအရ ရွှေ (XAU) မှာ ဒီနည်း အရှုံးထွက်ခဲ့ပြီး Crypto မှာတော့ အမြတ်ကျန်ခဲ့တယ် — အာမခံချက် မဟုတ်ပါ။",
+                     "No exact entry, stop-loss or take-profit prices — only bias, zone and status in words. In one backtest this method lost on gold (XAU) and made money on crypto — not a guarantee."))
+        with st.spinner(t("SMC Setup စစ်နေတယ်…", "Checking SMC setups…")):
+            smc_results = [analyze_smc_pair(p) for p in DEFAULT_PAIRS]
+        smc_ready = [r for r in smc_results if not r.get("error") and r.get("status") == "mss_ready"]
+        if smc_ready:
+            for r in smc_ready:
+                _dir_mm = "Long (အတက်ဘက်)" if r["bias"] == "long" else "Short (အကျဘက်)"
+                _dir_en = "Long" if r["bias"] == "long" else "Short"
+                st.success(t(f"✅ {r['pair']} — SMC {_dir_mm} Setup Ready (MSS Confirm ပြီးပြီ)။ ကိုယ့် S/R Zone နဲ့ တိုက်ဆိုင်စစ်ပြီး ကိုယ်တိုင် ဆုံးဖြတ်ပါ။",
+                             f"✅ {r['pair']} — SMC {_dir_en} setup ready (MSS confirmed). Cross-check with your own S/R zones and decide yourself."))
+        else:
+            st.info(t("📭 အခု SMC Setup Ready (MSS Confirm) ဖြစ်နေတဲ့ Pair မရှိဘူး — Zone/Sweep/MSS အဆင့်ဆင့် စောင့်နေတဲ့ Pair တွေကို အောက်မှာ ကြည့်ပါ။",
+                      "📭 No pair has an SMC setup ready (MSS confirmed) right now — see below which pairs are waiting at the zone, sweep or MSS stage."))
+        def _smc_bias_text(r):
+            if r.get("error"):
+                return "—"
+            if r.get("bias") == "long":
+                return t("📈 Bullish (Long)", "📈 Bullish (Long)")
+            if r.get("bias") == "short":
+                return t("📉 Bearish (Short)", "📉 Bearish (Short)")
+            return t("➖ Neutral", "➖ Neutral")
+        def _smc_zone_text(r):
+            if r.get("error") or r.get("zlo") is None:
+                return "—"
+            return f"{smc_fmt_price(r['zlo'])} – {smc_fmt_price(r['zhi'])}"
+        def _smc_dist_text(r):
+            if r.get("error") or r.get("dist_pct") is None:
+                return "—"
+            if r["dist_side"] == "in":
+                return t("Zone ထဲမှာ", "Inside zone")
+            side_mm = "အပေါ်" if r["dist_side"] == "above" else "အောက်"
+            side_en = "above" if r["dist_side"] == "above" else "below"
+            return t(f"Zone ရဲ့ {side_mm} {r['dist_pct']:.2f}%", f"{r['dist_pct']:.2f}% {side_en} zone")
+        smc_table = pd.DataFrame([{
+            "Pair": r["pair"],
+            t("H1 Bias", "H1 Bias"): _smc_bias_text(r),
+            t("Order Block Zone", "Order Block Zone"): _smc_zone_text(r),
+            t("Zone နဲ့ ကွာဝေး", "Distance to Zone"): _smc_dist_text(r),
+            t("M15 အခြေအနေ", "M15 Status"): (t("⚠️ Data မရ", "⚠️ Data unavailable")
+                                               if r.get("error") else smc_status_text(r)),
+        } for r in smc_results])
+        st.dataframe(smc_table, hide_index=True, use_container_width=True)
+        st.caption(t("အဆင့်တွေ: ⏳ Zone စောင့် → 🟡 Zone ထဲရောက်/Sweep စောင့် → 🟡 Sweep ပြီး MSS စောင့် → ✅ MSS Confirm = Setup Ready။ Data က ၅ မိနစ် Cache နဲ့ ပြတယ်။",
+                     "Stages: ⏳ waiting for zone → 🟡 in zone, waiting for sweep → 🟡 sweep done, waiting for MSS → ✅ MSS confirmed = setup ready. Data is cached for 5 minutes."))
     st.subheader(t("✅ ကိုယ်တိုင်စစ်ရန် — App က အလိုလို မစစ်နိုင်တာတွေ", "✅ Check yourself — what the app cannot check"))
     st.write(t("• ကိုယ့် **S/R Zone** တွေ — ဈေးက Zone နားမှာ ရှိလား၊ Zone ကို ဖောက်ပြီးပြီလား\n• **Tab 2 သတင်း** — ဒီနေ့ CPI / FOMC / NFP လို အရေးကြီး Event ရှိလား\n• **Session အချိန်** — London 13:30 / NY 19:30 Killzone မှာ ဝင်မလား\n• **စိတ်အခြေအနေ** — စိတ်အေးနေလား၊ အရှုံးကို လက်ခံနိုင်လား (Tab 4 ကြည့်ပါ)",
                "• Your own **S/R zones** — is price at a zone, or has it broken one?\n• **Tab 2 news** — any high-impact event today (CPI / FOMC / NFP)?\n• **Session timing** — entering in the London 13:30 / NY 19:30 killzone?\n• **Mindset** — calm, and able to accept a loss? (see Tab 4)"))
