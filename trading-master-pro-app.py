@@ -660,7 +660,7 @@ def show_pa_rules():
     st.subheader(t("🧱 Support & Resistance — စည်းမျဉ်းအပြည့်အစုံ", "🧱 Support & Resistance — Full Rules"))
     st.markdown(t("""
 - **S/R ဆိုတာ ဘာလဲ** — ဈေးရပ်တန့်ခဲ့တဲ့ နေရာ: Swing High/Low (Pivot), အကြိမ်များများ ထိခဲ့တဲ့ ဈေး, Round Number (ဥပမာ BTC $60,000), မနေ့က/အပတ်က High/Low။
-- **Zone နဲ့ ဆွဲပါ** — S/R က တိကျတဲ့ မျဉ်းမဟုတ်, ဈေးတန်း (Zone) ပါ။ Zone အကျယ် ≈ ATR ရဲ့ 0.5–1%။
+- **Zone နဲ့ ဆွဲပါ** — S/R က တိကျတဲ့ မျဉ်းမဟုတ်, ဈေးတန်း (Zone) ပါ။ Zone အကျယ် ≈ ဈေးရဲ့ 0.5–1% (သို့ ATR ရဲ့ 10–25%)။
 - **ထိလေ အားကောင်းလေ** — 2 ကြိမ်ထိတာ အတည်ပြုတယ်, 3+ ကြိမ်က အားကောင်းတယ်။ ဒါပေမဲ့ ထိများလေ ဖောက်ထွက်နိုင်ခြေ များလေ (Order တွေ ကုန်သွားလို့)။
 - **Timeframe ကြီးလေ အားကောင်းလေ** — D1 S/R > H4 S/R > H1 S/R။
 - **Role Reversal** — Resistance ဖောက်ထွက်ပြီးရင် Support ဖြစ်သွားတယ်, Support ဖောက်ကျပြီးရင် Resistance ဖြစ်သွားတယ်။ ဖောက်ပြီး ပြန်လာထိတဲ့ Retest က အတည်ပြုချက်ပဲ။
@@ -670,7 +670,7 @@ def show_pa_rules():
 """,
 """
 - **What S/R is** — where price stopped before: swing highs/lows (pivots), prices touched many times, round numbers (e.g. BTC $60,000), yesterday's / last week's high/low.
-- **Draw zones, not lines** — S/R is a price zone, not an exact line. Zone width ≈ 0.5–1% of ATR.
+- **Draw zones, not lines** — S/R is a price zone, not an exact line. Zone width ≈ 0.5–1% of price (or 10–25% of ATR).
 - **More touches = stronger** — 2 touches confirm it, 3+ is strong. But the more it is touched, the more likely it breaks (orders get used up).
 - **Bigger timeframe = stronger** — D1 S/R > H4 S/R > H1 S/R.
 - **Role reversal** — a broken resistance becomes support; a broken support becomes resistance. A retest after the break is the confirmation.
@@ -792,8 +792,8 @@ def show_smc_rules():
 
     st.subheader(t("🧱 3. Order Block (OB)", "🧱 3. Order Block (OB)"))
     st.markdown(t("""
-- **Bullish OB** — ကျဆင်းမှု မစခင် နောက်ဆုံး Down Candle ရဲ့ Range။ ဈေး အဲဒီကို ပြန်လာရင် ဝယ်ဖို့ Zone။
-- **Bearish OB** — တက်မှု မစခင် နောက်ဆုံး Up Candle ရဲ့ Range။ ဈေး အဲဒီကို ပြန်လာရင် ရောင်းဖို့ Zone။
+- **Bullish OB** — အားကောင်းတဲ့ အတက် မစခင် နောက်ဆုံး Down Candle ရဲ့ Range။ ဈေး အဲဒီကို ပြန်လာရင် ဝယ်ဖို့ Zone။
+- **Bearish OB** — အားကောင်းတဲ့ အကျ မစခင် နောက်ဆုံး Up Candle ရဲ့ Range။ ဈေး အဲဒီကို ပြန်လာရင် ရောင်းဖို့ Zone။
 - **OB အတည်ပြုချက်** — OB ကနေ ထွက်သွားတဲ့ ရွေ့လျားမှုက BOS ဖြစ်ရမယ်။ BOS မဖြစ်တဲ့ OB က အားနည်းတယ်။
 - **Mitigation** — ဈေး OB ကို ပြန်လာထိပြီး ပြန်ထွက်သွားတာ။ OB ကို တစ်ခါ Mitigate ပြီးရင် ဒုတိယအကြိမ် အားနည်းသွားတယ် — Fresh OB က အကောင်းဆုံး။
 - **OB + FVG ပေါင်းတဲ့နေရာ = Entry Zone အကောင်းဆုံး။** OB တစ်ခုတည်းနဲ့ မဝင်ပါနဲ့။
@@ -829,25 +829,25 @@ def show_smc_rules():
 - **Equilibrium (50%)** — Dealing Range ရဲ့ အလယ်။ အပေါ်ပိုင်း = Premium (ဈေးကြီးတဲ့ Zone — ရောင်းဖို့), အောက်ပိုင်း = Discount (ဈေးပေါတဲ့ Zone — ဝယ်ဖို့)။
 - **Premium မှာ မဝယ်ပါနဲ့, Discount မှာ မရောင်းပါနဲ့** — SMC ရဲ့ အခြေခံစည်းမျဉ်းပါ။
 - **OTE (Optimal Trade Entry)** — Fibonacci 62%–79% Retracement Zone။ Discount/Premium ထဲက OTE မှာ Entry အကောင်းဆုံး။
-- **Fib ဆွဲနည်း** — Uptrend Pullback အတွက် Range High ကနေ Low အထိ, Downtrend Pullback အတွက် Low ကနေ High အထိ။
+- **Fib ဆွဲနည်း** — Uptrend Pullback အတွက် Swing Low ကနေ Swing High အထိ, Downtrend Pullback အတွက် Swing High ကနေ Swing Low အထိ ဆွဲပါ (62–79% Zone က Pullback ဘက်မှာ ကျရမယ်)။
 """,
 """
 - **Equilibrium (50%)** — the middle of the dealing range. Above it = premium (expensive zone — sell there), below it = discount (cheap zone — buy there).
 - **Never buy in premium, never sell in discount** — the basic rule of SMC.
 - **OTE (Optimal Trade Entry)** — the Fibonacci 62%–79% retracement zone. The best entries are at an OTE inside discount/premium.
-- **How to draw the Fib** — from range high to low for an uptrend pullback; from low to high for a downtrend pullback.
+- **How to draw the Fib** — from swing low to swing high for an uptrend pullback; from swing high to swing low for a downtrend pullback (the 62–79% zone must sit on the pullback side).
 """))
 
     st.subheader(t("🕐 6. Session / Killzone", "🕐 6. Session / Killzone"))
     st.markdown(t("""
-- **London Open (13:30 Yangon), New York Open (19:30 Yangon)** — Volatility အများဆုံး, SMC Setup အများဆုံး ပေါ်တတ်တယ်။
-- **Asia Session (05:30–13:30)** — Range ဖြစ်တတ်တယ်။ Asia High/Low က Liquidity ဖြစ်ပြီး London Open မှာ Sweep လုပ်တတ်တယ်။
+- **London Killzone (Yangon ~13:30–16:30 ဆောင်းရာသီ / ~12:30–15:30 နွေရာသီ), New York Killzone (~18:30–21:30 ဆောင်း / ~17:30–20:30 နွေ) — အချိန်က Daylight Saving ကြောင့် ရာသီအလိုက် ၁ နာရီ ရွေ့ပါတယ်** — Volatility အများဆုံး, SMC Setup အများဆုံး ပေါ်တတ်တယ်။
+- **Asia Session (ခန့်မှန်း 05:30–13:30 Yangon)** — Range ဖြစ်တတ်တယ်။ Asia High/Low က Liquidity ဖြစ်ပြီး London Open မှာ Sweep လုပ်တတ်တယ်။
 - **Killzone မှာ Entry ရှာပါ** — Asia Session အလယ်မှာ Entry မရှာပါနဲ့။
 - **သတင်းကြီး (CPI/FOMC/NFP) အချိန်မှာ Killzone လည်း မဝင်ပါနဲ့။**
 """,
 """
-- **London open (13:30 Yangon), New York open (19:30 Yangon)** — the most volatile times, when most SMC setups appear.
-- **Asia session (05:30–13:30)** — usually ranging. Asia high/low is liquidity that often gets swept at the London open.
+- **London killzone (Yangon ~13:30–16:30 winter / ~12:30–15:30 summer), New York killzone (~18:30–21:30 winter / ~17:30–20:30 summer) — times shift by 1 hour with daylight saving** — the most volatile times, when most SMC setups appear.
+- **Asia session (roughly 05:30–13:30 Yangon)** — usually ranging. Asia high/low is liquidity that often gets swept at the London open.
 - **Look for entries in killzones** — do not hunt entries in the middle of the Asia session.
 - **Do not enter even in a killzone around big news (CPI / FOMC / NFP).**
 """))
@@ -1333,7 +1333,7 @@ EDU_ARTICLES = [
               "Index Fund ရဲ့ အားသာချက်က စရိတ်သက်သာပြီး Diversification အလိုလို ရတာပါ။ Fund Manager ကို ငွေပေးပြီး Stock ရွေးစရာ မလိုဘူး — Index အတိုင်း လိုက်သွားတယ်။",
               "သမိုင်းအရ S&P 500 က တစ်နှစ်ကို ပျမ်းမျှ 10% လောက် ပြန်ပေးတယ် (အတက်အကျ ရှိတယ်)။ Stock တစ်ခု ရွေးတာထက် Index ဝယ်တာက Risk နည်းတယ်။"],
      "takeaway": "Stock တစ်ခု ရွေးရတာ ခက်ရင် Index ကို ဝယ်ပါ — ဈေးကွက်တစ်ခုလုံးကို ဝယ်တာပါ။",
-     "apply": "SPCX (S&P 500 Perp) ကို Candle Watch မှာ စောင့်ကြည့်နေတယ် — ဒါက S&P 500 Index ရဲ့ Crypto ဗားရှင်းပဲ။"},
+     "apply": "SPCX ဆိုတာ S&P 500 မဟုတ်ပါ — SpaceX ရဲ့ Perp ပါ။ S&P 500 Index ကို ကြည့်ချင်ရင် Tab 2 မှာ သီးသန့် ပြထားပါတယ်။"},
     {"cat": "💰 Investing", "title": "Dividend — အမြတ်ဝေစု ဆိုတာ",
      "body": ["Dividend ဆိုတာ ကုမ္ပဏီက အမြတ်ထဲက အစုရှယ်ယာရှင်တွေကို ဝေပေးတဲ့ ငွေပါ။ Stock ကို ကိုင်ထားရုံနဲ့ တစ်နှစ် 2–4% လောက် ရတတ်တယ်။",
               "Dividend ကို ပြန်ဝယ်ထည့်ရင် (Reinvest) Compounding ဖြစ်တယ် — Dividend နဲ့ Share အသစ် ဝယ်တယ်၊ Share အသစ်က Dividend ထပ်ပေးတယ်။",
@@ -1363,7 +1363,7 @@ EDU_ARTICLES = [
               "Rebalancing ဆိုတာ ခွဲဝေမှုကို မူလအတိုင်း ပြန်ညှိတာပါ — တက်သွားတဲ့ Asset ကို နည်းနည်း ရောင်းပြီး၊ ကျသွားတဲ့ Asset ကို ဝယ်တယ်။ ဒါက အလိုလို \"ဈေးကြီးချိန် ရောင်း၊ ဈေးချိုချိန် ဝယ်\" ဖြစ်သွားတယ်။",
               "ဘယ်လောက်ကြာကြာ လုပ်ရမလဲ — 3 လ တစ်ခါ၊ ဒါမှမဟုတ် 6 လ တစ်ခါ စစ်ပါ။ နေ့တိုင်း လုပ်စရာ မလိုဘူး။"],
      "takeaway": "Rebalancing က \"ဈေးတက်တာကို ရောင်း၊ ဈေးကျတာကို ဝယ်\" ဆိုတဲ့ စည်းကမ်းကို အလိုလို လုပ်ပေးတယ်။",
-     "apply": "DCA က သတ်မှတ်ထားတဲ့ အချိုးအတိုင်း နေ့တိုင်း ဝယ်သွားလို့ Rebalancing အလိုလို ဖြစ်နေတယ်။"},
+     "apply": "DCA က အချိုးအတိုင်း ဝယ်သွားပေမယ့် ရှိပြီးသား ခွဲဝေမှုကို အလိုလို ပြန်မညှိပေးပါ — ခွဲဝေမှု လွဲသွားရင် Rebalancing သီးသန့် လုပ်ရပါမယ်။"},
     {"cat": "💰 Investing", "title": "Goal-Based Investing — ရည်ရွယ်ချက်နဲ့ Invest လုပ်ခြင်း",
      "body": ["Invest လုပ်တဲ့အခါ \"ဘာအတွက်\" ဆိုတာ သိရမယ် — ကလေးရဲ့ ပညာရေး၊ အိမ်ဝယ်ဖို့၊ အငြိမ်းစားအတွက်လား။ ရည်ရွယ်ချက် မတူရင် Plan မတူဘူး။",
               "ရည်ရွယ်ချက်တစ်ခုချင်းစီကို ခွဲထားပါ — ကလေးအတွက် သီးသန့်၊ Trading အတွက် သီးသန့်။ ရောထားရင် တစ်ခုခုလိုတဲ့အခါ နှစ်ခုလုံး ပျက်တယ်။",
@@ -1521,7 +1521,7 @@ EDU_ARTICLES_EN = [
               "The advantage of an index fund is that it is cheap and gives you diversification automatically. You do not need to pay a fund manager to pick stocks — it just follows the index.",
               "In history, the S&P 500 has returned about 10% a year on average (with ups and downs). Buying an index is less risky than picking a single stock."],
      "takeaway": "If picking a single stock is hard, buy the index — you are buying the whole market.",
-     "apply": "SPCX (S&P 500 Perp) is watched in the candle watch — it is the crypto version of the S&P 500 index."},
+     "apply": "SPCX is not the S&P 500 — it is a SpaceX perpetual. The S&P 500 index itself is shown separately in Tab 2."},
     {"cat": "💰 Investing", "title": "Dividend — What Is a Profit Share?",
      "body": ["A dividend is money a company pays its shareholders from its profit. Just by holding the stock, you can get about 2–4% a year.",
               "If you reinvest the dividend, compounding happens — the dividend buys new shares, and the new shares pay more dividends.",
@@ -1551,7 +1551,7 @@ EDU_ARTICLES_EN = [
               "Rebalancing means bringing the split back to the original — sell a little of the asset that rose and buy the one that fell. That automatically becomes \"sell when expensive, buy when cheap\".",
               "How often should you do it? Check once every 3 months or 6 months. There is no need to do it every day."],
      "takeaway": "Rebalancing automatically carries out the rule \"sell what rose, buy what fell\".",
-     "apply": "Because DCA buys every day in the set proportions, rebalancing happens automatically."},
+     "apply": "DCA buys in set proportions, but it does not automatically restore your existing allocation — if the split drifts, you still need to rebalance."},
     {"cat": "💰 Investing", "title": "Goal-Based Investing — Investing With a Purpose",
      "body": ["When you invest, you need to know \"what for\" — a child's education, buying a house, retirement? If the purpose is different, the plan is different.",
               "Keep each purpose separate — one for a child, one for trading. If you mix them, when one is needed, both are ruined.",
@@ -1879,6 +1879,9 @@ with tabs[5]:
                              "⚠️ Margin is over 50% of your balance — the position is large, be careful."))
             st.caption(t("💡 Quantity ကို Exchange ရဲ့ Step Size အတိုင်း အောက်ကို ချပြီး ရိုက်ပါ (ဥပမာ 0.0123 → 0.012)။ Fee (ကော်မရှင်) မပါဝင်သေးပါ။",
                          "💡 Round the quantity DOWN to the exchange's step size (e.g. 0.0123 → 0.012). Trading fees are not included."))
+            if ls_pair in FX_PAIRS:
+                st.caption(t(f"💱 Forex အတွက် Quantity က Base Currency Unit ပါ — Standard Lot = Quantity ÷ 100,000 ≈ {qty / 100000:.3f} lot။ Position Value / Margin က ခန့်မှန်းချက်သာ (Quote Currency ပြောင်းနှုန်း မပါပါ) — Broker ရဲ့ Lot နဲ့ Margin ကို MT5 မှာ ပြန်စစ်ပါ။",
+                             f"💱 For Forex, quantity is in base-currency units — standard lots = quantity ÷ 100,000 ≈ {qty / 100000:.3f} lot. Position value / margin are approximations only (no quote-currency conversion) — re-check lot and margin in MT5."))
 
 # Financial Literacy lessons (Tab 8) — 24 lessons, 8 per level.
 # Each: level, title, body (3 short paragraphs), takeaway, apply.
@@ -1962,7 +1965,7 @@ FIN_LESSONS = [
               "ရွှေက တန်ဖိုး ထိန်းတဲ့ ပစ္စည်း — ဈေး တက်တာ နှေးတယ်၊ ဒါပေမဲ့ အကျပ်အတည်း ချိန်မှာ တန်ဖိုး မပျောက်ဘူး။ Crypto က အသစ်၊ အတက်အကျ အကြီးဆုံး — အမြတ် များနိုင်သလို တစ်ဝက် ကျသွားတာလည်း ဖြစ်နိုင်တယ်။",
               "အမျိုးအစားတိုင်းမှာ သူ့နေရာနဲ့သူ ရှိတယ် — အရေးကြီးတာ တစ်ခုတည်းကို အားကိုးတာ မဟုတ်ဘဲ ကိုယ့်အသက်၊ ပန်းတိုင်၊ Risk ခံနိုင်ရည်နဲ့ ကိုက်အောင် ခွဲထားဖို့ပါ။"],
      "takeaway": "ပိုင်ဆိုင်မှု တစ်ခုချင်းစီက ကိရိယာတစ်မျိုးပါ — ဘယ်ကိရိယာကို ဘယ်အလုပ်မှာ သုံးမလဲ သိဖို့လိုတယ်။",
-     "apply": "Tab 2 မှာ S&P 500 (SPCX) နဲ့ ရွှေဈေး နေ့တိုင်း ကြည့်နေတာ — အဲဒါတွေက ကိုယ့် Portfolio ရဲ့ အစိတ်အပိုင်းတွေပဲ။"},
+     "apply": "Tab 2 မှာ S&P 500 နဲ့ ရွှေဈေး နေ့တိုင်း ကြည့်နေတာ — အဲဒါတွေက ကိုယ့် Portfolio ရဲ့ အစိတ်အပိုင်းတွေပဲ။ (SPCX ကတော့ S&P 500 မဟုတ်၊ SpaceX Perp ပါ)"},
     {"level": "inter", "title": "အခွန် အခြေခံ — အခွန်က Return ကို စားတယ်",
      "body": ["အခွန်ဆိုတာ ရင်းနှီးမြှုပ်နှံမှု Return ရဲ့ အစိတ်အပိုင်းတစ်ခုကို ယူသွားတာပါ။ အမြတ် 20% ရပြီး အခွန် 10% ပေးရရင် လက်ထဲ 18% ပဲ ကျန်တယ်။ ဒါကြောင့် ရင်းနှီးမြှုပ်နှံမှု ဆုံးဖြတ်တိုင်း အခွန်ပြီးတဲ့ Return (After-tax Return) ကို တွက်ပါ။",
               "မြန်မာပြည်မှာ ပုဂ္ဂိုလ် ရင်းနှီးမြှုပ်နှံသူတွေအတွက် အရင်းအနှီး အမြတ် အခွန် စနစ်က ရှင်းလင်းမှု မရှိသေးဘူး — ဒါပေမဲ့ ဝယ်ဈေး၊ ရောင်းဈေး၊ ရက်စွဲ မှတ်တမ်း ထားတာက အမြဲ မှန်တယ်။ ဥပဒေ ပြောင်းရင် မှတ်တမ်း ရှိမှ အဆင်ပြေမယ်။",
@@ -2116,7 +2119,7 @@ FIN_LESSONS_EN = [
               "Gold is a store of value — its price rises slowly, but in a crisis its value does not vanish. Crypto is the newest and most volatile — it can earn a lot, but it can also fall by half.",
               "Every type has its place — what matters is not relying on one alone, but splitting according to your age, your goals and how much risk you can bear."],
      "takeaway": "Each asset is a different tool — you need to know which tool to use for which job.",
-     "apply": "In Tab 2 you look at the S&P 500 (SPCX) and the gold price every day — those are parts of your portfolio."},
+     "apply": "In Tab 2 you look at the S&P 500 and the gold price every day — those are parts of your portfolio. (SPCX is a SpaceX perpetual, not the S&P 500.)"},
     {"level": "inter", "title": "Tax Basics — Tax Eats Your Return",
      "body": ["Tax takes a part of your investment return. If you earn 20% and pay 10% tax, only 18% stays in your hand. That is why for every investment decision you should calculate the after-tax return.",
               "In Myanmar the capital gains tax system for individual investors is still not clear — but keeping records of buy price, sell price and date is always right. If the law changes, having records will make things easier.",
@@ -2811,8 +2814,8 @@ with tabs[2]:
                            "**🤖 AI view / suggestion:** " + _ai_trend_en + " " + _ai_watch_en))
                 st.caption(t("ဒါက အကြံပြုချက်သာ — Entry/SL/TP ဈေးအတိအကျ မပေးပါ။ ဝင်မဝင်ကို ကိုယ်တိုင်ဆုံးဖြတ်ပါ။",
                              "This is a suggestion only — no exact entry, stop-loss or take-profit prices are given. You decide whether to enter."))
-                st.write(t("**စောင့်ကြည့်ရမယ့် အချက်:** ကိုယ့် S/R Zone နဲ့ တိုက်ဆိုင်စစ်ပါ၊ Tab 2 မှာ ဒီနေ့ အရေးကြီး သတင်း (CPI / FOMC / NFP) ရှိမရှိ ကြည့်ပါ၊ London (13:30) / NY (19:30) Session မှာ ဈေးဘယ်လို တုံ့ပြန်လဲ စောင့်ပါ။",
-                           "**What to watch:** check against your own S/R zones, check Tab 2 for any high-impact news today (CPI / FOMC / NFP), and watch how price reacts in the London (13:30) / NY (19:30) sessions."))
+                st.write(t("**စောင့်ကြည့်ရမယ့် အချက်:** ကိုယ့် S/R Zone နဲ့ တိုက်ဆိုင်စစ်ပါ၊ Tab 2 မှာ ဒီနေ့ အရေးကြီး သတင်း (CPI / FOMC / NFP) ရှိမရှိ ကြည့်ပါ၊ London / NY Killzone (ရာသီအလိုက် အချိန်ရွေ့တယ်) မှာ ဈေးဘယ်လို တုံ့ပြန်လဲ စောင့်ပါ။",
+                           "**What to watch:** check against your own S/R zones, check Tab 2 for any high-impact news today (CPI / FOMC / NFP), and watch how price reacts in the London / NY killzones (times shift with daylight saving)."))
                 st.markdown("---")
         else:
             st.info(t("📭 ဒီနေ့ Checklist ပြည့်စုံတဲ့ (6/7 အထက်) Setup မရှိဘူး — မဝင်တာက အကောင်းဆုံး ဆုံးဖြတ်ချက်ပါ။ မနက်ဖြန် ပြန်စစ်ပါ။",
@@ -2879,8 +2882,8 @@ with tabs[2]:
         st.caption(t("အဆင့်တွေ: ⏳ Zone စောင့် → 🟡 Zone ထဲရောက်/Sweep စောင့် → 🟡 Sweep ပြီး MSS စောင့် → ✅ MSS Confirm = Setup Ready။ Data က ၅ မိနစ် Cache နဲ့ ပြတယ်။",
                      "Stages: ⏳ waiting for zone → 🟡 in zone, waiting for sweep → 🟡 sweep done, waiting for MSS → ✅ MSS confirmed = setup ready. Data is cached for 5 minutes."))
     st.subheader(t("✅ ကိုယ်တိုင်စစ်ရန် — App က အလိုလို မစစ်နိုင်တာတွေ", "✅ Check yourself — what the app cannot check"))
-    st.write(t("• ကိုယ့် **S/R Zone** တွေ — ဈေးက Zone နားမှာ ရှိလား၊ Zone ကို ဖောက်ပြီးပြီလား\n• **Tab 2 သတင်း** — ဒီနေ့ CPI / FOMC / NFP လို အရေးကြီး Event ရှိလား\n• **Session အချိန်** — London 13:30 / NY 19:30 Killzone မှာ ဝင်မလား\n• **စိတ်အခြေအနေ** — စိတ်အေးနေလား၊ အရှုံးကို လက်ခံနိုင်လား (Tab 4 ကြည့်ပါ)",
-               "• Your own **S/R zones** — is price at a zone, or has it broken one?\n• **Tab 2 news** — any high-impact event today (CPI / FOMC / NFP)?\n• **Session timing** — entering in the London 13:30 / NY 19:30 killzone?\n• **Mindset** — calm, and able to accept a loss? (see Tab 4)"))
+    st.write(t("• ကိုယ့် **S/R Zone** တွေ — ဈေးက Zone နားမှာ ရှိလား၊ Zone ကို ဖောက်ပြီးပြီလား\n• **Tab 2 သတင်း** — ဒီနေ့ CPI / FOMC / NFP လို အရေးကြီး Event ရှိလား\n• **Session အချိန်** — London / NY Killzone (ရာသီအလိုက် အချိန်ရွေ့တယ်) မှာ ဝင်မလား\n• **စိတ်အခြေအနေ** — စိတ်အေးနေလား၊ အရှုံးကို လက်ခံနိုင်လား (Tab 4 ကြည့်ပါ)",
+               "• Your own **S/R zones** — is price at a zone, or has it broken one?\n• **Tab 2 news** — any high-impact event today (CPI / FOMC / NFP)?\n• **Session timing** — entering in the London / NY killzone (times shift with daylight saving)?\n• **Mindset** — calm, and able to accept a loss? (see Tab 4)"))
     st.subheader(t("🛡️ Risk Management + Psychology သတိပေးချက်", "🛡️ Risk Management + Psychology reminder"))
     st.write(t("• Risk တစ်ကြိမ်ကို **1%** ပဲ — ဥပမာ $1,000 Account ဆို $10 (Tab 6 Lot Size Calculator နဲ့ တွက်ပါ)\n• **R:R အနည်းဆုံး 1:2** — 1:2 မပြည့်ရင် မဝင်တာ ပိုကောင်းတယ်\n• **တစ်ကြိမ်မှာ Position တစ်ခု** ပဲ — တစ်နေ့ **အများဆုံး 1 Trade**\n• **တစ်နေ့ အရှုံး ၂ ကြိမ်** ပြည့်ရင် ရပ်ပါ — **Stop Loss ကို ဘယ်တော့မှ မရွှေ့ပါနဲ့**\n• အရှုံးခံရင် စိတ်မပူပါနဲ့ — Loss တစ်ခုက Plan ရဲ့ အစိတ်အပိုင်းပါ၊ Revenge Trade မလုပ်ပါနဲ့",
                "• Risk only **1%** per trade — e.g. on a $1,000 account that's $10 (size it in Tab 6)\n• **R:R at least 1:2** — if it doesn't reach 1:2, skipping is better\n• **One position at a time** — at most **1 trade a day**\n• Stop after **2 losses in a day** — and **never move your stop-loss**\n• A loss is part of the plan, not a failure — no revenge trading"))
