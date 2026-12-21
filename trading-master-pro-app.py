@@ -650,9 +650,723 @@ def fmt_p(p):
         return f"${p:,.2f}"
     return f"${p:,.4f}"
 
+# ==========================================
+# Rule illustrations (Tab 1) — one small code-drawn SVG diagram per
+# rule bullet, beside the bullet on wide screens / below it on phones
+# (Streamlit columns stack). Diagrams are sample scenes only: they are
+# not live prices and not entry advice. Labels switch with the app
+# language; technical terms stay in English in both languages.
+# ==========================================
+from html import escape as _esc
+
+_RBG, _RFG, _RGR, _RRD = "#0e1117", "#e6edf3", "#26a69a", "#ef5350"
+_RBL, _RYL, _RGY = "#42a5f5", "#ffca28", "#8b949e"
+
+def _ry(p):
+    """Price level 0..10 -> SVG y (higher price = higher on screen)."""
+    return 168 - 15 * p
+
+def _rt(x, y, s, color=_RFG, size=11, anchor="middle", weight="bold"):
+    return (f'<text x="{x}" y="{y}" fill="{color}" font-size="{size}" '
+            f'font-weight="{weight}" text-anchor="{anchor}" '
+            f'font-family="Noto Sans Myanmar, Myanmar Text, sans-serif">{_esc(str(s))}</text>')
+
+def _rc(x, o, h, l, c, w=15):
+    col = _RGR if c >= o else _RRD
+    top, bot = _ry(max(o, c)), _ry(min(o, c))
+    return (f'<line x1="{x}" y1="{_ry(h)}" x2="{x}" y2="{_ry(l)}" stroke="{col}" stroke-width="2.4"/>'
+            f'<rect x="{x - w / 2}" y="{top}" width="{w}" height="{max(bot - top, 2.5)}" fill="{col}"/>')
+
+def _rcs(data, x0=42, step=34, w=15):
+    return "".join(_rc(x0 + i * step, *d, w=w) for i, d in enumerate(data))
+
+def _rline(pts, color=_RFG, width=2.4, dash=""):
+    p = " ".join(f"{x},{_ry(v)}" for x, v in pts)
+    d = f' stroke-dasharray="{dash}"' if dash else ""
+    return f'<polyline points="{p}" fill="none" stroke="{color}" stroke-width="{width}"{d}/>'
+
+def _rdots(pts, color=_RFG):
+    return "".join(f'<circle cx="{x}" cy="{_ry(v)}" r="3.2" fill="{color}"/>' for x, v in pts)
+
+def _rzone(p1, p2, color, label="", lx=170, x1=14, x2=326, opacity=0.22):
+    y1, y2 = _ry(max(p1, p2)), _ry(min(p1, p2))
+    s = (f'<rect x="{x1}" y="{y1}" width="{x2 - x1}" height="{y2 - y1}" '
+         f'fill="{color}" fill-opacity="{opacity}"/>')
+    if label:
+        s += _rt(lx, y1 - 4, label, color, 10.5)
+    return s
+
+def _rhline(p, color=_RYL, dash="6 4", x1=14, x2=326, width=1.8):
+    d = f' stroke-dasharray="{dash}"' if dash else ""
+    return (f'<line x1="{x1}" y1="{_ry(p)}" x2="{x2}" y2="{_ry(p)}" '
+            f'stroke="{color}" stroke-width="{width}"{d}/>')
+
+def _rarrow(x1, p1, x2, p2, color=_RYL, width=2.6):
+    import math
+    y1, y2 = _ry(p1), _ry(p2)
+    ang = math.atan2(y2 - y1, x2 - x1)
+    hx = x2 - 10 * math.cos(ang - 0.45); hy = y2 - 10 * math.sin(ang - 0.45)
+    hx2 = x2 - 10 * math.cos(ang + 0.45); hy2 = y2 - 10 * math.sin(ang + 0.45)
+    return (f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{color}" stroke-width="{width}"/>'
+            f'<polyline points="{hx},{hy} {x2},{y2} {hx2},{hy2}" fill="none" '
+            f'stroke="{color}" stroke-width="{width}"/>')
+
+def _rx(x, p, s=11):
+    y = _ry(p)
+    return (f'<line x1="{x-s}" y1="{y-s}" x2="{x+s}" y2="{y+s}" stroke="{_RRD}" stroke-width="3.4"/>'
+            f'<line x1="{x-s}" y1="{y+s}" x2="{x+s}" y2="{y-s}" stroke="{_RRD}" stroke-width="3.4"/>')
+
+def _rcheck(x, p, s=12):
+    y = _ry(p)
+    return (f'<polyline points="{x-s},{y} {x-s/3},{y+s*0.8} {x+s},{y-s}" fill="none" '
+            f'stroke="{_RGR}" stroke-width="3.6"/>')
+
+def _rbox(x, y, w, h, label, color=_RBL, size=12, fill_opacity=0.16):
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="7" fill="{color}" '
+            f'fill-opacity="{fill_opacity}" stroke="{color}" stroke-width="1.8"/>'
+            + _rt(x + w / 2, y + h / 2 + 4.5, label, _RFG, size))
+
+def _rclock(x, p, r=15):
+    y = _ry(p)
+    return (f'<circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="{_RYL}" stroke-width="2.6"/>'
+            f'<polyline points="{x},{y} {x},{y-r+4} {x},{y} {x+r-5},{y+3}" fill="none" '
+            f'stroke="{_RYL}" stroke-width="2.4"/>')
+
+def _rsvg(title, inner):
+    grid = "".join(
+        f'<line x1="14" y1="{_ry(p)}" x2="326" y2="{_ry(p)}" stroke="{_RGY}" '
+        f'stroke-opacity="0.14" stroke-width="1"/>' for p in (2, 4, 6, 8))
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 190" '
+            'width="100%" role="img">'
+            f'<rect x="0" y="0" width="340" height="190" rx="10" fill="{_RBG}"/>'
+            + grid + _rt(16, 20, title, _RFG, 12.5, anchor="start") + inner + "</svg>")
+
+def _rl(mm, mm_text, en_text):
+    return mm_text if mm else en_text
+
+# ---- shared scenes -------------------------------------------------
+def _sc_ma200(mm):
+    s = _rline([(20, 4.6), (160, 5.4)], _RBL, 3)
+    s += _rcs([(6.2,6.7,5.9,6.5),(6.5,7.1,6.3,6.9),(6.9,7.5,6.7,7.3)], x0=48, step=38)
+    s += _rt(90, _ry(8.15), "MA200 " + _rl(mm, "အပေါ် = Long", "above = Long"), _RGR, 11)
+    s += f'<line x1="170" y1="34" x2="170" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
+    s += _rline([(180, 5.4), (320, 4.6)], _RBL, 3)
+    s += _rcs([(3.8,4.1,3.2,3.4),(3.4,3.7,2.7,2.9),(2.9,3.2,2.2,2.4)], x0=212, step=38)
+    s += _rt(250, _ry(8.15), "MA200 " + _rl(mm, "အောက် = Short", "below = Short"), _RRD, 11)
+    return _rsvg("MA200 Trend Bias", s)
+
+def _sc_sr_ahead(mm, short=False):
+    s = _rzone(7.4, 8.1, _RRD, "Resistance", lx=258)
+    s += _rcs([(3.4,3.9,3.1,3.7),(3.7,4.4,3.5,4.2),(4.2,4.9,4.0,4.7)], x0=52, step=40)
+    s += _rarrow(168, 4.8, 238, 7.15, _RYL)
+    s += _rx(258, 7.75)
+    s += _rhline(9.2, _RGR, dash="6 4", x1=190, x2=322)
+    s += _rt(256, _ry(9.55), "Target", _RGR, 11)
+    s += _rt(120, _ry(1.55), _rl(mm, "S/R ပိတ်နေရင် မဝင်ပါနဲ့", "S/R ahead = do not enter"), _RRD, 11.5)
+    return _rsvg(_rl(mm, "ရှေ့မှာ S/R ပိတ်နေခြင်း", "S/R Blocking the Target"), s)
+
+def _sc_hammer(mm):
+    s = _rzone(1.7, 2.3, _RGR, "Support", lx=64)
+    s += _rcs([(8.4,8.6,7.5,7.7),(7.7,7.9,6.7,6.9),(6.9,7.1,5.8,6.0),
+               (6.0,6.2,5.0,5.2),(5.2,5.45,2.05,5.35),(5.35,6.3,5.25,6.15)], x0=44, step=40)
+    s += _rarrow(252, 7.8, 208, 2.5)
+    s += _rt(268, _ry(8.35), _rl(mm, "အောက်မြီး >= Body ၂ ဆ", "lower wick >= 2× body"), _RYL, 10.5)
+    s += _rhline(1.75, _RRD, x1=150, x2=310)
+    s += _rt(292, _ry(2.05), "SL", _RRD, 11)
+    return _rsvg("Hammer", s)
+
+def _sc_shooting(mm):
+    s = _rzone(7.7, 8.3, _RRD, "Resistance", lx=78)
+    s += _rcs([(1.8,2.7,1.6,2.5),(2.5,3.4,2.3,3.2),(3.2,4.1,3.0,3.9),
+               (3.9,4.8,3.7,4.6),(4.65,7.95,4.55,4.8),(4.8,5.0,3.9,4.05)], x0=44, step=40)
+    s += _rarrow(252, 2.4, 208, 7.5)
+    s += _rt(268, _ry(1.75), _rl(mm, "အပေါ်မြီး >= Body ၂ ဆ", "upper wick >= 2× body"), _RYL, 10.5)
+    s += _rhline(8.25, _RRD, x1=150, x2=310)
+    s += _rt(292, _ry(8.72), "SL", _RRD, 11)
+    return _rsvg("Shooting Star", s)
+
+def _sc_engulf(mm, bullish=True):
+    if bullish:
+        data = [(8.2,8.45,6.9,7.15),(7.15,7.4,5.9,6.15),(6.15,6.4,4.9,5.15),
+                (5.15,5.4,3.9,4.15),(4.05,5.65,3.9,5.5),(5.5,6.9,5.35,6.7)]
+        title, lab = "Bullish Engulfing", _rl(mm, "အစိမ်း Body က အနီကို အပြည့်ငုံ", "green body engulfs red body")
+        ax_, ap = 244, 5.5
+    else:
+        data = [(1.9,3.2,1.7,3.0),(3.0,4.3,2.85,4.1),(4.1,5.4,3.95,5.2),
+                (5.2,6.5,5.05,6.3),(6.4,6.55,5.0,5.15),(5.15,5.3,3.9,4.05)]
+        title, lab = "Bearish Engulfing", _rl(mm, "အနီ Body က အစိမ်းကို အပြည့်ငုံ", "red body engulfs green body")
+        ax_, ap = 244, 5.15
+    s = _rcs(data, x0=48, step=42, w=20)
+    s += _rarrow(300, 8.6 if bullish else 8.6, ax_, ap + 0.25)
+    s += _rt(238, _ry(9.15), lab, _RYL, 10)
+    return _rsvg(title, s)
+
+def _sc_ob(mm, bullish=True):
+    if bullish:
+        s = _rzone(2.2, 3.7, _RBL, "Bullish OB", lx=58)
+        s += _rcs([(6.4,6.6,5.5,5.7),(5.7,5.9,4.7,4.9),(4.9,5.1,3.8,4.0),
+                   (4.0,4.15,2.45,2.65),(2.65,5.4,2.55,5.25),(5.25,6.8,5.15,6.6),
+                   (6.6,6.8,3.35,3.6),(3.6,5.2,3.5,5.0)], x0=40, step=36)
+        s += _rt(232, _ry(8.6), _rl(mm, "အတက်မစခင် နောက်ဆုံး အကျ", "last down candle before move up"), _RYL, 10)
+        s += _rarrow(170, 8.15, 148, 4.3)
+        s += _rt(272, _ry(2.0), _rl(mm, "ပြန်လာထိ = ဝယ်ရန် Zone", "return = buy zone"), _RGR, 10)
+        return _rsvg("Bullish Order Block", s)
+    s = _rzone(6.3, 7.8, _RBL, "Bearish OB", lx=58)
+    s += _rcs([(3.6,4.5,3.4,4.3),(4.3,5.2,4.1,5.0),(5.0,5.9,4.8,5.7),
+               (5.7,7.55,5.55,7.35),(7.35,7.45,4.6,4.75),(4.75,4.85,3.2,3.4),
+               (3.4,6.65,3.3,6.4),(6.4,6.5,4.9,5.05)], x0=40, step=36)
+    s += _rt(232, _ry(9.3), _rl(mm, "အကျမစခင် နောက်ဆုံး အတက်", "last up candle before move down"), _RYL, 10)
+    s += _rarrow(170, 8.85, 148, 5.9)
+    s += _rt(272, _ry(8.25), _rl(mm, "ပြန်လာထိ = ရောင်းရန် Zone", "return = sell zone"), _RRD, 10)
+    return _rsvg("Bearish Order Block", s)
+
+def _sc_ob_fvg(mm):
+    s = _rzone(2.2, 3.7, _RBL, "OB", lx=34)
+    s += _rzone(3.85, 4.55, _RYL, "FVG", lx=34, opacity=0.3)
+    s += _rcs([(6.2,6.4,5.3,5.5),(5.5,5.7,4.5,4.7),(4.7,4.85,3.7,3.9),
+               (3.9,4.05,2.45,2.65),(2.65,5.6,2.55,5.45),(5.45,7.0,5.35,6.85),
+               (6.85,7.0,4.05,4.3),(4.3,6.0,4.2,5.8)], x0=52, step=36)
+    s += _rt(232, _ry(8.7), _rl(mm, "OB + FVG ပေါင်းတဲ့နေရာ", "OB + FVG together"), _RYL, 11)
+    s += _rt(232, _ry(7.95), _rl(mm, "= Entry Zone အကောင်းဆုံး", "= best entry zone"), _RGR, 11)
+    s += _rarrow(252, 7.45, 262, 4.7)
+    return _rsvg("OB + FVG", s)
+
+def _sc_sweep(mm):
+    s = _rhline(7.6, _RYL, x1=30, x2=300)
+    s += _rt(96, _ry(8.05), "Equal Highs / SL", _RYL, 11)
+    s += _rcs([(6.1,7.6,5.9,7.35),(6.5,7.6,6.3,7.35),(6.6,8.55,6.45,6.1),
+               (6.1,6.3,4.9,5.1),(5.1,5.3,3.9,4.1)], x0=62, step=44, w=18)
+    s += _rarrow(196, 8.9, 150, 8.35)
+    s += _rt(248, _ry(9.25), _rl(mm, "မြီးနဲ့ ဖောက်ယူ", "wick grabs SL"), _RYL, 11)
+    s += _rt(262, _ry(5.9), _rl(mm, "Body ပြန်ဝင် -> အကျ", "body back in -> down"), _RRD, 11)
+    s += _rarrow(282, 5.35, 282, 3.6, _RRD)
+    return _rsvg("Liquidity Sweep", s)
+
+def _sc_choch(mm):
+    pts = [(36,2.2),(84,5.4),(124,3.8),(172,6.8),(212,5.2),(260,8.4),(300,6.4)]
+    s = _rline(pts) + _rdots(pts)
+    for lab, x, p in [("HH",84,5.9),("HL",124,3.25),("HH",172,7.3),("HL",212,4.65),("HH = BOS",260,8.95)]:
+        s += _rt(x, _ry(p), lab, _RGR, 10.5)
+    s += _rhline(6.4, _RYL, x1=250, x2=326)
+    s += _rline([(300,6.4),(322,4.7)], _RRD, 3)
+    s += _rt(272, _ry(3.55), _rl(mm, "HL အောက် ပိတ် = CHOCH", "close below HL = CHOCH"), _RRD, 10.5)
+    return _rsvg("CHOCH", s)
+
+def _sc_premium(mm, mode="map"):
+    s = _rzone(5.0, 9.3, _RRD, "", opacity=0.16)
+    s += _rzone(0.9, 5.0, _RGR, "", opacity=0.16)
+    s += _rhline(5.0, _RYL, dash="", width=2.4)
+    s += _rt(170, _ry(8.55), "Premium — " + _rl(mm, "ဈေးကြီး (ရောင်းရန်)", "expensive (sell)"), _RRD, 12)
+    s += _rt(170, _ry(5.45), "Equilibrium 50%", _RYL, 11)
+    s += _rt(170, _ry(2.1), "Discount — " + _rl(mm, "ဈေးပေါ (ဝယ်ရန်)", "cheap (buy)"), _RGR, 12)
+    if mode == "rule":
+        s += _rx(62, 7.1); s += _rt(112, _ry(7.1), _rl(mm, "မဝယ်ပါနဲ့", "never buy"), _RRD, 11, anchor="start")
+        s += _rx(62, 3.4); s += _rt(112, _ry(3.4), _rl(mm, "မရောင်းပါနဲ့", "never sell"), _RRD, 11, anchor="start")
+        s += _rcheck(262, 7.1); s += _rcheck(262, 3.4)
+    return _rsvg("Premium / Discount", s)
+
+def _sc_timeline(mm, mode="killzone"):
+    # x axis = Yangon time 05:30 .. 22:00 mapped to 24..316
+    def tx(h):
+        return 24 + (h - 5.5) / 16.5 * 292
+    s = f'<line x1="24" y1="105" x2="316" y2="105" stroke="{_RGY}" stroke-width="2.4"/>'
+    for h, lab in [(5.5,"05:30"),(13.5,"13:30"),(18.5,"18:30"),(21.5,"21:30")]:
+        s += f'<line x1="{tx(h)}" y1="98" x2="{tx(h)}" y2="112" stroke="{_RGY}" stroke-width="2"/>'
+        s += _rt(tx(h), 130, lab, _RGY, 10)
+    s += _rbox(tx(5.5), 58, tx(13.5)-tx(5.5), 34, "Asia", _RGY, 11)
+    s += _rbox(tx(13.5), 58, tx(16.5)-tx(13.5), 34, "London", _RBL, 10.5)
+    s += _rbox(tx(18.5), 58, tx(21.5)-tx(18.5), 34, "New York", _RYL, 10.5)
+    if mode == "killzone":
+        s += _rt(170, 152, _rl(mm, "ဆောင်း 13:30–16:30 / 18:30–21:30 - နွေ ၁ နာရီ စော",
+                               "winter 13:30–16:30 / 18:30–21:30 - summer 1h earlier"), _RYL, 10)
+        s += _rt(170, 170, _rl(mm, "Volatility အများဆုံး အချိန်", "most volatile times"), _RFG, 10.5)
+    elif mode == "entries":
+        s += _rx(tx(9.5), 3.1); s += _rcheck(tx(15), 3.1); s += _rcheck(tx(20), 3.1)
+        s += _rt(170, 168, _rl(mm, "Killzone မှာ Entry ရှာပါ", "look for entries in killzones"), _RGR, 11)
+    else:  # news
+        s += _rt(tx(15), 44, "CPI / FOMC / NFP", _RRD, 11)
+        s += _rx(tx(15), 3.1); s += _rx(tx(20), 3.1)
+        s += _rt(170, 168, _rl(mm, "သတင်းကြီးချိန် မဝင်ပါနဲ့", "no entry around big news"), _RRD, 11.5)
+    return _rsvg("Session / Killzone (Yangon)", s)
+
+# ---- individual scenes ---------------------------------------------
+def _d(mm, key):
+    L = lambda a, b: _rl(mm, a, b)
+    if key == "pa_trend": return _sc_ma200(mm)
+    if key == "pa_tf":
+        s = _rbox(18, 62, 88, 52, "D1", _RBL, 17) + _rbox(126, 62, 88, 52, "H4", _RYL, 17) + _rbox(234, 62, 88, 52, "H1", _RGR, 17)
+        s += _rarrow(108, 5.15, 124, 5.15); s += _rarrow(216, 5.15, 232, 5.15)
+        s += _rt(62, 140, L("Direction", "Direction"), _RBL, 11)
+        s += _rt(170, 140, "Setup", _RYL, 11)
+        s += _rt(278, 140, "Entry Timing", _RGR, 11)
+        s += _rt(170, 166, L("အကြီးကနေ အသေးသို့", "big timeframe to small"), _RGY, 10.5)
+        return _rsvg("D1 -> H4 -> H1", s)
+    if key == "pa_sr_entry":
+        s = _rzone(7.6, 8.2, _RRD, "Resistance", lx=250) + _rzone(1.8, 2.4, _RGR, "Support", lx=48)
+        s += _rcs([(3.4,3.7,2.15,3.55),(3.55,4.9,3.45,4.7)], x0=70, step=42, w=20)
+        s += _rarrow(132, 4.4, 132, 6.1, _RGR); s += _rt(132, _ry(6.55), "Long", _RGR, 11)
+        s += _rcs([(6.9,7.1,5.7,5.9),(5.9,6.1,4.7,4.9)], x0=216, step=42, w=20)
+        s += _rarrow(278, 5.1, 278, 3.4, _RRD); s += _rt(278, _ry(2.95), "Short", _RRD, 11)
+        s += _rx(182, 5.0); s += _rt(182, _ry(4.15), L("အလယ် မဝင်ပါနဲ့", "never mid-range"), _RRD, 10.5)
+        return _rsvg(L("S/R နားမှာပဲ ဝင်ပါ", "Enter Only Near S/R"), s)
+    if key == "pa_close":
+        s = _rc(80, 4.0, 7.6, 3.8, 6.2, w=26)
+        s += f'<rect x="67" y="{_ry(7.6)}" width="26" height="{_ry(3.8)-_ry(7.6)}" fill="none" stroke="{_RYL}" stroke-width="2" stroke-dasharray="5 4"/>'
+        s += _rclock(80, 8.85)
+        s += _rt(80, _ry(1.7), L("မပိတ်သေး = မဝင်ပါနဲ့", "forming = do not enter"), _RRD, 11)
+        s += _rx(132, 5.2)
+        s += _rcs([(3.6,3.9,2.9,3.1),(3.1,6.0,2.95,5.85),(5.85,6.9,5.7,6.7)], x0=196, step=42, w=20)
+        s += _rcheck(282, 8.5)
+        s += _rt(238, _ry(1.7), L("ပိတ်ပြီးမှ ဝင်ပါ", "enter after the close"), _RGR, 11)
+        return _rsvg(L("Candle ပိတ်ပြီးမှ", "Wait for the Close"), s)
+    if key == "pa_confluence":
+        s = _rzone(1.9, 2.5, _RGR, "Support", lx=44)
+        s += _rcs([(5.4,5.6,4.5,4.7),(4.7,4.9,3.8,4.0),(4.0,4.25,2.25,3.95),(3.95,5.1,3.85,4.9)], x0=44, step=38)
+        s += _rcheck(150, 7.6); s += _rt(92, _ry(8.6), L("Pattern + S/R = အားကောင်း", "Pattern + S/R = strong"), _RGR, 10.5)
+        s += f'<line x1="196" y1="34" x2="196" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
+        s += _rcs([(5.2,5.45,2.9,5.1)], x0=248, step=38)
+        s += _rt(262, _ry(8.6), L("Pattern တစ်ခုတည်း", "pattern alone"), _RGY, 10.5)
+        s += _rt(262, _ry(7.85), L("= အားနည်း", "= weak"), _RRD, 11)
+        return _rsvg("Confluence", s)
+    if key == "pa_sl":
+        s = _rcs([(6.4,6.6,5.5,5.7),(5.7,5.9,4.8,5.0),(5.0,5.25,2.7,4.95),(4.95,6.1,4.85,5.9)], x0=56, step=44)
+        s += _rhline(2.45, _RRD, x1=30, x2=230); s += _rt(244, _ry(2.45), "SL", _RRD, 12, anchor="start")
+        s += _rt(150, _ry(1.55), L("Pattern Low အောက် SL ထားပါ", "SL below the pattern low"), _RRD, 10.5)
+        s += _rbox(238, 44, 86, 44, "Risk 1–2%", _RYL, 12)
+        s += _rt(150, _ry(8.7), L("High အပေါ်မှာလည်း အလားတူ (Short)", "mirror above the high (short)"), _RGY, 10)
+        return _rsvg("Stop Loss + Risk", s)
+    if key == "pa_sr_ahead": return _sc_sr_ahead(mm)
+    if key == "pa_bias":
+        s = _rbox(24, 52, 118, 46, "D1  up", _RGR, 16) + _rbox(198, 52, 118, 46, "H4  down", _RRD, 16)
+        s += _rclock(170, 3.4); s += _rt(170, _ry(1.75), L("ကွဲနေရင် စောင့်ပါ", "disagree = wait"), _RYL, 12)
+        s += _rt(170, 42, L("Bias ကွဲနေခြင်း", "bias disagreement"), _RGY, 10.5)
+        return _rsvg("D1 vs H4 Bias", s)
+    if key == "sr_what":
+        pts = [(36,3.0),(84,7.2),(128,4.4),(176,7.2),(220,4.6),(268,7.2),(308,5.4)]
+        s = _rhline(7.2, _RRD, x1=40, x2=312) + _rhline(4.5, _RGR, x1=90, x2=270)
+        s += _rline(pts) + _rdots(pts)
+        s += _rt(176, _ry(8.15), L("Swing High / ထိခဲ့တဲ့နေရာ", "swing highs / touched level"), _RRD, 10.5)
+        s += _rt(180, _ry(3.55), L("Swing Low", "swing lows"), _RGR, 10.5)
+        s += _rt(180, _ry(1.5), L("Round Number ဥပမာ $60,000", "round number e.g. $60,000"), _RYL, 10.5)
+        return _rsvg("Support & Resistance", s)
+    if key == "sr_zone":
+        s = _rzone(5.6, 6.9, _RRD, "", opacity=0.25)
+        s += _rcs([(3.4,6.15,3.2,5.9),(4.4,6.7,4.2,6.45),(3.9,6.35,3.7,6.1),(4.9,6.85,4.7,6.6)], x0=64, step=52, w=20)
+        s += _rt(170, _ry(7.7), L("Zone (အကျယ်ရှိ) နဲ့ ဆွဲပါ", "draw a zone with width"), _RRD, 11.5)
+        s += _rt(170, _ry(2.2), L("Zone အကျယ် ~ ဈေး 0.5–1% (ATR 10–25%)", "width ~ 0.5–1% of price (10–25% ATR)"), _RYL, 10)
+        s += _rx(300, 8.8); s += _rt(262, _ry(8.8), L("မျဉ်းတိတိ မဟုတ်", "not an exact line"), _RRD, 10, anchor="end")
+        return _rsvg(L("Zone နဲ့ ဆွဲပါ", "Draw Zones, Not Lines"), s)
+    if key == "sr_touches":
+        s = _rzone(6.8, 7.4, _RRD, "Resistance", lx=282)
+        pts = [(30,4.6),(66,7.1),(100,5.2),(136,7.1),(170,5.4),(206,7.1),(240,5.6),(282,8.6),(314,9.2)]
+        s += _rline(pts) + _rdots(pts)
+        for x, lab in [(66,"1"),(136,"2"),(206,"3+")]:
+            s += _rt(x, _ry(7.95), lab, _RYL, 12)
+        s += _rt(150, _ry(2.6), L("ထိလေ အားကောင်း - ထိများလေ ဖောက်နိုင်", "more touches = stronger, then likelier to break"), _RYL, 10)
+        s += _rarrow(252, 6.2, 292, 8.5, _RGR)
+        return _rsvg(L("ထိတဲ့အကြိမ်ရေ", "Number of Touches"), s)
+    if key == "sr_tf":
+        for i, (lab, hgt, col) in enumerate([("D1 S/R", 92, _RGR), ("H4 S/R", 62, _RYL), ("H1 S/R", 36, _RGY)]):
+            x = 52 + i * 96
+            s = s if i else ""
+            s += f'<rect x="{x}" y="{150-hgt}" width="64" height="{hgt}" fill="{col}" fill-opacity="0.75"/>'
+            s += _rt(x + 32, 168, lab, _RFG, 11.5)
+        s += _rt(170, 40, "D1 > H4 > H1", _RYL, 14)
+        return _rsvg(L("Timeframe ကြီးလေ အားကောင်းလေ", "Bigger Timeframe = Stronger"), s)
+    if key == "sr_role":
+        s = _rzone(5.4, 6.0, _RRD, "", opacity=0.22)
+        pts = [(30,3.4),(70,5.7),(108,4.0),(146,5.7),(184,8.2),(222,5.95),(262,8.6),(306,9.1)]
+        s += _rline(pts) + _rdots(pts)
+        s += _rt(96, _ry(6.85), "Resistance", _RRD, 11)
+        s += _rt(252, _ry(4.55), L("ဖောက်ပြီး Retest = Support", "break + retest = support"), _RGR, 10.5)
+        s += _rt(170, _ry(1.7), L("Support ဖောက်ကျရင် Resistance ဖြစ်သွား (ပြောင်းပြန်)", "broken support becomes resistance (mirror)"), _RGY, 10)
+        return _rsvg("Role Reversal", s)
+    if key == "sr_break":
+        s = _rzone(6.4, 7.0, _RRD, "Resistance", lx=92)
+        s += _rcs([(4.4,8.3,4.25,5.1),(5.1,5.35,4.5,4.7)], x0=66, step=46, w=20)
+        s += _rx(122, 8.55); s += _rt(72, _ry(8.55), L("မြီးပဲ = Fakeout", "wick only = fakeout"), _RRD, 10)
+        s += f'<line x1="176" y1="34" x2="176" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
+        s += _rcs([(5.2,7.9,5.05,7.65),(7.65,8.5,7.45,8.3)], x0=224, step=46, w=20)
+        s += _rcheck(292, 9.0)
+        s += _rt(252, _ry(3.4), L("အပေါ်မှာ ပိတ်မှ ဖောက်တာ", "close beyond = real break"), _RGR, 10.5)
+        return _rsvg(L("Break အတည်ပြုချက်", "Confirm the Break"), s)
+    if key == "sr_fresh":
+        s = _rzone(6.6, 7.3, _RRD, "", x1=18, x2=158, opacity=0.4)
+        s += _rt(88, _ry(8.0), L("Fresh Zone", "fresh zone"), _RGR, 11.5)
+        s += _rt(88, _ry(5.7), L("Order ကျန်သေး = အားကောင်း", "orders left = strong"), _RGR, 10)
+        s += _rcheck(88, 4.3)
+        s += _rzone(6.6, 7.3, _RRD, "", x1=186, x2=326, opacity=0.1)
+        s += _rt(256, _ry(8.0), L("ထိပြီးသား Zone", "much-tested zone"), _RGY, 11.5)
+        s += _rt(256, _ry(3.3), L("အားနည်းလာ", "gets weaker"), _RRD, 10.5)
+        pts = [(196,4.4),(226,6.95),(252,4.8),(280,6.95),(308,5.2)]
+        s += _rline(pts, _RGY, 2) + _rdots(pts, _RGY)
+        return _rsvg(L("Fresh Zone အကောင်းဆုံး", "Fresh Zones Are Best"), s)
+    if key == "sr_ahead": return _sc_sr_ahead(mm, short=True)
+    if key == "ma_bias": return _sc_ma200(mm)
+    if key == "ma_order":
+        s = _rline([(24,7.0),(150,8.4)], _RGR, 3) + _rline([(24,5.8),(150,7.2)], _RYL, 3) + _rline([(24,4.6),(150,6.0)], _RBL, 3)
+        s += _rt(92, _ry(9.3), "MA20>MA50>MA200", _RGR, 10.5)
+        s += _rt(88, _ry(4.35), L("Uptrend အားကောင်း", "strong uptrend"), _RGR, 10.5)
+        s += f'<line x1="176" y1="34" x2="176" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
+        s += _rline([(196,2.6),(318,1.4)], _RGR, 3) + _rline([(196,3.8),(318,2.6)], _RYL, 3) + _rline([(196,5.0),(318,3.8)], _RBL, 3)
+        s += _rt(262, _ry(9.3), "MA20<MA50<MA200", _RRD, 10.5)
+        s += _rt(258, _ry(7.6), L("Downtrend အားကောင်း", "strong downtrend"), _RRD, 10.5)
+        s += _rt(258, _ry(6.55), L("ရောထွေးရင် Range", "tangled = range"), _RGY, 10)
+        return _rsvg("MA Order", s)
+    if key == "ma_slope":
+        s = _rline([(24,3.4),(104,7.6)], _RGR, 3.4) + _rt(64, _ry(8.5), L("တက် = Uptrend", "rising = up"), _RGR, 10.5)
+        s += _rline([(128,7.6),(208,3.4)], _RRD, 3.4) + _rt(168, _ry(8.5), L("ကျ = Downtrend", "falling = down"), _RRD, 10.5)
+        s += _rline([(232,5.5),(318,5.5)], _RGY, 3.4) + _rt(275, _ry(8.5), L("ပြား = Range", "flat = range"), _RGY, 10.5)
+        s += _rt(170, _ry(1.7), L("Slope ပြားရင် MA Signal မယုံပါနဲ့", "flat slope = do not trust MA signals"), _RYL, 10.5)
+        return _rsvg("MA Slope", s)
+    if key == "ma_dynamic":
+        s = _rline([(20,4.2),(320,7.4)], _RBL, 3)
+        s += _rt(52, _ry(3.4), "MA20/50", _RBL, 11)
+        s += _rcs([(7.6,7.9,6.9,7.15),(7.15,7.35,6.35,6.55),(6.55,7.5,6.45,7.3),(7.3,8.4,7.2,8.2)], x0=92, step=44)
+        s += _rarrow(226, 8.7, 180, 6.75, _RGR)
+        s += _rt(252, _ry(9.15), L("MA မှာ ရပ်ပြီး ပြန်တက်", "dip to MA, bounce"), _RGR, 10.5)
+        s += _rcs([(7.9,8.1,6.6,6.8)], x0=292, step=44)
+        s += _rx(292, 5.6); s += _rt(284, _ry(4.65), L("အောက် ပိတ်ရင် အားနည်း", "close below = weak"), _RRD, 9)
+        return _rsvg("MA = Dynamic S/R", s)
+    if key == "ma_cross":
+        s = _rline([(24,4.6),(150,6.8)], _RBL, 3) + _rline([(24,6.6),(84,5.6),(150,7.9)], _RYL, 3)
+        s += _rt(88, _ry(9.1), "Golden Cross", _RGR, 11.5)
+        s += _rt(88, _ry(3.6), "MA50 up MA200", _RYL, 10.5)
+        s += f'<line x1="176" y1="34" x2="176" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
+        s += _rline([(196,6.8),(318,4.6)], _RBL, 3) + _rline([(196,4.4),(256,5.5),(318,3.2)], _RYL, 3)
+        s += _rt(258, _ry(9.1), "Death Cross", _RRD, 11.5)
+        s += _rt(258, _ry(2.15), "MA50 down MA200", _RYL, 10.5)
+        s += _rt(170, _ry(0.95), L("နောက်ကျတဲ့ Signal — အတည်ပြုချက်သာ", "lagging — confirmation only"), _RGY, 10)
+        return _rsvg("Golden / Death Cross", s)
+    if key == "ma_stretched":
+        s = _rline([(20,3.6),(320,5.0)], _RBL, 3) + _rt(58, _ry(2.8), "MA200", _RBL, 11)
+        s += _rcs([(5.6,6.2,5.4,6.0),(6.0,6.9,5.9,6.7),(6.7,7.8,6.6,7.6),(7.6,8.9,7.5,8.7)], x0=92, step=44)
+        s += _rarrow(252, 8.5, 282, 5.6, _RYL)
+        s += _rt(216, _ry(9.55), L("MA နဲ့ အရမ်းဝေး", "stretched far from MA"), _RRD, 11)
+        s += _rt(170, _ry(1.35), L("ပြန်ကျနိုင် (Mean Reversion) — လိုက်မဝင်ပါနဲ့", "can snap back — do not chase"), _RYL, 10.5)
+        return _rsvg(L("ဈေး MA နဲ့ ဝေးနေခြင်း", "Too Far From the MA"), s)
+    if key == "ma_sr":
+        s = _rzone(3.9, 4.7, _RGR, "Support Zone", lx=92)
+        s += _rline([(20,3.7),(320,5.6)], _RBL, 3) + _rt(292, _ry(6.05), "MA200", _RBL, 11)
+        s += _rcs([(7.4,7.7,6.6,6.85),(6.85,7.05,5.9,6.1),(6.1,6.3,4.55,5.95),(5.95,7.2,5.85,7.0),(7.0,8.2,6.9,8.0)], x0=76, step=44)
+        s += _rcheck(286, 8.9)
+        s += _rt(180, _ry(9.35), L("MA200 + S/R = Confluence", "MA200 + S/R = confluence"), _RGR, 10.5)
+        return _rsvg("MA + S/R Confluence", s)
+    if key == "c_hammer": return _sc_hammer(mm)
+    if key == "c_shooting": return _sc_shooting(mm)
+    if key == "c_bull_engulf": return _sc_engulf(mm, True)
+    if key == "c_bear_engulf": return _sc_engulf(mm, False)
+    if key == "c_doji":
+        s = _rcs([(6.8,7.0,5.9,6.1),(6.1,6.3,5.2,5.4)], x0=62, step=44)
+        s += _rc(150, 5.05, 7.3, 2.8, 5.15, w=20)
+        s += _rt(150, _ry(8.15), "Doji", _RYL, 13)
+        s += _rt(150, _ry(1.85), L("Body သေး - မြီးနှစ်ဖက်ရှည် = မပြတ်သေး", "tiny body, long wicks = indecision"), _RYL, 10)
+        s += _rx(212, 5.1)
+        s += _rcs([(5.15,6.2,5.05,6.0)], x0=268, step=44, w=20)
+        s += _rt(268, _ry(7.0), L("နောက် Candle စောင့်", "wait next candle"), _RGR, 10)
+        return _rsvg("Doji", s)
+    if key == "c_location":
+        s = _rzone(2.0, 2.6, _RGR, "Support", lx=88)
+        s += _rcs([(5.6,5.8,4.8,5.0),(5.0,5.25,2.35,4.95),(4.95,6.0,4.85,5.8)], x0=52, step=40)
+        s += _rcheck(150, 7.8); s += _rt(92, _ry(8.75), L("Zone နား = အားကောင်း", "near zone = strong"), _RGR, 10.5)
+        s += f'<line x1="196" y1="34" x2="196" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
+        s += _rcs([(5.4,5.65,3.1,5.35)], x0=256, step=40)
+        s += _rx(256, 7.8); s += _rt(262, _ry(8.75), L("Range အလယ် = လျစ်လျူရှု", "mid-range = ignore"), _RRD, 10.5)
+        return _rsvg(L("နေရာက အရေးအကြီးဆုံး", "Location Matters Most"), s)
+    if key == "c_confirm":
+        s = _rzone(2.2, 2.8, _RGR, "Support", lx=78)
+        s += _rcs([(6.2,6.4,5.3,5.5),(5.5,5.75,2.55,5.45),(5.45,6.6,5.35,6.4),(6.4,7.5,6.3,7.3)], x0=58, step=46)
+        for i, hgt in enumerate([16, 22, 34, 44]):
+            x = 44 + i * 46
+            s += f'<rect x="{x}" y="{172-hgt}" width="20" height="{hgt}" fill="{_RBL}" fill-opacity="0.55"/>'
+        s += _rt(268, _ry(1.15), "Volume up", _RBL, 10)
+        s += _rcheck(262, 8.6)
+        s += _rt(238, _ry(9.45), L("ပိတ်ပြီး ဆက်သွား = အတည်ပြု", "close + follow-through = confirmed"), _RGR, 10)
+        return _rsvg(L("အတည်ပြုချက်", "Confirmation"), s)
+    if key == "c_wick":
+        s = _rc(76, 6.0, 6.35, 2.6, 6.25, w=22)
+        s += _rcheck(132, 7.4)
+        s += _rt(88, _ry(8.5), L("မြီး >= Body ၂ ဆ = ကောင်း", "wick >= 2× body = good"), _RGR, 10.5)
+        s += f'<line x1="182" y1="34" x2="182" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
+        s += _rc(238, 4.2, 6.9, 3.7, 6.6, w=22)
+        s += _rx(300, 7.4)
+        s += _rt(252, _ry(8.5), L("Body ကြီး မြီးသေး = Pattern မဟုတ်", "big body, small wick = no pattern"), _RRD, 9)
+        return _rsvg(L("မြီးအချိုး စစ်ပါ", "Check the Wick Ratio"), s)
+    if key == "c_tf":
+        s = ""
+        for i, (lab, hgt, col) in enumerate([("D1", 104, _RGR), ("H4", 70, _RYL), ("H1", 42, _RGY)]):
+            x = 62 + i * 96
+            s += _rc(x, 2.2, 2.2 + hgt / 15 + 0.5, 1.9, 2.2 + hgt / 15, w=26)
+            s += _rt(x, 172, lab, _RFG, 12)
+        s += _rt(170, 40, "D1 > H4 > H1", _RYL, 14)
+        return _rsvg(L("Timeframe ကြီးလေ အားကောင်းလေ", "Bigger Timeframe = Stronger Pattern"), s)
+    if key == "s_structure":
+        pts = [(24,2.4),(62,5.6),(94,3.9),(132,7.0),(158,5.4)]
+        s = _rline(pts, _RGR) + _rdots(pts, _RGR)
+        s += _rt(92, _ry(8.6), "HH / HL", _RGR, 12); s += _rt(92, _ry(1.45), "Uptrend", _RGR, 11)
+        s += f'<line x1="182" y1="34" x2="182" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
+        pts2 = [(196,8.2),(234,5.2),(266,6.9),(304,3.8),(326,5.2)]
+        s += _rline(pts2, _RRD) + _rdots(pts2, _RRD)
+        s += _rt(262, _ry(9.35), "LH / LL", _RRD, 12); s += _rt(262, _ry(1.45), "Downtrend", _RRD, 11)
+        return _rsvg("Market Structure", s)
+    if key == "s_bos":
+        pts = [(30,2.4),(78,5.8),(118,4.2),(166,7.4),(206,5.8),(262,9.0)]
+        s = _rline(pts) + _rdots(pts)
+        s += _rhline(7.4, _RYL, x1=140, x2=300)
+        s += _rarrow(232, 7.9, 258, 8.85, _RGR)
+        s += _rt(238, _ry(9.7), L("HH အသစ် = BOS", "new HH = BOS"), _RGR, 11)
+        s += _rt(150, _ry(1.5), L("Downtrend မှာ LL အသစ် = BOS (ပြောင်းပြန်)", "in downtrend, new LL = BOS (mirror)"), _RGY, 10)
+        return _rsvg("BOS — Break of Structure", s)
+    if key == "s_choch": return _sc_choch(mm)
+    if key == "s_choch_alone":
+        s = _rbox(20, 56, 132, 50, "CHOCH", _RYL, 15)
+        s += _rx(86, 3.6); s += _rt(86, _ry(2.15), L("တစ်ခုတည်း မယူပါနဲ့", "never alone"), _RRD, 10.5)
+        s += _rt(170, _ry(5.35), "+", _RFG, 20)
+        s += _rbox(196, 40, 126, 34, "Sweep", _RBL, 12)
+        s += _rbox(196, 82, 126, 34, "OB / FVG", _RGR, 12)
+        s += _rcheck(259, 2.9)
+        s += _rt(259, _ry(1.6), L("ပေါင်းအတည်ပြု", "confirm together"), _RGR, 10.5)
+        return _rsvg(L("CHOCH အတည်ပြုချက်", "Confirm the CHOCH"), s)
+    if key == "s_structure_tf":
+        s = _rbox(16, 48, 96, 58, "D1", _RGR, 18) + _rbox(122, 58, 96, 48, "H4", _RYL, 16) + _rbox(228, 68, 96, 38, "H1", _RBL, 14)
+        s += _rt(64, 132, L("Structure ဆွဲ", "draw structure"), _RGR, 10.5)
+        s += _rt(170, 132, L("Structure ဆွဲ", "draw structure"), _RYL, 10.5)
+        s += _rt(276, 132, L("အတည်ပြု", "confirm"), _RBL, 10.5)
+        s += _rt(170, 162, L("Timeframe ကြီးတဲ့ Swing ပိုအရေးကြီး", "bigger-timeframe swings matter more"), _RGY, 10.5)
+        return _rsvg("Structure by Timeframe", s)
+    if key == "s_bos_close":
+        s = _rhline(6.8, _RYL, x1=24, x2=160)
+        s += _rcs([(4.6,8.2,4.45,5.3),(5.3,5.55,4.7,4.9)], x0=62, step=46, w=20)
+        s += _rx(124, 8.7); s += _rt(70, _ry(8.7), L("မြီးပဲ = အတည်မယူ", "wick only = no"), _RRD, 10)
+        s += f'<line x1="182" y1="34" x2="182" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
+        s += _rhline(6.8, _RYL, x1=196, x2=326)
+        s += _rcs([(5.4,7.8,5.25,7.55),(7.55,8.4,7.35,8.2)], x0=232, step=46, w=20)
+        s += _rcheck(300, 9.1)
+        s += _rt(262, _ry(3.6), L("ပိတ်မှ BOS/CHOCH", "close beyond = BOS/CHOCH"), _RGR, 10.5)
+        return _rsvg(L("BOS/CHOCH အတည်ပြုချက်", "Confirm BOS / CHOCH"), s)
+    if key == "l_where":
+        s = _rhline(7.8, _RYL, x1=30, x2=310) + _rhline(2.6, _RYL, x1=30, x2=310)
+        s += _rcs([(6.3,7.8,6.1,7.55),(6.7,7.8,6.5,7.55),(4.2,4.4,2.6,2.85),(5.0,5.2,2.6,2.85)], x0=66, step=58, w=20)
+        s += _rt(170, _ry(8.65), "SL  SL  " + L("စုနေတဲ့နေရာ", "stop-losses pile up"), _RYL, 11)
+        s += _rt(170, _ry(1.55), "SL  SL", _RYL, 11)
+        s += _rt(170, _ry(5.15), L("Swing / Equal High-Low / Round Number", "swing - equal highs/lows - round numbers"), _RFG, 10)
+        return _rsvg("Liquidity", s)
+    if key == "l_sweep": return _sc_sweep(mm)
+    if key == "l_inducement":
+        pts = [(28,3.2),(76,5.6),(116,4.6),(164,7.0),(204,7.7),(244,5.4),(292,3.4)]
+        s = _rline(pts) + _rdots(pts)
+        s += _rt(204, _ry(8.6), L("အတုအယောင် အတက်", "fake continuation"), _RYL, 10.5)
+        s += _rarrow(238, 6.4, 286, 3.9, _RRD)
+        s += _rt(210, _ry(2.1), L("ဆွဲဆောင်ပြီး ပြန်လှည့် (Liquidity ယူ)", "lure in, then reverse to take liquidity"), _RRD, 10)
+        s += _rx(204, 6.55)
+        return _rsvg("Inducement", s)
+    if key == "l_no_sweep":
+        s = _rhline(7.4, _RYL, x1=24, x2=150)
+        s += _rcs([(5.2,6.9,5.0,6.65),(6.65,6.85,5.4,5.6)], x0=58, step=46, w=20)
+        s += _rx(140, 8.55); s += _rt(78, _ry(8.55), L("Sweep မရှိ = မယူ", "no sweep = no reversal"), _RRD, 9.5)
+        s += f'<line x1="182" y1="34" x2="182" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
+        s += _rhline(7.4, _RYL, x1=196, x2=326)
+        s += _rcs([(5.4,8.15,5.25,6.1),(6.1,6.3,4.8,5.0)], x0=232, step=46, w=20)
+        s += _rcheck(300, 8.9)
+        s += _rt(262, _ry(3.5), L("Sweep ရှိမှ စဉ်းစား", "sweep first"), _RGR, 10.5)
+        return _rsvg(L("Sweep မရှိဘဲ Reversal မယူပါနဲ့", "No Sweep, No Reversal"), s)
+    if key == "l_equal":
+        s = _rhline(7.6, _RYL, x1=30, x2=310)
+        s += _rcs([(4.8,7.6,4.6,7.35),(5.6,7.6,5.4,7.35),(6.2,7.6,6.0,7.35)], x0=66, step=58, w=20)
+        s += _rt(170, _ry(8.55), "Equal Highs — SL SL SL", _RYL, 11.5)
+        s += _rarrow(262, 4.2, 262, 7.25, _RYL)
+        s += _rt(262, _ry(3.35), L("ဈေး လာယူတတ်", "price comes for them"), _RYL, 10.5)
+        s += _rt(120, _ry(2.2), L("Equal Lows လည်း အလားတူ (အောက်မှာ)", "equal lows mirror below"), _RGY, 10)
+        return _rsvg("Equal Highs / Lows", s)
+    if key == "o_bullish": return _sc_ob(mm, True)
+    if key == "o_bearish": return _sc_ob(mm, False)
+    if key == "o_confirm":
+        s = _rzone(2.4, 3.6, _RBL, "OB", lx=66)
+        s += _rhline(6.9, _RYL, x1=40, x2=170)
+        s += _rcs([(4.2,4.35,2.6,2.85),(2.85,5.6,2.75,5.4),(5.4,7.6,5.3,7.4)], x0=58, step=44)
+        s += _rcheck(150, 8.7); s += _rt(104, _ry(9.3), L("BOS = OB အတည်ပြု", "BOS = OB confirmed"), _RGR, 10)
+        s += f'<line x1="196" y1="34" x2="196" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
+        s += _rzone(2.4, 3.6, _RBL, "OB", lx=238, x1=210, x2=326, opacity=0.12)
+        s += _rcs([(4.0,4.15,2.6,2.85),(2.85,4.6,2.75,4.4),(4.4,4.6,3.7,3.9)], x0=232, step=40)
+        s += _rx(300, 7.6); s += _rt(268, _ry(8.6), L("BOS မဖြစ် = အားနည်း", "no BOS = weak"), _RRD, 10.5)
+        return _rsvg(L("OB အတည်ပြုချက်", "Confirm the OB"), s)
+    if key == "o_mitigation":
+        s = _rzone(2.4, 3.6, _RBL, "OB", lx=70)
+        s += _rcs([(4.2,4.35,2.6,2.85),(2.85,6.2,2.75,6.0),(6.0,6.2,3.35,3.65),(3.65,5.6,3.55,5.4),
+                   (5.4,5.6,3.5,3.8),(3.8,4.9,3.7,4.7)], x0=48, step=42)
+        s += _rt(140, _ry(8.2), L("၁ ကြိမ် ပြန်ထိ (Mitigation)", "first return (mitigation)"), _RGR, 10.5)
+        s += _rarrow(176, 7.7, 176, 4.1, _RGR)
+        s += _rt(272, _ry(7.2), L("၂ ကြိမ်မြောက်", "second return"), _RGY, 10.5)
+        s += _rt(272, _ry(6.45), L("= အားနည်း", "= weaker"), _RRD, 11)
+        s += _rt(170, _ry(1.45), L("Fresh OB အကောင်းဆုံး", "a fresh OB is best"), _RYL, 10.5)
+        return _rsvg("Mitigation", s)
+    if key == "o_ob_fvg": return _sc_ob_fvg(mm)
+    if key == "o_rectangle":
+        s = _rzone(3.4, 6.1, _RBL, "", x1=96, x2=150, opacity=0.25)
+        s += _rc(123, 5.7, 6.1, 3.4, 3.9, w=24)
+        s += _rt(123, _ry(7.1), L("Body + မြီး အပြည့်", "full body + wick"), _RBL, 11)
+        s += _rt(123, _ry(2.35), "Rectangle", _RBL, 11)
+        s += _rt(252, _ry(8.3), "H4 / D1 OB", _RGR, 12)
+        s += _rt(252, _ry(7.45), ">", _RFG, 14)
+        s += _rt(252, _ry(6.5), "H1 OB", _RGY, 12)
+        s += _rt(252, _ry(4.9), L("Timeframe ကြီးလေ အားကောင်း", "bigger timeframe = stronger"), _RGY, 10)
+        return _rsvg(L("OB ကို Rectangle ဆွဲပါ", "Draw OBs as Rectangles"), s)
+    if key == "f_definition":
+        s = _rzone(5.3, 6.1, _RYL, "FVG", lx=92, x1=30, x2=160, opacity=0.32)
+        s += _rcs([(3.6,5.3,3.4,5.1),(5.1,7.4,5.0,7.2),(6.1,8.2,6.1,8.0)], x0=56, step=44, w=20)
+        s += _rt(92, _ry(9.3), "Bullish FVG", _RGR, 11)
+        s += _rt(92, _ry(2.2), "C1 High < C3 Low", _RYL, 10.5)
+        s += f'<line x1="182" y1="34" x2="182" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
+        s += _rzone(3.9, 4.7, _RYL, "FVG", lx=258, x1=196, x2=326, opacity=0.32)
+        s += _rcs([(6.4,6.6,4.7,4.9),(4.9,5.0,2.6,2.8),(3.9,3.9,1.8,2.0)], x0=224, step=44, w=20)
+        s += _rt(258, _ry(9.3), "Bearish FVG", _RRD, 11)
+        s += _rt(258, _ry(0.95), "C1 Low > C3 High", _RYL, 10.5)
+        return _rsvg("FVG — Fair Value Gap", s)
+    if key == "f_fill":
+        s = _rzone(4.6, 5.8, _RYL, "FVG", lx=70, opacity=0.3)
+        s += _rhline(5.2, _RBL, dash="", x1=30, x2=310, width=2.4)
+        s += _rt(282, _ry(5.65), "50% CE", _RBL, 11.5)
+        s += _rcs([(3.4,4.6,3.2,4.4),(4.4,6.6,4.3,6.4),(5.8,7.8,5.8,7.6),
+                   (7.6,7.8,5.15,5.4),(5.4,6.8,5.3,6.6)], x0=58, step=46, w=20)
+        s += _rarrow(226, 8.7, 210, 5.5, _RYL)
+        s += _rt(186, _ry(9.45), L("ဈေး FVG ကို ပြန်လာဖြည့်", "price returns to fill the FVG"), _RYL, 10)
+        s += _rt(170, _ry(1.8), L("CE (50%) မှာ Entry ရှာပါ", "look for entries at the CE (50%)"), _RBL, 10.5)
+        return _rsvg(L("FVG ပြန်ဖြည့်ခြင်း", "FVG Fill / CE"), s)
+    if key == "f_ifvg":
+        s = _rzone(5.2, 6.2, _RYL, "Bullish FVG", lx=64, x1=24, x2=190, opacity=0.3)
+        s += _rcs([(3.8,5.2,3.6,5.0),(5.0,7.2,4.9,7.0),(6.2,8.2,6.2,8.0),
+                   (8.0,8.2,4.4,4.65),(4.65,4.85,3.4,3.6)], x0=52, step=42, w=20)
+        s += _rarrow(252, 8.6, 238, 6.6, _RRD)
+        s += _rzone(5.2, 6.2, _RRD, "Bearish IFVG", lx=290, x1=196, x2=326, opacity=0.25)
+        s += _rt(170, _ry(1.9), L("ဖောက်ပိတ်ရင် ဆန့်ကျင်ဘက် ဖြစ်သွား", "closed through = flips to the opposite side"), _RRD, 10.5)
+        return _rsvg("IFVG — Inversion FVG", s)
+    if key == "f_ob": return _sc_ob_fvg(mm)
+    if key == "f_alone":
+        s = _rzone(4.8, 5.9, _RYL, "FVG", lx=86, x1=24, x2=158, opacity=0.3)
+        s += _rx(86, 7.8); s += _rt(86, _ry(3.7), L("FVG တစ်ခုတည်း မဝင်ပါနဲ့", "never on FVG alone"), _RRD, 10)
+        s += _rt(170, _ry(5.35), "+", _RFG, 20)
+        s += _rbox(196, 42, 126, 36, "Sweep", _RBL, 12)
+        s += _rbox(196, 86, 126, 36, "CHOCH", _RGR, 12)
+        s += _rcheck(259, 2.9)
+        s += _rt(259, _ry(1.6), L("ပေါင်းအတည်ပြု", "confirm together"), _RGR, 10.5)
+        return _rsvg(L("FVG အတည်ပြုချက်", "Confirm the FVG"), s)
+    if key == "p_map": return _sc_premium(mm, "map")
+    if key == "p_rule": return _sc_premium(mm, "rule")
+    if key == "p_ote":
+        s = _rzone(5.0, 9.3, _RRD, "Premium", lx=286, opacity=0.13)
+        s += _rzone(0.9, 5.0, _RGR, "Discount", lx=286, opacity=0.13)
+        s += _rhline(5.0, _RYL, dash="", width=2.2)
+        s += _rzone(1.9, 3.3, _RYL, "OTE 62–79%", lx=120, x1=24, x2=216, opacity=0.35)
+        pts = [(36,1.6),(96,9.0),(150,2.6),(216,8.2)]
+        s += _rline(pts) + _rdots(pts)
+        s += _rt(120, _ry(0.95), L("Discount ထဲက OTE = Entry အကောင်းဆုံး", "OTE in discount = best entry"), _RYL, 10)
+        return _rsvg("OTE — Optimal Trade Entry", s)
+    if key == "p_fib":
+        pts = [(36,1.8),(92,8.8),(140,3.2)]
+        s = _rline(pts, _RGR) + _rdots(pts, _RGR)
+        s += _rarrow(44, 2.6, 84, 8.0, _RGR)
+        s += _rt(92, _ry(9.7), L("Uptrend: Low -> High", "uptrend: low -> high"), _RGR, 10.5)
+        s += _rzone(2.7, 4.0, _RYL, "62–79%", lx=92, x1=24, x2=160, opacity=0.3)
+        s += f'<line x1="182" y1="34" x2="182" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
+        pts2 = [(204,8.8),(260,1.8),(308,7.4)]
+        s += _rline(pts2, _RRD) + _rdots(pts2, _RRD)
+        s += _rarrow(212, 8.0, 252, 2.6, _RRD)
+        s += _rt(262, _ry(9.7), L("Downtrend: High -> Low", "downtrend: high -> low"), _RRD, 10.5)
+        s += _rzone(6.6, 7.9, _RYL, "62–79%", lx=262, x1=196, x2=326, opacity=0.3)
+        return _rsvg(L("Fibonacci ဆွဲနည်း", "How to Draw the Fib"), s)
+    if key == "k_killzone": return _sc_timeline(mm, "killzone")
+    if key == "k_asia":
+        s = _rzone(4.2, 6.4, _RGY, "Asia Range", lx=60, x1=24, x2=160, opacity=0.18)
+        s += _rcs([(5.0,6.4,4.8,6.15),(5.6,6.4,5.4,6.15),(5.0,5.2,4.2,4.45),(5.6,5.8,4.2,4.45)], x0=52, step=34)
+        s += _rt(92, _ry(2.9), "Asia High / Low = Liquidity", _RYL, 10)
+        s += _rcs([(5.8,7.9,5.65,6.15),(6.15,6.35,4.7,4.9),(4.9,5.1,3.6,3.8)], x0=206, step=42, w=20)
+        s += _rhline(6.4, _RYL, x1=170, x2=326)
+        s += _rt(256, _ry(8.7), L("London Open မှာ Sweep", "swept at London open"), _RYL, 10.5)
+        s += _rarrow(292, 8.15, 262, 7.6)
+        return _rsvg("Asia Session", s)
+    if key == "k_entries": return _sc_timeline(mm, "entries")
+    if key == "k_news": return _sc_timeline(mm, "news")
+    if key == "e_step1":
+        pts = [(36,2.4),(88,5.8),(128,4.2),(176,7.4),(216,5.8),(272,9.0)]
+        s = _rline(pts) + _rdots(pts)
+        for lab, x, p in [("HH",88,6.35),("HL",128,3.55),("HH",176,7.95),("HL",216,5.15)]:
+            s += _rt(x, _ry(p), lab, _RGR, 10.5)
+        s += _rt(170, _ry(1.35), L("D1/H4 Trend + Structure အရင်သိပါ", "know D1/H4 trend + structure first"), _RYL, 10.5)
+        return _rsvg(L("အဆင့် ၁ — Structure", "Step 1 — Structure"), s)
+    if key == "e_step2": return _sc_sweep(mm)
+    if key == "e_step3": return _sc_choch(mm)
+    if key == "e_step4": return _sc_ob_fvg(mm)
+    if key == "e_step5":
+        s = _rzone(2.2, 3.4, _RBL, "OB", lx=78)
+        s += _rhline(8.6, _RGR, x1=170, x2=322); s += _rt(292, _ry(9.1), "TP", _RGR, 12)
+        s += _rt(216, _ry(7.85), L("ဆန့်ကျင်ဘက် Liquidity", "opposing liquidity"), _RGR, 10)
+        s += _rhline(4.3, _RYL, x1=120, x2=322); s += _rt(292, _ry(4.8), "Entry", _RYL, 11)
+        s += _rhline(1.8, _RRD, x1=60, x2=322); s += _rt(292, _ry(2.05), "SL", _RRD, 12)
+        s += _rcs([(5.6,5.8,4.6,4.85),(4.85,5.0,2.55,4.3),(4.3,6.4,4.2,6.2),(6.2,8.4,6.1,8.2)], x0=66, step=46)
+        s += _rt(150, _ry(0.7), L("SL = Sweep/OB အပြင်", "SL beyond sweep / OB"), _RRD, 10.5)
+        return _rsvg(L("အဆင့် ၅ — SL / TP", "Step 5 — SL / TP"), s)
+    if key == "e_step6":
+        s = f'<rect x="60" y="{_ry(5.2)}" width="70" height="{_ry(3.2)-_ry(5.2)}" fill="{_RRD}" fill-opacity="0.8"/>'
+        s += f'<rect x="190" y="{_ry(9.2)}" width="70" height="{_ry(5.2)-_ry(9.2)}" fill="{_RGR}" fill-opacity="0.8"/>'
+        s += _rt(95, _ry(6.0), "Risk 1R", _RRD, 12)
+        s += _rt(225, _ry(9.75), "Reward 2R+", _RGR, 12)
+        s += _rt(170, _ry(2.2), "R:R >= 1:2 - Risk 1–2%", _RYL, 13)
+        s += _rt(170, _ry(1.2), L("Lot Size Calculator နဲ့ တွက်ပါ", "calculate with a lot size calculator"), _RGY, 10.5)
+        return _rsvg(L("အဆင့် ၆ — R:R စစ်ပါ", "Step 6 — Check R:R"), s)
+    if key == "e_invalidation":
+        s = _rzone(3.6, 4.8, _RBL, "OB / FVG", lx=48)
+        s += _rcs([(6.8,7.0,5.9,6.1),(6.1,6.3,4.35,4.6),(4.6,4.8,3.0,3.25),(3.25,3.45,2.2,2.4)], x0=66, step=46, w=20)
+        s += _rx(230, 6.6)
+        s += _rt(238, _ry(7.85), L("ဖောက်ပိတ်ရင် Idea မှား — ထွက်ပါ", "close through = idea wrong, exit"), _RRD, 10.5)
+        s += _rhline(2.0, _RRD, x1=180, x2=322)
+        s += _rt(252, _ry(2.75), L("SL ရွှေ့မပစ်ပါနဲ့", "never move the SL away"), _RRD, 10.5)
+        s += _rx(196, 2.75, s=8)
+        return _rsvg("Invalidation", s)
+    raise KeyError(key)
+
+_RULE_DIAGRAM_KEYS = {
+    "pa": ["pa_trend","pa_tf","pa_sr_entry","pa_close","pa_confluence","pa_sl","pa_sr_ahead","pa_bias",
+           "sr_what","sr_zone","sr_touches","sr_tf","sr_role","sr_break","sr_fresh","sr_ahead",
+           "ma_bias","ma_order","ma_slope","ma_dynamic","ma_cross","ma_stretched","ma_sr",
+           "c_hammer","c_shooting","c_bull_engulf","c_bear_engulf","c_doji","c_location","c_confirm","c_wick","c_tf"],
+    "smc": ["s_structure","s_bos","s_choch","s_choch_alone","s_structure_tf","s_bos_close",
+            "l_where","l_sweep","l_inducement","l_no_sweep","l_equal",
+            "o_bullish","o_bearish","o_confirm","o_mitigation","o_ob_fvg","o_rectangle",
+            "f_definition","f_fill","f_ifvg","f_ob","f_alone",
+            "p_map","p_rule","p_ote","p_fib",
+            "k_killzone","k_asia","k_entries","k_news",
+            "e_step1","e_step2","e_step3","e_step4","e_step5","e_step6","e_invalidation"],
+}
+
+def _rule_diagram_svg(key):
+    return _d(language == "Myanmar (မြန်မာ)", key)
+
+def _show_rule_rows(mm_text, en_text, keys):
+    """Render each rule bullet with its own diagram beside it
+    (below it on narrow screens — Streamlit columns stack)."""
+    mm_lines = [ln.strip() for ln in mm_text.strip().splitlines() if ln.strip()]
+    en_lines = [ln.strip() for ln in en_text.strip().splitlines() if ln.strip()]
+    lines = mm_lines if language == "Myanmar (မြန်မာ)" else en_lines
+    for i, line in enumerate(lines):
+        text_col, pic_col = st.columns([3, 2])
+        with text_col:
+            st.markdown(line)
+        with pic_col:
+            if i < len(keys):
+                st.image("data:image/svg+xml;utf8," + quote(_rule_diagram_svg(keys[i])),
+                         use_container_width=True)
+        st.markdown(
+            "<div style='border-bottom:1px solid rgba(128,128,128,0.18);"
+            "margin:2px 0 10px 0'></div>", unsafe_allow_html=True)
+
+def _rule_diagram_caption():
+    st.caption(t("ပုံတွေက သရုပ်ဖော်ပုံ (sample) တွေပဲ ဖြစ်ပြီး live price မဟုတ်ပါ၊ entry အကြံပေးခြင်းလည်း မဟုတ်ပါ။",
+                 "Diagrams are sample illustrations only — not live prices and not entry advice."))
+
 def show_pa_rules():
+    _rule_diagram_caption()
     st.subheader(t("📏 Price Action Rules", "📏 Price Action Rules"))
-    st.markdown(t("""
+    _show_rule_rows("""
 - **Trend နဲ့အတူ Trade လုပ်ပါ** — ဈေးက MA200 (D1+H4) အပေါ်မှာဆို Long Bias ပဲ၊ အောက်မှာဆို Short Bias ပဲ။
 - **D1 → H4 → H1** — D1 က Direction၊ H4 က Setup၊ H1 က Entry Timing။
 - **S/R နားမှာပဲ ဝင်ပါ** — Support နားမှာ Long၊ Resistance နားမှာ Short။ Range အလယ်မှာ မဝင်ပါနဲ့။
@@ -661,8 +1375,7 @@ def show_pa_rules():
 - **SL က Pattern Candle ရဲ့ Low/High အောက်/အပေါ်မှာ ထားပါ**၊ Risk 1–2% ပဲ ယူပါ (Lot Size Calculator နဲ့ တွက်ပါ)။
 - **ရှေ့မှာ S/R ကြီး ပိတ်နေရင် မဝင်ပါနဲ့** — Target မရောက်ခင် Resistance/Support နဲ့ တိုးနိုင်တယ်။
 - **H4 နဲ့ D1 Bias ကွဲနေရင် စောင့်ပါ** — နှစ်ခုလုံး တူတဲ့ ဘက်မှ ဝင်ပါ။
-""",
-"""
+""", """
 - **Trade with the trend** — price above MA200 (D1+H4) means long bias only; below means short bias only.
 - **D1 → H4 → H1** — D1 sets direction, H4 sets the setup, H1 times the entry.
 - **Enter only near S/R** — longs near support, shorts near resistance; never mid-range.
@@ -671,10 +1384,10 @@ def show_pa_rules():
 - **Place SL below/above the pattern candle's low/high**, risk only 1–2% per trade (use a lot size calculator).
 - **Do not enter when a major S/R sits just ahead** — it can block the target.
 - **If H4 and D1 bias disagree, wait** — enter only when both agree.
-"""))
+""", ['pa_trend', 'pa_tf', 'pa_sr_entry', 'pa_close', 'pa_confluence', 'pa_sl', 'pa_sr_ahead', 'pa_bias'])
 
     st.subheader(t("🧱 Support & Resistance — စည်းမျဉ်းအပြည့်အစုံ", "🧱 Support & Resistance — Full Rules"))
-    st.markdown(t("""
+    _show_rule_rows("""
 - **S/R ဆိုတာ ဘာလဲ** — ဈေးရပ်တန့်ခဲ့တဲ့ နေရာ: Swing High/Low (Pivot), အကြိမ်များများ ထိခဲ့တဲ့ ဈေး, Round Number (ဥပမာ BTC $60,000), မနေ့က/အပတ်က High/Low။
 - **Zone နဲ့ ဆွဲပါ** — S/R က တိကျတဲ့ မျဉ်းမဟုတ်, ဈေးတန်း (Zone) ပါ။ Zone အကျယ် ≈ ဈေးရဲ့ 0.5–1% (သို့ ATR ရဲ့ 10–25%)။
 - **ထိလေ အားကောင်းလေ** — 2 ကြိမ်ထိတာ အတည်ပြုတယ်, 3+ ကြိမ်က အားကောင်းတယ်။ ဒါပေမဲ့ ထိများလေ ဖောက်ထွက်နိုင်ခြေ များလေ (Order တွေ ကုန်သွားလို့)။
@@ -683,8 +1396,7 @@ def show_pa_rules():
 - **Break အတည်ပြုချက်** — Candle ပိတ်ပြီးမှ ဖောက်တယ်လို့ ယူပါ။ Wick ပဲ ဖောက်ပြီး ပြန်ဝင်လာရင် Fakeout ပါ။
 - **Fresh Zone က အကောင်းဆုံး** — တစ်ခါမှ မထိရသေးတဲ့ Zone မှာ Order တွေ ကျန်သေးတယ်။ ထိပြီးသား Zone က အားနည်းလာတယ်။
 - **ရှေ့မှာ S/R ရှိနေရင် မဝင်ပါနဲ့** — Target လမ်းမှာ Resistance/Support ပိတ်နေရင် အမြတ် မရောက်နိုင်ဘူး။
-""",
-"""
+""", """
 - **What S/R is** — where price stopped before: swing highs/lows (pivots), prices touched many times, round numbers (e.g. BTC $60,000), yesterday's / last week's high/low.
 - **Draw zones, not lines** — S/R is a price zone, not an exact line. Zone width ≈ 0.5–1% of price (or 10–25% of ATR).
 - **More touches = stronger** — 2 touches confirm it, 3+ is strong. But the more it is touched, the more likely it breaks (orders get used up).
@@ -693,10 +1405,10 @@ def show_pa_rules():
 - **Confirm the break** — only count a break after the candle CLOSES beyond the level. A wick poking through and coming back is a fakeout.
 - **Fresh zones are best** — an untested zone still has orders left. A much-tested zone gets weaker.
 - **Do not enter when S/R sits ahead** — if resistance/support blocks the path to your target, the profit cannot be reached.
-"""))
+""", ['sr_what', 'sr_zone', 'sr_touches', 'sr_tf', 'sr_role', 'sr_break', 'sr_fresh', 'sr_ahead'])
 
     st.subheader(t("📉 Moving Average (MA) — စည်းမျဉ်း", "📉 Moving Average (MA) — Rules"))
-    st.markdown(t("""
+    _show_rule_rows("""
 - **MA200 = Trend Bias** — ဈေး MA200 အပေါ်မှာ = Long Bias ပဲ, အောက်မှာ = Short Bias ပဲ။ D1 MA200 က အရေးအကြီးဆုံးပါ။
 - **MA အစီအစဉ်** — MA20 > MA50 > MA200 = Uptrend အားကောင်း။ ပြောင်းပြန်ဆို Downtrend အားကောင်း။ MA တွေ ရောထွေးနေရင် Range ပါ။
 - **MA Slope** — MA တက်နေရင် Uptrend, ကျဆင်းနေရင် Downtrend, ပြားနေရင် Range။ Slope ပြားနေချိန် MA Signal ကို မယုံပါနဲ့။
@@ -704,8 +1416,7 @@ def show_pa_rules():
 - **Golden / Death Cross** — MA50 က MA200 ကို အပေါ်/အောက် ဖောက်တာ။ နောက်ကျတဲ့ Signal မို့ အတည်ပြုချက်အဖြစ်ပဲ သုံးပါ, Entry Signal အဖြစ် မသုံးပါနဲ့။
 - **ဈေးနဲ့ MA ဝေးနေရင် သတိထား** — ဈေး MA200 နဲ့ အရမ်းဝေးနေရင် ပျမ်းမျှဈေးဆီ ပြန်ရောက်ခြင်း (Mean Reversion) ဖြစ်နိုင်တယ်။ လိုက်မဝင်ပါနဲ့, Pullback စောင့်ပါ။
 - **MA + S/R ပေါင်းသုံးပါ** — MA200 နဲ့ S/R Zone တိုက်ဆိုင်တဲ့နေရာက Confluence အကောင်းဆုံးပါ။
-""",
-"""
+""", """
 - **MA200 = trend bias** — price above MA200 = long bias only; below = short bias only. D1 MA200 matters most.
 - **MA order** — MA20 > MA50 > MA200 = strong uptrend; reversed = strong downtrend; tangled MAs = ranging market.
 - **MA slope** — rising MA = uptrend, falling = downtrend, flat = range. Do not trust MA signals when the slope is flat.
@@ -713,10 +1424,10 @@ def show_pa_rules():
 - **Golden / Death Cross** — MA50 crossing above/below MA200. It lags, so use it only as confirmation, never as an entry signal.
 - **Too far from the MA is dangerous** — price stretched far from MA200 can snap back (mean reversion). Do not chase; wait for a pullback.
 - **Combine MA with S/R** — where MA200 meets an S/R zone is the best confluence.
-"""))
+""", ['ma_bias', 'ma_order', 'ma_slope', 'ma_dynamic', 'ma_cross', 'ma_stretched', 'ma_sr'])
 
     st.subheader(t("🕯️ Candle Pattern — စည်းမျဉ်း", "🕯️ Candle Pattern — Rules"))
-    st.markdown(t("""
+    _show_rule_rows("""
 - **Hammer** — Lower Wick ≥ Body 2 ဆ, Upper Wick ≤ Body။ Downtrend / Support နားမှာ ပေါ်မှ အားကောင်းတယ်။ SL = Candle Low အောက်။
 - **Shooting Star** — Upper Wick ≥ Body 2 ဆ, Lower Wick ≤ Body။ Uptrend / Resistance နားမှာ ပေါ်မှ အားကောင်းတယ်။ SL = Candle High အပေါ်။
 - **Bullish Engulfing** — အနီဖယောင်းတိုင်ရဲ့ Body ကို အစိမ်းဖယောင်းတိုင်က အပြည့်ငုံထားတာ (Open ≤ အရင် Close, Close ≥ အရင် Open)။ SL = Engulfing Candle Low အောက်။
@@ -726,8 +1437,7 @@ def show_pa_rules():
 - **အတည်ပြုချက် လိုတယ်** — Pattern Candle ပိတ်ပြီးမှ ယူပါ။ နောက် Candle က Pattern ဘက်ကို ဆက်သွားမှ အတည်ပြုတယ်။ Volume များရင် ပိုအားကောင်းတယ်။
 - **Wick အချိုး စစ်ပါ** — Wick က Body ရဲ့ 2 ဆထက် နည်းရင် Pattern အားနည်းတယ်။ Body ကြီးပြီး Wick သေးတဲ့ Candle က Pattern မဟုတ်ဘူး။
 - **Timeframe ကြီးလေ အားကောင်းလေ** — D1 Pattern > H4 Pattern > H1 Pattern။
-""",
-"""
+""", """
 - **Hammer** — lower wick ≥ 2× body, upper wick ≤ body. Strong only after a downtrend / near support. SL below the candle low.
 - **Shooting Star** — upper wick ≥ 2× body, lower wick ≤ body. Strong only after an uptrend / near resistance. SL above the candle high.
 - **Bullish Engulfing** — a green candle fully engulfs the previous red body (open ≤ prior close, close ≥ prior open). SL below the engulfing candle's low.
@@ -737,7 +1447,7 @@ def show_pa_rules():
 - **Wait for confirmation** — take the pattern only after its candle closes. The next candle continuing in the pattern's direction confirms it; higher volume makes it stronger.
 - **Check the wick ratio** — a wick shorter than 2× the body makes a weak pattern. A big body with a small wick is not a pattern.
 - **Bigger timeframe = stronger pattern** — D1 pattern > H4 pattern > H1 pattern.
-"""))
+""", ['c_hammer', 'c_shooting', 'c_bull_engulf', 'c_bear_engulf', 'c_doji', 'c_location', 'c_confirm', 'c_wick', 'c_tf'])
 
     st.subheader(t("✅ Analysis လုပ်တဲ့အခါ စဉ်းစားရမယ့် Checklist", "✅ Analysis Checklist — Everything to Consider"))
     st.markdown(t("""
@@ -772,104 +1482,99 @@ def show_pa_rules():
 """))
 
 def show_smc_rules():
+    _rule_diagram_caption()
     st.subheader(t("🏗️ 1. Market Structure — BOS / CHOCH", "🏗️ 1. Market Structure — BOS / CHOCH"))
-    st.markdown(t("""
+    _show_rule_rows("""
 - **HH / HL = Uptrend** — High ပိုမြင့်, Low ပိုမြင့် ဆက်တိုက်ဖြစ်နေတာ။ **LH / LL = Downtrend** — High ပိုနိမ့်, Low ပိုနိမ့် ဆက်တိုက်ဖြစ်နေတာ။
 - **BOS (Break of Structure)** — Trend ဆက်သွားတဲ့ အတည်ပြုချက်။ Uptrend မှာ HH အသစ် ဖောက်တာ, Downtrend မှာ LL အသစ် ဖောက်တာ။
 - **CHOCH (Change of Character)** — Trend ပြောင်းနိုင်တဲ့ ပထမလက္ခဏာ။ Uptrend မှာ HL ဖောက်ကျတာ, Downtrend မှာ LH ဖောက်တက်တာ။
 - **CHOCH တစ်ခုတည်းနဲ့ Reversal မယူပါနဲ့** — Liquidity Sweep + OB/FVG နဲ့ ပေါင်းအတည်ပြုမှ ယူပါ။
 - **Structure ကို D1/H4 မှာ ဆွဲပါ, H1 မှာ အတည်ပြုပါ။** D1 Swing > H4 Swing — Timeframe ကြီးတဲ့ Swing က ပိုအရေးကြီးတယ်။
 - **BOS/CHOCH အတည်ပြုချက်** — Candle ပိတ်ပြီးမှ ယူပါ။ Wick ပဲ ဖောက်ပြီး ပြန်ဝင်လာတာ အတည်မယူပါနဲ့။
-""",
-"""
+""", """
 - **HH / HL = uptrend** — higher highs and higher lows in a row. **LH / LL = downtrend** — lower highs and lower lows in a row.
 - **BOS (Break of Structure)** — confirmation the trend continues. A new HH in an uptrend, a new LL in a downtrend.
 - **CHOCH (Change of Character)** — the first sign the trend may change. A HL broken down in an uptrend, a LH broken up in a downtrend.
 - **Never take a reversal on CHOCH alone** — confirm it with a liquidity sweep + OB/FVG.
 - **Draw structure on D1/H4, confirm on H1.** D1 swings matter more than H4 swings.
 - **Confirm BOS/CHOCH** — only after the candle CLOSES beyond the level. A wick poking through and coming back does not count.
-"""))
+""", ['s_structure', 's_bos', 's_choch', 's_choch_alone', 's_structure_tf', 's_bos_close'])
 
     st.subheader(t("💧 2. Liquidity — Sweep / Stop Hunt", "💧 2. Liquidity — Sweep / Stop Hunt"))
-    st.markdown(t("""
+    _show_rule_rows("""
 - **Liquidity ဆိုတာ** — လူတွေ SL ထားတဲ့ နေရာ။ Swing High/Low အပေါ်/အောက်, Equal High/Low (ဈေးနှုန်းတူ ၂ ခုနှင့်အထက်), Round Number, မနေ့က High/Low, Asia Range High/Low။
 - **Sweep / Stop Hunt** — ဈေးက Liquidity ကို Wick နဲ့ ဖောက်ယူပြီး Body ပြန်ဝင်လာတာ။ Sweep ပြီးရင် ပြောင်းပြန်ဘက် ရွေ့ဖို့ အလားအလာများတယ်။
 - **Inducement** — Liquidity ယူဖို့ ဆွဲဆောင်တဲ့ အတုအယောင် ရွေ့လျားမှု။ Trend ဆက်မယ်လို့ ထင်အောင် လုပ်ပြီး ပြန်လှည့်တာ။
 - **Sweep မရှိဘဲ Reversal မယူပါနဲ့** — Sweep က Smart Money ဝင်တဲ့ လက္ခဏာ။
 - **Equal High/Low ကို ရှာပါ** — အဲဒီနေရာမှာ SL တွေ စုနေလို့ ဈေး လာယူတတ်တယ်။
-""",
-"""
+""", """
 - **Liquidity is where people put their stop-losses** — above/below swing highs/lows, equal highs/lows (2+ at the same price), round numbers, yesterday's high/low, Asia range high/low.
 - **Sweep / stop hunt** — price grabs liquidity with a wick, then the body comes back inside. After a sweep, a move in the opposite direction is likely.
 - **Inducement** — a fake move that lures traders in so liquidity can be taken (looks like the trend continues, then it reverses).
 - **No reversal without a sweep** — the sweep is the sign smart money has entered.
 - **Look for equal highs/lows** — stop-losses pile up there, so price often comes to take them.
-"""))
+""", ['l_where', 'l_sweep', 'l_inducement', 'l_no_sweep', 'l_equal'])
 
     st.subheader(t("🧱 3. Order Block (OB)", "🧱 3. Order Block (OB)"))
-    st.markdown(t("""
+    _show_rule_rows("""
 - **Bullish OB** — အားကောင်းတဲ့ အတက် မစခင် နောက်ဆုံး Down Candle ရဲ့ Range။ ဈေး အဲဒီကို ပြန်လာရင် ဝယ်ဖို့ Zone။
 - **Bearish OB** — အားကောင်းတဲ့ အကျ မစခင် နောက်ဆုံး Up Candle ရဲ့ Range။ ဈေး အဲဒီကို ပြန်လာရင် ရောင်းဖို့ Zone။
 - **OB အတည်ပြုချက်** — OB ကနေ ထွက်သွားတဲ့ ရွေ့လျားမှုက BOS ဖြစ်ရမယ်။ BOS မဖြစ်တဲ့ OB က အားနည်းတယ်။
 - **Mitigation** — ဈေး OB ကို ပြန်လာထိပြီး ပြန်ထွက်သွားတာ။ OB ကို တစ်ခါ Mitigate ပြီးရင် ဒုတိယအကြိမ် အားနည်းသွားတယ် — Fresh OB က အကောင်းဆုံး။
 - **OB + FVG ပေါင်းတဲ့နေရာ = Entry Zone အကောင်းဆုံး။** OB တစ်ခုတည်းနဲ့ မဝင်ပါနဲ့။
 - **OB ကို Rectangle နဲ့ ဆွဲပါ** — Body + Wick အပြည့် ပါဝင်အောင်။ H4/D1 OB က H1 OB ထက် အားကောင်းတယ်။
-""",
-"""
+""", """
 - **Bullish OB** — the range of the last down candle before the move up. When price comes back there, it is a buying zone.
 - **Bearish OB** — the range of the last up candle before the move down. When price comes back there, it is a selling zone.
 - **Confirm the OB** — the move away from the OB must be a BOS. An OB without a BOS is weak.
 - **Mitigation** — price comes back to the OB and leaves again. After one mitigation the OB is weaker the second time — a fresh OB is best.
 - **OB + FVG together = the best entry zone.** Never enter on an OB alone.
 - **Draw OBs as rectangles** — include the full body + wick. H4/D1 OBs are stronger than H1 OBs.
-"""))
+""", ['o_bullish', 'o_bearish', 'o_confirm', 'o_mitigation', 'o_ob_fvg', 'o_rectangle'])
 
     st.subheader(t("🕳️ 4. FVG (Fair Value Gap)", "🕳️ 4. FVG (Fair Value Gap)"))
-    st.markdown(t("""
+    _show_rule_rows("""
 - **FVG ဆိုတာ** — ၃ ဖယောင်းတိုင် ဆက်တိုက်မှာ အလယ်ဖယောင်းတိုင်ရဲ့ Wick တွေကြား ကွက်လပ်။ Candle 1 High < Candle 3 Low = Bullish FVG။ Candle 1 Low > Candle 3 High = Bearish FVG။
 - **ဈေးက FVG ကို ပြန်လာဖြည့်တတ်တယ်** — အထူးသဖြင့် 50% (CE — Consequent Encroachment)။ CE မှာ Entry ရှာပါ။
 - **IFVG (Inversion FVG)** — FVG ကို ဖောက်ပိတ်သွားရင် ဆန့်ကျင်ဘက် FVG ဖြစ်သွားတယ် (Bullish FVG ဖောက်ကျရင် Bearish IFVG)။
 - **FVG + OB ပေါင်းတဲ့နေရာ = High Probability Entry။**
 - **FVG တစ်ခုတည်းနဲ့ မဝင်ပါနဲ့** — Liquidity Sweep / CHOCH နဲ့ ပေါင်းအတည်ပြုပါ။
-""",
-"""
+""", """
 - **FVG (Fair Value Gap)** — a gap between the wicks of the middle candle in 3 candles in a row. Candle 1 high < candle 3 low = bullish FVG. Candle 1 low > candle 3 high = bearish FVG.
 - **Price often comes back to fill the FVG** — especially the 50% level (CE — Consequent Encroachment). Look for entries at the CE.
 - **IFVG (Inversion FVG)** — when an FVG is closed through, it flips to the opposite side (a bullish FVG broken down becomes a bearish IFVG).
 - **FVG + OB together = high-probability entry.**
 - **Never enter on an FVG alone** — confirm with a liquidity sweep / CHOCH.
-"""))
+""", ['f_definition', 'f_fill', 'f_ifvg', 'f_ob', 'f_alone'])
 
     st.subheader(t("⚖️ 5. Premium / Discount + OTE", "⚖️ 5. Premium / Discount + OTE"))
-    st.markdown(t("""
+    _show_rule_rows("""
 - **Equilibrium (50%)** — Dealing Range ရဲ့ အလယ်။ အပေါ်ပိုင်း = Premium (ဈေးကြီးတဲ့ Zone — ရောင်းဖို့), အောက်ပိုင်း = Discount (ဈေးပေါတဲ့ Zone — ဝယ်ဖို့)။
 - **Premium မှာ မဝယ်ပါနဲ့, Discount မှာ မရောင်းပါနဲ့** — SMC ရဲ့ အခြေခံစည်းမျဉ်းပါ။
 - **OTE (Optimal Trade Entry)** — Fibonacci 62%–79% Retracement Zone။ Discount/Premium ထဲက OTE မှာ Entry အကောင်းဆုံး။
 - **Fib ဆွဲနည်း** — Uptrend Pullback အတွက် Swing Low ကနေ Swing High အထိ, Downtrend Pullback အတွက် Swing High ကနေ Swing Low အထိ ဆွဲပါ (62–79% Zone က Pullback ဘက်မှာ ကျရမယ်)။
-""",
-"""
+""", """
 - **Equilibrium (50%)** — the middle of the dealing range. Above it = premium (expensive zone — sell there), below it = discount (cheap zone — buy there).
 - **Never buy in premium, never sell in discount** — the basic rule of SMC.
 - **OTE (Optimal Trade Entry)** — the Fibonacci 62%–79% retracement zone. The best entries are at an OTE inside discount/premium.
 - **How to draw the Fib** — from swing low to swing high for an uptrend pullback; from swing high to swing low for a downtrend pullback (the 62–79% zone must sit on the pullback side).
-"""))
+""", ['p_map', 'p_rule', 'p_ote', 'p_fib'])
 
     st.subheader(t("🕐 6. Session / Killzone", "🕐 6. Session / Killzone"))
-    st.markdown(t("""
+    _show_rule_rows("""
 - **London Killzone (Yangon ~13:30–16:30 ဆောင်းရာသီ / ~12:30–15:30 နွေရာသီ), New York Killzone (~18:30–21:30 ဆောင်း / ~17:30–20:30 နွေ) — အချိန်က Daylight Saving ကြောင့် ရာသီအလိုက် ၁ နာရီ ရွေ့ပါတယ်** — Volatility အများဆုံး, SMC Setup အများဆုံး ပေါ်တတ်တယ်။
 - **Asia Session (ခန့်မှန်း 05:30–13:30 Yangon)** — Range ဖြစ်တတ်တယ်။ Asia High/Low က Liquidity ဖြစ်ပြီး London Open မှာ Sweep လုပ်တတ်တယ်။
 - **Killzone မှာ Entry ရှာပါ** — Asia Session အလယ်မှာ Entry မရှာပါနဲ့။
 - **သတင်းကြီး (CPI/FOMC/NFP) အချိန်မှာ Killzone လည်း မဝင်ပါနဲ့။**
-""",
-"""
+""", """
 - **London killzone (Yangon ~13:30–16:30 winter / ~12:30–15:30 summer), New York killzone (~18:30–21:30 winter / ~17:30–20:30 summer) — times shift by 1 hour with daylight saving** — the most volatile times, when most SMC setups appear.
 - **Asia session (roughly 05:30–13:30 Yangon)** — usually ranging. Asia high/low is liquidity that often gets swept at the London open.
 - **Look for entries in killzones** — do not hunt entries in the middle of the Asia session.
 - **Do not enter even in a killzone around big news (CPI / FOMC / NFP).**
-"""))
+""", ['k_killzone', 'k_asia', 'k_entries', 'k_news'])
 
     st.subheader(t("🎯 7. SMC Entry Model — အဆင့်ဆင့်", "🎯 7. SMC Entry Model — Step by Step"))
-    st.markdown(t("""
+    _show_rule_rows("""
 - **အဆင့် 1** — D1/H4 Trend နဲ့ Structure သိပါ (HH/HL သို့မဟုတ် LH/LL)။
 - **အဆင့် 2** — Liquidity Sweep စောင့်ပါ (Swing High/Low, Equal High/Low ကို ဖောက်ယူပြီး ပြန်ဝင်လာတာ)။
 - **အဆင့် 3** — CHOCH အတည်ပြုပါ (Candle ပိတ်ပြီးမှ)။
@@ -877,8 +1582,7 @@ def show_smc_rules():
 - **အဆင့် 5** — SL = Sweep Low/High အပြင် (OB အောက်/အပေါ် အနည်းငယ်), TP = ဆန့်ကျင်ဘက် Liquidity (နောက် Swing High/Low)။
 - **အဆင့် 6** — R:R အနည်းဆုံး 1:2 စစ်ပါ, Risk 1–2% ပဲ (Lot Size Calculator)။
 - **Invalidation** — ဈေး OB/FVG ကို ဖောက်ပိတ်သွားရင် Idea မှားပြီ, ထွက်ပါ။ SL ကို ရွှေ့မပစ်ပါနဲ့။
-""",
-"""
+""", """
 - **Step 1** — Know the D1/H4 trend and structure (HH/HL or LH/LL).
 - **Step 2** — Wait for a liquidity sweep (a swing high/low or equal high/low taken out, then price coming back inside).
 - **Step 3** — Confirm the CHOCH (after the candle closes).
@@ -886,7 +1590,7 @@ def show_smc_rules():
 - **Step 5** — SL beyond the sweep low/high (just past the OB), TP at the opposing liquidity (the next swing high/low).
 - **Step 6** — Check R:R is at least 1:2, risk only 1–2% (Lot Size Calculator).
 - **Invalidation** — if price closes through the OB/FVG, the idea is wrong: exit. Never move the SL away.
-"""))
+""", ['e_step1', 'e_step2', 'e_step3', 'e_step4', 'e_step5', 'e_step6', 'e_invalidation'])
 
     st.subheader(t("✅ SMC Checklist", "✅ SMC Checklist"))
     st.markdown(t("""
