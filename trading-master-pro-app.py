@@ -3611,6 +3611,14 @@ with tabs[2]:
                 # prices beside the chart, plus the live-price line.
                 _live = get_live_price(r["pair"])
                 _live_price = _live[0] if _live else None
+                if not r.get("candles_h4"):
+                    # Older cached scan results have no candles attached;
+                    # fetch the real closed H4 candles directly.
+                    _k = get_pair_klines(r["pair"], "4h", 60)
+                    if _k:
+                        r = dict(r)
+                        r["candles_h4"] = [tuple(x[:4])
+                                           for x in closed_candles(_k)[-42:]]
                 _chart_svg = _setup_zone_chart_svg(r, _live_price)
                 if _chart_svg:
                     st.image("data:image/svg+xml;utf8," + quote(_chart_svg),
