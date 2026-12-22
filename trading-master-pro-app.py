@@ -2915,8 +2915,10 @@ FIN_LESSONS_EN = [
 # ==========================================
 # TAB 3: Daily Setup — Price Action checklist scan (PA only,
 # per Wai 2026-11-30: SMC removed so strategies stay separate).
-# Signals + AI view, NO exact prices (Wai asked 2026-12-03:
-# exact Entry/SL/TP prices feel like too much responsibility).
+# Signals + AI view. Wai first asked for no exact prices
+# (2026-12-03), then on 2026-12-22 asked for a zone chart with
+# real H4 candles: Entry / Target / Stop Loss zones with prices
+# beside the chart. Zones are swing S/R reference areas only.
 # Wai decides entry himself. Scans H4 + D1, scores each pair
 # against the Tab 1 PA checklist, and writes a short article
 # for the best 1-3 setups of the day.
@@ -3166,7 +3168,10 @@ def analyze_setup_from(c1d, c4h, pair):
             "pa": pa, "pa_score": pa_score, "pat_names": pat_names,
             "ma_d1": ma_d1, "ma_h4": ma_h4, "dist_d1": dist_d1,
             "volume_warning": h4_volume_warning(c4h, direction),
-            "sl_ref": sl_ref, "tp_ref": tp_ref, "rr": rr}
+            "sl_ref": sl_ref, "tp_ref": tp_ref, "rr": rr,
+            # Real closed H4 candles for the Daily Setup zone chart
+            # (Wai asked 2026-12-22: candles must be the actual ones).
+            "candles_h4": [tuple(k[:4]) for k in c4h[-42:]]}
 
 
 @st.cache_data(ttl=1800)
@@ -3178,6 +3183,94 @@ def analyze_pair_setup(pair):
     if not k1d or not k4h:
         return None
     return analyze_setup_from(closed_candles(k1d), closed_candles(k4h), pair)
+
+def _setup_zones(r):
+    """(entry, stop_loss, target) price zones from swing S/R refs.
+    Long: entry at support, SL below it, target at resistance.
+    Short: entry at resistance, SL above it, target at support.
+    Returns None when the swing refs are missing."""
+    sl, tp = r.get("sl_ref"), r.get("tp_ref")
+    if not sl or not tp:
+        return None
+    if r["direction"] == "Long":
+        return ((sl, sl * 1.003), (sl * 0.996, sl), (tp * 0.997, tp))
+    if r["direction"] == "Short":
+        # sl_ref = swing high (resistance) above, tp_ref = swing low below.
+        return ((sl * 0.997, sl), (sl, sl * 1.004), (tp, tp * 1.003))
+    return None
+
+def _setup_zone_chart_svg(r, live_price):
+    """Daily Setup chart (Wai asked 2026-12-22): real closed H4 candles
+    from the exchange feed, with Entry / Target / Stop Loss zones and
+    their prices labelled beside the chart, plus a live-price line.
+    Zones are swing S/R reference areas, not entry advice."""
+    candles = r.get("candles_h4") or []
+    zones = _setup_zones(r)
+    if len(candles) < 5 or not zones:
+        return None
+    entry, stop, target = zones
+    price = live_price or r["price"]
+    lo = min([c[2] for c in candles] + [z[0] for z in zones] + [price])
+    hi = max([c[1] for c in candles] + [z[1] for z in zones] + [price])
+    pad = (hi - lo) * 0.06 or hi * 0.01
+    lo, hi = lo - pad, hi + pad
+    W, H, x0, x1, y0, y1 = 720, 380, 10, 500, 34, 356
+    def Y(p):
+        return y1 - (p - lo) / (hi - lo) * (y1 - y0)
+    step = (x1 - x0) / len(candles)
+    bw = max(step * 0.62, 2.5)
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" '
+         f'width="100%" role="img">'
+         f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#0e1117"/>']
+    for i in range(5):
+        gy = y0 + i * (y1 - y0) / 4
+        s.append(f'<line x1="{x0}" y1="{gy:.1f}" x2="{x1}" y2="{gy:.1f}" '
+                 f'stroke="#8b949e" stroke-opacity="0.15"/>')
+    zone_defs = [(target, "#26a69a", "Target Zone"),
+                 (entry, "#ffca28", "Entry Zone"),
+                 (stop, "#ef5350", "Stop Loss Zone")]
+    for (zlo, zhi), col, _lab in zone_defs:
+        s.append(f'<rect x="{x0}" y="{Y(zhi):.1f}" width="{x1 - x0}" '
+                 f'height="{max(Y(zlo) - Y(zhi), 2):.1f}" fill="{col}" fill-opacity="0.28"/>')
+    for i, (o, h, l, c) in enumerate(candles):
+        col = "#26a69a" if c >= o else "#ef5350"
+        cx = x0 + step * (i + 0.5)
+        s.append(f'<line x1="{cx:.1f}" y1="{Y(h):.1f}" x2="{cx:.1f}" y2="{Y(l):.1f}" '
+                 f'stroke="{col}" stroke-width="1.4"/>')
+        top, bot = Y(max(o, c)), Y(min(o, c))
+        s.append(f'<rect x="{cx - bw / 2:.1f}" y="{top:.1f}" width="{bw:.1f}" '
+                 f'height="{max(bot - top, 1.6):.1f}" fill="{col}"/>')
+    s.append(f'<line x1="{x0}" y1="{Y(price):.1f}" x2="{x1}" y2="{Y(price):.1f}" '
+             f'stroke="#42a5f5" stroke-width="1.8" stroke-dasharray="7 5"/>')
+    fmt = smc_fmt_price
+    labels = [(stop, "#ef5350", "Stop Loss Zone"),
+              (entry, "#ffca28", "Entry Zone"),
+              (target, "#26a69a", "Target Zone")]
+    # Keep side labels apart when zones sit close together.
+    label_ys = []
+    for (zlo, zhi), col, lab in labels:
+        ly = min(max((Y(zlo) + Y(zhi)) / 2, y0 + 16), y1 - 16)
+        for prev in label_ys:
+            if abs(ly - prev) < 40:
+                ly = prev + 40 if ly >= prev else prev - 40
+        label_ys.append(ly)
+        s.append(f'<text x="{x1 + 12}" y="{ly - 4:.1f}" fill="{col}" font-size="15" '
+                 f'font-weight="bold" font-family="sans-serif">{lab}</text>')
+        s.append(f'<text x="{x1 + 12}" y="{ly + 16:.1f}" fill="{col}" font-size="14" '
+                 f'font-weight="bold" font-family="sans-serif">{fmt(zlo)} – {fmt(zhi)}</text>')
+    ly = min(max(Y(price), y0 + 16), y1 - 16)
+    for prev in label_ys:
+        if abs(ly - prev) < 40:
+            ly = prev + 40 if ly >= prev else prev - 40
+    s.append(f'<text x="{x1 + 12}" y="{ly - 4:.1f}" fill="#42a5f5" font-size="15" '
+             f'font-weight="bold" font-family="sans-serif">Live Price</text>')
+    s.append(f'<text x="{x1 + 12}" y="{ly + 16:.1f}" fill="#42a5f5" font-size="14" '
+             f'font-weight="bold" font-family="sans-serif">{fmt(price)}</text>')
+    s.append(f'<text x="{x0 + 2}" y="22" fill="#e6edf3" font-size="16" '
+             f'font-weight="bold" font-family="sans-serif">'
+             f'{r["pair"]} · {r["direction"]} · H4 · Live {fmt(price)}</text>')
+    s.append("</svg>")
+    return "".join(s)
 
 def _checklist_rows(items):
     """Checklist items -> dataframe with ✅/❌."""
@@ -3443,8 +3536,8 @@ with tabs[2]:
     st.header(t("📝 Daily Setup — Price Action Checklist Scan", "📝 Daily Setup — Price Action Checklist Scan"))
     st.write(t("တစ်ရက်ကို အကောင်းဆုံး Signal ၁–၃ ခုကို Price Action Checklist (7 ချက်) နဲ့ တိုက်ဆိုင်ပြီး ဆောင်းပါးအတိုပုံစံနဲ့ သုံးသပ်ပေးပါတယ် — PA Checklist သက်သက်ပါ။ SMC Setup ကိုတော့ အောက်မှာ သီးသန့် Section အဖြစ် ပြထားပါတယ် — Strategy နှစ်ခု မရောပါနဲ့။",
                "Scores the best 1–3 signals of the day against the Price Action checklist (7 items), written up as short articles — PA checklist only. SMC setups are shown in a separate section below — keep the two strategies apart."))
-    st.warning(t("⚠️ ဒါက Checklist အရ ထွက်လာတဲ့ Signal နဲ့ AI အမြင်/အကြံပြုချက်သာ ဖြစ်ပါတယ် — Entry/SL/TP ဈေးအတိအကျ မပေးပါ။ ဝင်မဝင်ဆိုတာ ကိုယ်တိုင်ဆုံးဖြတ်ပါ။",
-                "⚠️ These are checklist-based signals with an AI view and suggestions only — no exact entry, stop-loss or take-profit prices are given. You decide whether to enter."))
+    st.warning(t("⚠️ ဒါက Checklist အရ ထွက်လာတဲ့ Signal နဲ့ AI အမြင်/အကြံပြုချက်သာ ဖြစ်ပါတယ် — Chart ပေါ်က Entry/Target/Stop Loss Zone တွေက Swing S/R ကနေ တွက်တဲ့ ရည်ညွှန်းနေရာတွေပဲ၊ ဝင်ဖို့ အကြံပေးတာ မဟုတ်ပါ။ ဝင်မဝင်ဆိုတာ ကိုယ်တိုင်ဆုံးဖြတ်ပါ။",
+                "⚠️ These are checklist-based signals with an AI view and suggestions only — the Entry, Target and Stop Loss zones on the chart are swing S/R reference areas, not entry advice. You decide whether to enter."))
     st.caption(t("D1 Trend Bias (MA200 + Slope) နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို ⚠️ သတိပေးစာ ပြတယ် — Uptrend မှာ Long ဦးစားပေး၊ Downtrend မှာ Short ဦးစားပေးပါ။",
                 "A setup against the D1 trend bias (MA200 + slope) gets a ⚠️ warning — prefer Long in an uptrend, Short in a downtrend."))
     st.caption(t("H4 Volume က Checklist အမှတ်ထဲ မပါဘူး — Absorption / Climax တွေ့မှသာ သတိပေးစာ ပြတယ်။",
@@ -3513,6 +3606,17 @@ with tabs[2]:
                 _dist_en = f"{r['dist_d1']:+.1f}% from MA200" if r["dist_d1"] is not None else "Not enough MA200 data"
                 st.write(t(f"Pattern: {r['pat_names']} · D1 Trend: {'အတက်' if r['d1_up'] else 'အကျ'} · {_dist_mm}",
                            f"Pattern: {r['pat_names']} · D1 trend: {'up' if r['d1_up'] else 'down'} · {_dist_en}"))
+                # Zone chart with real closed H4 candles (Wai asked
+                # 2026-12-22): Entry / Target / Stop Loss zones with
+                # prices beside the chart, plus the live-price line.
+                _live = get_live_price(r["pair"])
+                _live_price = _live[0] if _live else None
+                _chart_svg = _setup_zone_chart_svg(r, _live_price)
+                if _chart_svg:
+                    st.image("data:image/svg+xml;utf8," + quote(_chart_svg),
+                             use_container_width=True)
+                    st.caption(t("Candle တွေက Exchange က တကယ့် H4 Candle တွေ (ပိတ်ပြီးသား နောက်ဆုံး 42 လုံး) ပါ။ Entry Zone = S/R နား၊ Stop Loss Zone = S/R ကျော်၊ Target Zone = တစ်ဖက် S/R။ Zone တွေက ရည်ညွှန်းနေရာပဲ၊ ဝင်ဖို့ အကြံပေးတာ မဟုတ်ပါ။",
+                                 "Candles are the actual closed H4 candles from the exchange feed (last 42). Entry zone at S/R, stop-loss zone beyond S/R, target zone at the opposite S/R. Zones are reference areas, not entry advice."))
                 st.write(t("**ဘာတွေ့ရလဲ:** ", "**What the chart shows:** ") +
                          (t(f"D1 Trend က {'အတက်' if r['d1_up'] else 'အကျ'} ဘက်မှာ ရှင်းတယ်။ H4 ကလည်း {'တူညီတဲ့ ဘက်' if r['h4_up'] == r['d1_up'] else 'ဆန့်ကျင်ဘက်'} မှာရှိတယ်။ Pattern: {r['pat_names']}။",
                             f"D1 trend is clearly {'up' if r['d1_up'] else 'down'}. H4 is on the {'same' if r['h4_up'] == r['d1_up'] else 'opposite'} side. Pattern: {r['pat_names']}.")))
@@ -3536,8 +3640,8 @@ with tabs[2]:
                     _ai_watch_en = "Watch for: whether the next 1–2 H4 candles keep closing down, and how price reacts near your S/R zones. If price breaks above the pattern candle's high (or the nearest swing high), treat this signal as invalid."
                 st.write(t("**🤖 AI အမြင် / အကြံပြုချက်:** " + _ai_trend_mm + " " + _ai_watch_mm,
                            "**🤖 AI view / suggestion:** " + _ai_trend_en + " " + _ai_watch_en))
-                st.caption(t("ဒါက အကြံပြုချက်သာ — Entry/SL/TP ဈေးအတိအကျ မပေးပါ။ ဝင်မဝင်ကို ကိုယ်တိုင်ဆုံးဖြတ်ပါ။",
-                             "This is a suggestion only — no exact entry, stop-loss or take-profit prices are given. You decide whether to enter."))
+                st.caption(t("ဒါက အကြံပြုချက်သာ — Zone တွေက ရည်ညွှန်းနေရာတွေပဲ။ ဝင်မဝင်ကို ကိုယ်တိုင်ဆုံးဖြတ်ပါ။",
+                             "This is a suggestion only — the zones are reference areas. You decide whether to enter."))
                 st.write(t("**စောင့်ကြည့်ရမယ့် အချက်:** ကိုယ့် S/R Zone နဲ့ တိုက်ဆိုင်စစ်ပါ၊ Tab 2 မှာ ဒီနေ့ အရေးကြီး သတင်း (CPI / FOMC / NFP) ရှိမရှိ ကြည့်ပါ၊ London / NY Killzone (ရာသီအလိုက် အချိန်ရွေ့တယ်) မှာ ဈေးဘယ်လို တုံ့ပြန်လဲ စောင့်ပါ။",
                            "**What to watch:** check against your own S/R zones, check Tab 2 for any high-impact news today (CPI / FOMC / NFP), and watch how price reacts in the London / NY killzones (times shift with daylight saving)."))
                 st.markdown("---")
