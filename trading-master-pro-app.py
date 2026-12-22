@@ -3200,75 +3200,133 @@ def _setup_zones(r):
     return None
 
 def _setup_zone_chart_svg(r, live_price):
-    """Daily Setup chart (Wai asked 2026-12-22): real closed H4 candles
-    from the exchange feed, with Entry / Target / Stop Loss zones and
-    their prices labelled beside the chart, plus a live-price line.
+    """Daily Setup Trade Plan chart (Wai approved 2026-12-22):
+    real closed H4 candles, Entry / Stop Loss zones as bands with
+    labels on the left, TP1/TP2 lines, status pill, and dashed
+    projected paths A (plan) / B (plan invalid) starting at the
+    last candle, with an H4 confirmation marker where they split.
     Zones are swing S/R reference areas, not entry advice."""
-    candles = r.get("candles_h4") or []
+    candles = (r.get("candles_h4") or [])[-36:]
     zones = _setup_zones(r)
     if len(candles) < 5 or not zones:
         return None
     entry, stop, target = zones
     price = live_price or r["price"]
-    lo = min([c[2] for c in candles] + [z[0] for z in zones] + [price])
-    hi = max([c[1] for c in candles] + [z[1] for z in zones] + [price])
-    pad = (hi - lo) * 0.06 or hi * 0.01
+    is_long = r["direction"] == "Long"
+    entry_mid = (entry[0] + entry[1]) / 2
+    tp2 = (target[0] + target[1]) / 2
+    tp1 = entry_mid + (tp2 - entry_mid) / 2
+    sl_far = stop[0] if is_long else stop[1]
+    span = abs(tp2 - entry_mid) or entry_mid * 0.01
+    sgn = 1 if is_long else -1
+    lo = min([c[2] for c in candles] + [entry[0], stop[0], target[0], tp1, price])
+    hi = max([c[1] for c in candles] + [entry[1], stop[1], target[1], tp1, price])
+    # Room above/below for path B.
+    if is_long:
+        lo = min(lo, sl_far - span * 0.12)
+    else:
+        hi = max(hi, sl_far + span * 0.12)
+    pad = (hi - lo) * 0.04 or hi * 0.01
     lo, hi = lo - pad, hi + pad
-    W, H, x0, x1, y0, y1 = 720, 380, 10, 500, 34, 356
+    W, H, x0, x1, y0, y1 = 760, 440, 118, 500, 54, 400
     def Y(p):
         return y1 - (p - lo) / (hi - lo) * (y1 - y0)
-    step = (x1 - x0) / len(candles)
-    bw = max(step * 0.62, 2.5)
+    fmt = smc_fmt_price
+    if entry[0] <= price <= entry[1]:
+        status, scol = "Status: In Entry Zone - wait H4 confirmation", "#26a69a"
+    elif (is_long and price < stop[0]) or (not is_long and price > stop[1]):
+        status, scol = "Status: Plan Invalid - price beyond Stop Loss Zone", "#ef5350"
+    else:
+        away = (entry_mid - price) / price * 100
+        status = f"Status: Waiting Retest - Entry {away:+.1f}% away"
+        scol = "#ffca28"
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" '
          f'width="100%" role="img">'
          f'<rect x="0" y="0" width="{W}" height="{H}" rx="10" fill="#0e1117"/>']
-    for i in range(5):
-        gy = y0 + i * (y1 - y0) / 4
-        s.append(f'<line x1="{x0}" y1="{gy:.1f}" x2="{x1}" y2="{gy:.1f}" '
-                 f'stroke="#8b949e" stroke-opacity="0.15"/>')
-    zone_defs = [(target, "#26a69a", "Target Zone"),
-                 (entry, "#ffca28", "Entry Zone"),
-                 (stop, "#ef5350", "Stop Loss Zone")]
-    for (zlo, zhi), col, _lab in zone_defs:
-        s.append(f'<rect x="{x0}" y="{Y(zhi):.1f}" width="{x1 - x0}" '
-                 f'height="{max(Y(zlo) - Y(zhi), 2):.1f}" fill="{col}" fill-opacity="0.28"/>')
+    s.append(f'<text x="12" y="24" fill="#e6edf3" font-size="16" '
+             f'font-weight="bold" font-family="sans-serif">'
+             f'{r["pair"]} · {r["direction"]} · H4 · Trade Plan</text>')
+    s.append(f'<rect x="12" y="32" width="430" height="20" rx="10" '
+             f'fill="{scol}" fill-opacity="0.18"/>')
+    s.append(f'<text x="22" y="46" fill="{scol}" font-size="12" '
+             f'font-weight="bold" font-family="sans-serif">{status}</text>')
+    # Entry / Stop Loss zones as bands across the chart.
+    for (zlo, zhi), col in [(stop, "#ef5350"), (entry, "#ffca28")]:
+        s.append(f'<rect x="{x0}" y="{Y(zhi):.1f}" width="{W - 12 - x0}" '
+                 f'height="{max(Y(zlo) - Y(zhi), 3):.1f}" fill="{col}" '
+                 f'fill-opacity="0.30"/>')
+    step = (x1 - x0) / len(candles)
+    bw = max(step * 0.62, 2.5)
     for i, (o, h, l, c) in enumerate(candles):
         col = "#26a69a" if c >= o else "#ef5350"
         cx = x0 + step * (i + 0.5)
-        s.append(f'<line x1="{cx:.1f}" y1="{Y(h):.1f}" x2="{cx:.1f}" y2="{Y(l):.1f}" '
-                 f'stroke="{col}" stroke-width="1.4"/>')
+        s.append(f'<line x1="{cx:.1f}" y1="{Y(h):.1f}" x2="{cx:.1f}" '
+                 f'y2="{Y(l):.1f}" stroke="{col}" stroke-width="1.4"/>')
         top, bot = Y(max(o, c)), Y(min(o, c))
         s.append(f'<rect x="{cx - bw / 2:.1f}" y="{top:.1f}" width="{bw:.1f}" '
                  f'height="{max(bot - top, 1.6):.1f}" fill="{col}"/>')
-    s.append(f'<line x1="{x0}" y1="{Y(price):.1f}" x2="{x1}" y2="{Y(price):.1f}" '
-             f'stroke="#42a5f5" stroke-width="1.8" stroke-dasharray="7 5"/>')
-    fmt = smc_fmt_price
-    labels = [(stop, "#ef5350", "Stop Loss Zone"),
-              (entry, "#ffca28", "Entry Zone"),
-              (target, "#26a69a", "Target Zone")]
-    # Keep side labels apart when zones sit close together.
+    # Level lines + left-hand labels.
+    labels = [(sl_far, "#ef5350", "Stop Loss Zone",
+               f"{fmt(stop[0])} - {fmt(stop[1])}", -22 if not is_long else 22),
+              (entry_mid, "#ffca28", "Entry Zone",
+               f"{fmt(entry[0])} - {fmt(entry[1])}", 22 if not is_long else -22),
+              (price, "#42a5f5", "Live Price", fmt(price), -18),
+              (tp1, "#26a69a", "TP1", fmt(tp1), 18),
+              (tp2, "#26a69a", "TP2 Target", fmt(tp2), 0)]
     label_ys = []
-    for (zlo, zhi), col, lab in labels:
-        ly = min(max((Y(zlo) + Y(zhi)) / 2, y0 + 16), y1 - 16)
+    for p, col, lab, sub, dy in labels:
+        dash = ' stroke-dasharray="7 5"' if lab in ("Live Price", "TP1") else ""
+        s.append(f'<line x1="{x0}" y1="{Y(p):.1f}" x2="{W - 12}" y2="{Y(p):.1f}" '
+                 f'stroke="{col}" stroke-width="1.6" stroke-opacity="0.55"{dash}/>')
+        ly = min(max(Y(p) + dy, y0 + 14), y1 - 14)
         for prev in label_ys:
-            if abs(ly - prev) < 40:
-                ly = prev + 40 if ly >= prev else prev - 40
+            if abs(ly - prev) < 34:
+                ly = prev + 34 if ly >= prev else prev - 34
         label_ys.append(ly)
-        s.append(f'<text x="{x1 + 12}" y="{ly - 4:.1f}" fill="{col}" font-size="15" '
+        s.append(f'<text x="10" y="{ly - 3:.1f}" fill="{col}" font-size="13" '
                  f'font-weight="bold" font-family="sans-serif">{lab}</text>')
-        s.append(f'<text x="{x1 + 12}" y="{ly + 16:.1f}" fill="{col}" font-size="14" '
-                 f'font-weight="bold" font-family="sans-serif">{fmt(zlo)} – {fmt(zhi)}</text>')
-    ly = min(max(Y(price), y0 + 16), y1 - 16)
-    for prev in label_ys:
-        if abs(ly - prev) < 40:
-            ly = prev + 40 if ly >= prev else prev - 40
-    s.append(f'<text x="{x1 + 12}" y="{ly - 4:.1f}" fill="#42a5f5" font-size="15" '
-             f'font-weight="bold" font-family="sans-serif">Live Price</text>')
-    s.append(f'<text x="{x1 + 12}" y="{ly + 16:.1f}" fill="#42a5f5" font-size="14" '
-             f'font-weight="bold" font-family="sans-serif">{fmt(price)}</text>')
-    s.append(f'<text x="{x0 + 2}" y="22" fill="#e6edf3" font-size="16" '
-             f'font-weight="bold" font-family="sans-serif">'
-             f'{r["pair"]} · {r["direction"]} · H4 · Live {fmt(price)}</text>')
+        s.append(f'<text x="10" y="{ly + 14:.1f}" fill="{col}" font-size="11" '
+                 f'font-weight="bold" font-family="sans-serif">{sub}</text>')
+    # Projected paths starting at the last candle.
+    px = x1 + 4
+    a_levels = [price,
+                entry_mid - sgn * span * 0.02,
+                entry_mid - sgn * span * 0.08,
+                entry_mid,
+                tp1 - sgn * span * 0.04,
+                tp1 - sgn * span * 0.10,
+                tp2 - sgn * span * 0.02]
+    a_xs = [0, 45, 75, 110, 150, 185, 228]
+    red = [(px + dx, Y(p)) for dx, p in zip(a_xs, a_levels)]
+    b_levels = [entry_mid,
+                sl_far - sgn * span * 0.06,
+                sl_far - sgn * span * 0.01,
+                sl_far - sgn * span * 0.11]
+    yel = [(px + dx, Y(p)) for dx, p in zip([110, 145, 175, 228], b_levels)]
+    for pts, col in [(red, "#ef5350" if not is_long else "#26a69a"),
+                     (yel, "#ffeb3b")]:
+        d = " ".join(f"{a:.0f},{b:.0f}" for a, b in pts)
+        s.append(f'<polyline points="{d}" fill="none" stroke="{col}" '
+                 f'stroke-width="3.5" stroke-dasharray="9 6" '
+                 f'stroke-linejoin="round" stroke-linecap="round"/>')
+    cxp, cyp = red[3]
+    s.append(f'<circle cx="{cxp:.0f}" cy="{cyp:.0f}" r="6" fill="#0e1117" '
+             f'stroke="#e6edf3" stroke-width="2.5"/>')
+    s.append(f'<text x="{cxp - 28:.0f}" y="{cyp - 14:.0f}" fill="#e6edf3" '
+             f'font-size="11" font-weight="bold" '
+             f'font-family="sans-serif">H4 Confirm?</text>')
+    acol = "#ef5350" if not is_long else "#26a69a"
+    s.append(f'<text x="{red[-1][0] - 18:.0f}" y="{red[-1][1] - 8:.0f}" '
+             f'fill="{acol}" font-size="13" font-weight="bold" '
+             f'font-family="sans-serif">A</text>')
+    s.append(f'<text x="{yel[-1][0] - 16:.0f}" y="{yel[-1][1] + 16:.0f}" '
+             f'fill="#ffeb3b" font-size="13" font-weight="bold" '
+             f'font-family="sans-serif">B</text>')
+    risk = abs(entry_mid - sl_far)
+    rr = span / risk if risk else 0
+    s.append(f'<text x="12" y="{H - 12}" fill="#8b949e" font-size="12" '
+             f'font-family="sans-serif">R:R to TP2 = 1 : {rr:.1f} · '
+             f'Path A = plan · Path B = plan invalid</text>')
     s.append("</svg>")
     return "".join(s)
 
@@ -3623,8 +3681,8 @@ with tabs[2]:
                 if _chart_svg:
                     st.image("data:image/svg+xml;utf8," + quote(_chart_svg),
                              use_container_width=True)
-                    st.caption(t("Candle တွေက Exchange က တကယ့် H4 Candle တွေ (ပိတ်ပြီးသား နောက်ဆုံး 42 လုံး) ပါ။ Entry Zone = S/R နား၊ Stop Loss Zone = S/R ကျော်၊ Target Zone = တစ်ဖက် S/R။ Zone တွေက ရည်ညွှန်းနေရာပဲ၊ ဝင်ဖို့ အကြံပေးတာ မဟုတ်ပါ။",
-                                 "Candles are the actual closed H4 candles from the exchange feed (last 42). Entry zone at S/R, stop-loss zone beyond S/R, target zone at the opposite S/R. Zones are reference areas, not entry advice."))
+                    st.caption(t("Candle တွေက Exchange က တကယ့် H4 Candle တွေ (ပိတ်ပြီးသား နောက်ဆုံး 36 လုံး) ပါ။ မျဉ်းပြတ် A = Plan အတိုင်း သွားမယ့် ခန့်မှန်းလမ်းကြောင်း၊ B = Plan ပျက်မယ့် လမ်းကြောင်း။ Entry Zone မှာ H4 Confirmation ရမှ ဝင်ဖို့ စဉ်းစားပါ။ Zone တွေက ရည်ညွှန်းနေရာပဲ၊ ဝင်ဖို့ အကြံပေးတာ မဟုတ်ပါ။",
+                                 "Candles are the actual closed H4 candles from the exchange feed (last 36). Dashed path A = projected plan path, B = plan-invalid path. Only consider entering after H4 confirmation in the entry zone. Zones are reference areas, not entry advice."))
                 st.write(t("**ဘာတွေ့ရလဲ:** ", "**What the chart shows:** ") +
                          (t(f"D1 Trend က {'အတက်' if r['d1_up'] else 'အကျ'} ဘက်မှာ ရှင်းတယ်။ H4 ကလည်း {'တူညီတဲ့ ဘက်' if r['h4_up'] == r['d1_up'] else 'ဆန့်ကျင်ဘက်'} မှာရှိတယ်။ Pattern: {r['pat_names']}။",
                             f"D1 trend is clearly {'up' if r['d1_up'] else 'down'}. H4 is on the {'same' if r['h4_up'] == r['d1_up'] else 'opposite'} side. Pattern: {r['pat_names']}.")))
