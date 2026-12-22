@@ -768,7 +768,7 @@ def _sc_sr_ahead(mm, short=False):
 def _sc_hammer(mm):
     s = _rzone(1.7, 2.3, _RGR, "Support", lx=64)
     s += _rcs([(8.4,8.6,7.5,7.7),(7.7,7.9,6.7,6.9),(6.9,7.1,5.8,6.0),
-               (6.0,6.2,5.0,5.2),(5.2,5.45,2.05,5.35),(5.35,6.3,5.25,6.15)], x0=44, step=40)
+               (6.0,6.2,5.0,5.2),(4.4,5.7,2.05,5.5),(5.5,6.3,5.4,6.15)], x0=44, step=40, w=18)
     s += _rarrow(252, 7.8, 208, 2.5)
     s += _rt(268, _ry(8.35), _rl(mm, "အောက်မြီး >= Body ၂ ဆ", "lower wick >= 2× body"), _RYL, 10.5)
     s += _rhline(1.75, _RRD, x1=150, x2=310)
@@ -778,7 +778,7 @@ def _sc_hammer(mm):
 def _sc_shooting(mm):
     s = _rzone(7.7, 8.3, _RRD, "Resistance", lx=78)
     s += _rcs([(1.8,2.7,1.6,2.5),(2.5,3.4,2.3,3.2),(3.2,4.1,3.0,3.9),
-               (3.9,4.8,3.7,4.6),(4.65,7.95,4.55,4.8),(4.8,5.0,3.9,4.05)], x0=44, step=40)
+               (3.9,4.8,3.7,4.6),(5.5,7.95,4.2,4.4),(4.4,4.6,3.6,3.8)], x0=44, step=40, w=18)
     s += _rarrow(252, 2.4, 208, 7.5)
     s += _rt(268, _ry(1.75), _rl(mm, "အပေါ်မြီး >= Body ၂ ဆ", "upper wick >= 2× body"), _RYL, 10.5)
     s += _rhline(8.25, _RRD, x1=150, x2=310)
@@ -902,11 +902,13 @@ def _d(mm, key):
         s += _rt(170, 166, L("အကြီးကနေ အသေးသို့", "big timeframe to small"), _RGY, 10.5)
         return _rsvg("D1 -> H4 -> H1", s)
     if key == "pa_sr_entry":
-        s = _rzone(7.6, 8.2, _RRD, "Resistance", lx=250) + _rzone(1.8, 2.4, _RGR, "Support", lx=48)
-        s += _rcs([(3.4,3.7,2.15,3.55),(3.55,4.9,3.45,4.7)], x0=70, step=42, w=20)
-        s += _rarrow(132, 4.4, 132, 6.1, _RGR); s += _rt(132, _ry(6.55), "Long", _RGR, 11)
-        s += _rcs([(6.9,7.1,5.7,5.9),(5.9,6.1,4.7,4.9)], x0=216, step=42, w=20)
-        s += _rarrow(278, 5.1, 278, 3.4, _RRD); s += _rt(278, _ry(2.95), "Short", _RRD, 11)
+        s = _rzone(7.6, 8.2, _RRD, "Resistance", lx=58) + _rzone(1.8, 2.4, _RGR, "Support", lx=292)
+        s += _rcs([(3.1,3.3,2.0,2.6),(2.6,4.1,2.5,3.9)], x0=70, step=42, w=20)
+        s += _rarrow(132, 2.4, 132, 5.9, _RGR); s += _rt(132, _ry(6.35), "Long", _RGR, 11)
+        s += _rt(91, _ry(1.35), L("Support မှာ Long", "Long at support"), _RGR, 10.5)
+        s += _rcs([(6.7,8.0,6.5,7.7),(7.7,7.9,6.1,6.3)], x0=216, step=42, w=20)
+        s += _rarrow(278, 7.6, 278, 4.3, _RRD); s += _rt(278, _ry(3.85), "Short", _RRD, 11)
+        s += _rt(237, _ry(8.75), L("Resistance မှာ Short", "Short at resistance"), _RRD, 10.5)
         s += _rx(182, 5.0); s += _rt(182, _ry(4.15), L("အလယ် မဝင်ပါနဲ့", "never mid-range"), _RRD, 10.5)
         return _rsvg(L("S/R နားမှာပဲ ဝင်ပါ", "Enter Only Near S/R"), s)
     if key == "pa_close":
@@ -921,15 +923,15 @@ def _d(mm, key):
         return _rsvg(L("Candle ပိတ်ပြီးမှ", "Wait for the Close"), s)
     if key == "pa_confluence":
         s = _rzone(1.9, 2.5, _RGR, "Support", lx=44)
-        s += _rcs([(5.4,5.6,4.5,4.7),(4.7,4.9,3.8,4.0),(4.0,4.25,2.25,3.95),(3.95,5.1,3.85,4.9)], x0=44, step=38)
+        s += _rcs([(5.4,5.6,4.5,4.7),(4.7,4.9,3.8,4.0),(3.3,4.15,2.25,3.95),(3.95,5.1,3.85,4.9)], x0=44, step=38, w=18)
         s += _rcheck(150, 7.6); s += _rt(92, _ry(8.6), L("Pattern + S/R = အားကောင်း", "Pattern + S/R = strong"), _RGR, 10.5)
         s += f'<line x1="196" y1="34" x2="196" y2="172" stroke="{_RGY}" stroke-opacity="0.5" stroke-dasharray="4 4"/>'
-        s += _rcs([(5.2,5.45,2.9,5.1)], x0=248, step=38)
+        s += _rcs([(4.5,5.35,2.9,5.1)], x0=248, step=38, w=18)
         s += _rt(262, _ry(8.6), L("Pattern တစ်ခုတည်း", "pattern alone"), _RGY, 10.5)
         s += _rt(262, _ry(7.85), L("= အားနည်း", "= weak"), _RRD, 11)
         return _rsvg("Confluence", s)
     if key == "pa_sl":
-        s = _rcs([(6.4,6.6,5.5,5.7),(5.7,5.9,4.8,5.0),(5.0,5.25,2.7,4.95),(4.95,6.1,4.85,5.9)], x0=56, step=44)
+        s = _rcs([(6.4,6.6,5.5,5.7),(5.7,5.9,4.8,5.0),(4.3,5.15,2.7,4.95),(4.95,6.1,4.85,5.9)], x0=56, step=44, w=18)
         s += _rhline(2.45, _RRD, x1=30, x2=230); s += _rt(244, _ry(2.45), "SL", _RRD, 12, anchor="start")
         s += _rt(150, _ry(1.55), L("Pattern Low အောက် SL ထားပါ", "SL below the pattern low"), _RRD, 10.5)
         s += _rbox(238, 44, 86, 44, "Risk 1–2%", _RYL, 12)
