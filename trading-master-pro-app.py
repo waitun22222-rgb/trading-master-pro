@@ -1324,6 +1324,54 @@ def _d(mm, key):
         s += _rt(252, _ry(2.75), L("SL ရွှေ့မပစ်ပါနဲ့", "never move the SL away"), _RRD, 10.5)
         s += _rx(196, 2.75, s=8)
         return _rsvg("Invalidation", s)
+
+    if key.startswith("crt_"):
+        # CRT sample scenes: range 3..7, mid 5
+        def base():
+            x=_rzone(3.0,7.0,_RBL,"",opacity=0.14)
+            x+=_rhline(7.0,_RRD,x1=24,x2=326); x+=_rhline(3.0,_RGR,x1=24,x2=326)
+            x+=_rhline(5.0,_RYL,x1=24,x2=326,dash="6 4")
+            x+=_rt(300,_ry(7.35),"CRH",_RRD,11); x+=_rt(300,_ry(2.55),"CRL",_RGR,11)
+            x+=_rt(300,_ry(5.35),"50%",_RYL,11)
+            return x
+        if key=="crt_range":
+            x=base(); x+=_rcs([(4.0,7.0,3.0,6.2)],x0=90,step=50,w=34)
+            x+=_rt(107,_ry(8.3),L("Candle 1 = Range","Candle 1 = range"),_RBL,12)
+            x+=_rt(230,_ry(8.3),L("High-Low အပြည့်","full high to low"),_RFG,11)
+            return _rsvg("CRT Range Candle",x)
+        if key=="crt_sweep_long":
+            x=base(); x+=_rcs([(4.0,7.0,3.0,6.2),(5.8,6.4,2.2,4.6)],x0=70,step=70,w=30)
+            x+=_rarrow(210,3.4,260,6.6,_RGR); x+=_rt(235,_ry(8.3),L("Low sweep → Long bias","low swept -> long bias"),_RGR,11)
+            x+=_rt(140,_ry(1.4),L("Range ထဲ ပြန်ပိတ်ရမယ်","must close back inside"),_RYL,11)
+            return _rsvg("CRT Sweep Low",x)
+        if key=="crt_sweep_short":
+            x=base(); x+=_rcs([(6.0,7.0,3.0,3.8),(4.2,7.8,3.6,5.4)],x0=70,step=70,w=30)
+            x+=_rarrow(210,6.6,260,3.4,_RRD); x+=_rt(235,_ry(8.6),L("High sweep → Short bias","high swept -> short bias"),_RRD,11)
+            x+=_rt(140,_ry(1.4),L("Range ထဲ ပြန်ပိတ်ရမယ်","must close back inside"),_RYL,11)
+            return _rsvg("CRT Sweep High",x)
+        if key=="crt_target":
+            x=base(); x+=_rcs([(4.0,7.0,3.0,6.2),(5.8,6.4,2.2,4.6),(4.6,5.6,4.4,5.4),(5.4,7.0,5.2,6.8)],x0=50,step=62,w=26)
+            x+=_rcheck(285,7.0); x+=_rt(170,_ry(8.6),L("TP1 50% → TP2 တစ်ဖက်","TP1 50% -> TP2 opposite side"),_RGR,11)
+            return _rsvg("CRT Target",x)
+        if key=="crt_mss":
+            x=base(); x+=_rcs([(4.0,7.0,3.0,6.2),(5.8,6.4,2.2,4.6)],x0=50,step=62,w=26)
+            x+=_rline([(190,4.2),(225,5.2),(255,4.7),(300,6.3)],_RGR,3)
+            x+=_rhline(5.2,_RYL,x1=190,x2=326,dash="5 4")
+            x+=_rt(255,_ry(8.4),"15m MSS",_RGR,12)
+            x+=_rt(255,_ry(1.5),L("Swing ဖောက်ပိတ်မှ confirm","close through swing = confirm"),_RYL,10)
+            return _rsvg("CRT 15m MSS Confirmation",x)
+        if key=="crt_invalid":
+            x=base(); x+=_rcs([(4.0,7.0,3.0,6.2),(5.8,6.2,2.4,2.7)],x0=70,step=70,w=30)
+            x+=_rx(240,5.0); x+=_rt(240,_ry(8.4),L("Range အပြင် ပိတ် = ပျက်","close outside = invalid"),_RRD,11)
+            x+=_rt(170,_ry(1.4),L("နှစ်ဖက်လုံး sweep = မယူပါနဲ့","both sides swept = skip"),_RYL,11)
+            return _rsvg("CRT Invalidation",x)
+        if key=="crt_backtest":
+            x=_rbox(24,54,88,50,"H1/H4",_RRD,15)+_rbox(126,54,88,50,"D1",_RYL,15)+_rbox(234,54,88,50,"Paper",_RGR,14)
+            x+=_rt(68,132,L("fee ပြီး အရှုံး","lost after fees"),_RRD,10)
+            x+=_rt(170,132,L("sample သေး","small sample"),_RYL,10)
+            x+=_rt(278,132,L("အရင် စမ်းကြည့်","test first"),_RGR,10)
+            x+=_rt(170,166,L("Entry အကြံပေးခြင်း မဟုတ်","not entry advice"),_RFG,11)
+            return _rsvg("CRT Backtest Note",x)
     raise KeyError(key)
 
 _RULE_DIAGRAM_KEYS = {
@@ -1618,6 +1666,32 @@ def show_smc_rules():
 - ☐ **Do you know the invalidation?** (At what price is this idea wrong?)
 """))
 
+
+def show_crt_rules():
+    _rule_diagram_caption()
+    st.subheader(t("🕯️ CRT (Candle Range Theory) — အခြေခံ", "🕯️ CRT (Candle Range Theory) — Basics"))
+    st.write(t("CRT ဆိုတာ Candle တစ်လုံးရဲ့ High–Low Range ကို ကြည့်ပြီး နောက် Candle က တစ်ဖက်ကို Sweep လုပ်ကာ Range ထဲ ပြန်ပိတ်ရင် ဆန့်ကျင်ဘက် Target ကို မျှော်တဲ့ နည်းပါ။ ဒီ App မှာ H1 Range + 15m MSS Confirmation ပုံစံကို သုံးထားပါတယ်။",
+               "CRT reads one candle's high-low range: if the next candle sweeps one side and closes back inside, the opposite side becomes the target. This app uses an H1 range with 15m MSS confirmation."))
+    _show_rule_rows("""
+- **Range Candle (Candle 1)** — ပိတ်ပြီးသား H1 Candle ရဲ့ High (CRH) နဲ့ Low (CRL) အပြည့်က Range ပါ။ အလယ် 50% က Equilibrium ပါ။
+- **Sweep Low → Long Bias** — နောက် H1 Candle က CRL အောက် ဖောက်ပြီး Range ထဲ ပြန်ပိတ်ရင် Long ဘက် စဉ်းစားတဲ့ Setup ပါ။
+- **Sweep High → Short Bias** — နောက် H1 Candle က CRH အပေါ် ဖောက်ပြီး Range ထဲ ပြန်ပိတ်ရင် Short ဘက် စဉ်းစားတဲ့ Setup ပါ။
+- **Target** — TP1 က Range 50%, TP2 က Range ရဲ့ ဆန့်ကျင်ဘက် အစွန်းပါ။ SL က Sweep Extreme အပြင်ဘက်မှာ ထားတဲ့ အယူအဆပါ။
+- **15m MSS Confirmation** — H1 Sweep ပိတ်ပြီးမှ 15m မှာ အနီးဆုံး Swing ကို Trade Direction အတိုင်း Close နဲ့ ဖောက်ရင် Confirmation ရပါတယ်။ MSS မရသေးရင် Setup မပြည့်သေးပါ။
+- **Invalidation** — Sweep Candle က Range အပြင်မှာ ပိတ်ရင်၊ နှစ်ဖက်လုံး Sweep လုပ်ရင်၊ ဒါမှမဟုတ် Sweep Extreme ကို ပြန်ဖောက်ပိတ်ရင် Setup ပျက်ပါတယ်။
+- **Backtest သတိပေးချက်** — Mechanical H1/H4 CRT က Fee ထည့်ရင် အရှုံးထွက်ခဲ့ပြီး D1 Filtered က Sample အရမ်းသေးပါတယ်။ ဒါကြောင့် Paper-observe အရင် လုပ်ပါ၊ Entry အကြံပေးခြင်း မဟုတ်ပါ။
+""", """
+- **Range candle (Candle 1)** — the full high (CRH) to low (CRL) of a closed H1 candle is the range. The 50% middle is equilibrium.
+- **Sweep low -> long bias** — if the next H1 candle trades below CRL and closes back inside the range, it is a long-side setup idea.
+- **Sweep high -> short bias** — if the next H1 candle trades above CRH and closes back inside the range, it is a short-side setup idea.
+- **Target** — TP1 is the range 50%, TP2 is the opposite extreme of the range. The stop-loss concept sits beyond the sweep extreme.
+- **15m MSS confirmation** — after the H1 sweep closes inside, a 15m close through the nearest swing in the trade direction confirms it. Without MSS the setup is not complete.
+- **Invalidation** — if the sweep candle closes outside the range, sweeps both sides, or price closes back through the sweep extreme, the setup is invalid.
+- **Backtest warning** — mechanical H1/H4 CRT lost after fees in testing, and the filtered D1 sample was very small. Paper-observe first; this is not entry advice.
+""", ['crt_range','crt_sweep_long','crt_sweep_short','crt_target','crt_mss','crt_invalid','crt_backtest'])
+    st.warning(t("⚠️ CRT ကို ကိုယ်တိုင် Paper မှာ အရင် စမ်းကြည့်ပါ။ Tab 3 CRT Section က အခြေအနေကို စာနဲ့ပဲ ပြတာပါ — ဝင်ဖို့ အကြံပေးတာ မဟုတ်ပါ။",
+                 "⚠️ Paper-test CRT yourself first. The Tab 3 CRT section only shows status in words — it is not entry advice."))
+
 with tabs[0]:
     st.header(t("📊 Technical Analysis", "📊 Technical Analysis"))
     st.write(t("Chart ကို အောက်က လမ်းကြောင်း ၄ ခုထဲက ကြိုက်ရာမှာ ဖွင့်ပြီး Analysis လုပ်ပါ — ဒီ Tab မှာ စည်းမျဉ်းတွေပဲ ရှိပါတယ်။ S/R, MA, Candle နဲ့ SMC Structure တွေကို ကိုယ့်ဘာသာ ရှာပါ။",
@@ -1663,9 +1737,11 @@ with tabs[0]:
         st.caption(t("Bias က MA200 (D1+H4) အပေါ်/အောက် + H4/D1 Pattern တွေကို ပေါင်းပြီး တွက်ထားတာပါ — Trade ဝင်ဖို့ အမိန့်မဟုတ်ပါ၊ ကိုယ့် Analysis နဲ့ အတည်ပြုပါ။",
                      "Bias combines price vs MA200 (D1+H4) and H4/D1 patterns — it is not a trade call; confirm with your own analysis."))
     ta_mode = st.radio(t("Analysis Mode ရွေးပါ", "Choose Analysis Mode"),
-                       ["Price Action", "SMC (Smart Money)"], horizontal=True, key="ta_mode")
+                       ["Price Action", "SMC (Smart Money)", "CRT (Candle Range)"], horizontal=True, key="ta_mode")
     if ta_mode == "Price Action":
         show_pa_rules()
+    elif ta_mode == "CRT (Candle Range)":
+        show_crt_rules()
     else:
         show_smc_rules()
 
@@ -3590,6 +3666,106 @@ def smc_status_text(r):
         return t("— Order Block Zone မရှိ", "— No order block zone")
     return t("➖ Bias မရှင်း (Neutral)", "➖ No clear bias (neutral)")
 
+
+# ==========================================
+# CRT Setup (H1 range/sweep, 15m MSS status)
+# Wai asked 2026-12-27 to test CRT himself in the app.
+# Rules: last closed H1 pair - Candle1 range, Candle2 sweeps one
+# side only and closes back inside. Then 15m MSS: close through
+# nearest confirmed 15m swing (2-candle fractal, same as SMC
+# swings) in trade direction within 4h after sweep close.
+# Status in words only, no entry advice. Honest note: mechanical
+# H1/H4 CRT backtested negative after fees; D1 filtered sample
+# was very small. Paper-observe only.
+# ==========================================
+def crt_status_from(h1, m15):
+    if len(h1) < 3 or len(m15) < 20:
+        return None
+    c1, c2 = h1[-2], h1[-1]
+    crh, crl = c1["h"], c1["l"]
+    mid = (crh + crl) / 2
+    price = m15[-1]["c"]
+    out = {"crh": crh, "crl": crl, "mid": mid, "price": price,
+           "direction": None, "status": "no_setup", "sweep_extreme": None}
+    swept_low = c2["l"] < crl
+    swept_high = c2["h"] > crh
+    inside = crl <= c2["c"] <= crh
+    if swept_low and swept_high:
+        out["status"] = "both_swept"
+        return out
+    if not (swept_low or swept_high):
+        out["status"] = "no_sweep"
+        return out
+    if not inside:
+        out["status"] = "closed_outside"
+        out["direction"] = "long" if swept_low else "short"
+        return out
+    direction = "long" if swept_low else "short"
+    out["direction"] = direction
+    out["sweep_extreme"] = c2["l"] if swept_low else c2["h"]
+    sweep_close_t = c2["t"] + 3600000
+    # 15m MSS after sweep close, within 4 hours
+    sw = smc_swings(m15)
+    state = "wait_mss"
+    for i, c in enumerate(m15):
+        if c["t"] < sweep_close_t:
+            continue
+        if c["t"] > sweep_close_t + 4 * 3600000:
+            state = "expired"
+            break
+        if direction == "long" and c["c"] < out["sweep_extreme"]:
+            state = "invalidated"; break
+        if direction == "short" and c["c"] > out["sweep_extreme"]:
+            state = "invalidated"; break
+        if direction == "long" and c["h"] >= crh:
+            state = "target_reached"; break
+        if direction == "short" and c["l"] <= crl:
+            state = "target_reached"; break
+        # nearest confirmed swing before this candle
+        refs = [(cf, p) for center, cf, p, k in sw
+                if cf < i and ((direction == "long" and k == "high") or (direction == "short" and k == "low"))]
+        if refs:
+            ref_price = refs[-1][1]
+            if direction == "long" and c["c"] > ref_price:
+                state = "mss_ready"; break
+            if direction == "short" and c["c"] < ref_price:
+                state = "mss_ready"; break
+    out["status"] = state
+    return out
+
+@st.cache_data(ttl=300)
+def analyze_crt_pair(pair):
+    h1 = fetch_smc_klines(pair, "1h", 50)
+    m15 = fetch_smc_klines(pair, "15m", 200)
+    if not h1 or not m15:
+        return {"pair": pair, "error": True}
+    res = crt_status_from(h1, m15)
+    if res is None:
+        return {"pair": pair, "error": True}
+    res["pair"] = pair
+    res["error"] = False
+    return res
+
+def crt_status_text(r):
+    s = r.get("status")
+    if s == "mss_ready":
+        return t("✅ Sweep + 15m MSS Confirm — Setup ပြည့်ပြီ (Paper စမ်းရန်)", "✅ Sweep + 15m MSS confirmed — setup complete (paper-test)")
+    if s == "wait_mss":
+        return t("🟡 Sweep ဖြစ်ပြီးပြီ — 15m MSS စောင့်နေတယ်", "🟡 Sweep done — waiting for 15m MSS")
+    if s == "no_sweep":
+        return t("⏳ Sweep မဖြစ်သေး", "⏳ No sweep yet")
+    if s == "both_swept":
+        return t("❌ နှစ်ဖက်လုံး Sweep — မယူပါနဲ့", "❌ Both sides swept — skip")
+    if s == "closed_outside":
+        return t("❌ Range အပြင် ပိတ်သွားပြီ — Setup ပျက်", "❌ Closed outside range — invalid")
+    if s == "invalidated":
+        return t("❌ Sweep Extreme ပြန်ဖောက်ပြီ — Setup ပျက်", "❌ Sweep extreme broken — invalid")
+    if s == "target_reached":
+        return t("✔️ Target ရောက်ပြီးသား — နောက် Range စောင့်ပါ", "✔️ Target already reached — wait for next range")
+    if s == "expired":
+        return t("⌛ MSS အချိန်ကျော်သွားပြီ", "⌛ MSS window expired")
+    return t("➖ Setup မရှိ", "➖ No setup")
+
 with tabs[2]:
     st.header(t("📝 Daily Setup — Price Action Checklist Scan", "📝 Daily Setup — Price Action Checklist Scan"))
     st.write(t("တစ်ရက်ကို အကောင်းဆုံး Signal ၁–၃ ခုကို Price Action Checklist (7 ချက်) နဲ့ တိုက်ဆိုင်ပြီး ဆောင်းပါးအတိုပုံစံနဲ့ သုံးသပ်ပေးပါတယ် — PA Checklist သက်သက်ပါ။ SMC Setup ကိုတော့ အောက်မှာ သီးသန့် Section အဖြစ် ပြထားပါတယ် — Strategy နှစ်ခု မရောပါနဲ့။",
@@ -3775,6 +3951,44 @@ with tabs[2]:
         st.dataframe(smc_table, hide_index=True, use_container_width=True)
         st.caption(t("အဆင့်တွေ: ⏳ Zone စောင့် → 🟡 Zone ထဲရောက်/Sweep စောင့် → 🟡 Sweep ပြီး MSS စောင့် → ✅ MSS Confirm = Setup Ready။ Data က ၅ မိနစ် Cache နဲ့ ပြတယ်။",
                      "Stages: ⏳ waiting for zone → 🟡 in zone, waiting for sweep → 🟡 sweep done, waiting for MSS → ✅ MSS confirmed = setup ready. Data is cached for 5 minutes."))
+        # --- CRT Setup section (Wai asked 2026-12-27) ---
+        st.subheader(t("🕯️ CRT Setup — H1 Range/Sweep, 15m MSS Status",
+                       "🕯️ CRT Setup — H1 range/sweep, 15m MSS status"))
+        st.write(t("PA/SMC နဲ့ သီးသန့် Strategy ပါ — နောက်ဆုံး ပိတ်ပြီးသား H1 Candle နှစ်လုံးကို ကြည့်တယ်: Candle 1 က Range, Candle 2 က တစ်ဖက် Sweep လုပ်ပြီး Range ထဲ ပြန်ပိတ်ရင် Setup စတယ်။ ပြီးမှ 15m MSS Confirm ကို စောင့်တယ်။",
+                   "A separate strategy from PA/SMC: it reads the last two closed H1 candles — Candle 1 is the range, and if Candle 2 sweeps one side and closes back inside, a setup starts. Then it waits for 15m MSS confirmation."))
+        st.caption(t("⚠️ Backtest သတိပေးချက်: Mechanical H1/H4 CRT က Fee ထည့်ရင် အရှုံးထွက်ခဲ့ပြီး D1 Filtered က Sample အရမ်းသေးပါတယ်။ Paper-observe အရင် လုပ်ပါ — ဒါက ဝင်ဖို့ အကြံပေးတာ မဟုတ်ပါ။ Range/50% ဈေးတွေက ရည်ညွှန်းနေရာပဲ ဖြစ်ပါတယ်။",
+                     "⚠️ Backtest warning: mechanical H1/H4 CRT lost after fees in testing, and the filtered D1 sample was very small. Paper-observe first — this is not entry advice. Range/50% prices are reference levels only."))
+        with st.spinner(t("CRT Setup စစ်နေတယ်…", "Checking CRT setups…")):
+            crt_results = [analyze_crt_pair(p) for p in DEFAULT_PAIRS]
+        crt_ready = [r for r in crt_results if not r.get("error") and r.get("status") == "mss_ready"]
+        if crt_ready:
+            for r in crt_ready:
+                _dir_mm = "Long (အတက်ဘက်)" if r["direction"] == "long" else "Short (အကျဘက်)"
+                _dir_en = "Long" if r["direction"] == "long" else "Short"
+                st.success(t(f"✅ {r['pair']} — CRT {_dir_mm} Sweep + 15m MSS Confirm ပြီးပြီ။ Paper မှာ မှတ်ပြီး ကိုယ်တိုင် ဆုံးဖြတ်ပါ။",
+                             f"✅ {r['pair']} — CRT {_dir_en} sweep + 15m MSS confirmed. Log it on paper and decide yourself."))
+        else:
+            st.info(t("📭 အခု CRT Setup ပြည့်စုံ (Sweep + 15m MSS) တဲ့ Pair မရှိဘူး — အောက်မှာ Pair အလိုက် အခြေအနေ ကြည့်ပါ။",
+                      "📭 No pair has a complete CRT setup (sweep + 15m MSS) right now — see each pair's status below."))
+        def _crt_dir_text(r):
+            if r.get("error") or not r.get("direction"):
+                return "—"
+            return t("📈 Long", "📈 Long") if r["direction"] == "long" else t("📉 Short", "📉 Short")
+        def _crt_range_text(r):
+            if r.get("error"):
+                return "—"
+            return f"{smc_fmt_price(r['crl'])} – {smc_fmt_price(r['crh'])}"
+        crt_table = pd.DataFrame([{
+            "Pair": r["pair"],
+            t("Direction", "Direction"): _crt_dir_text(r),
+            t("H1 Range (CRL–CRH)", "H1 Range (CRL–CRH)"): _crt_range_text(r),
+            "50%": ("—" if r.get("error") else smc_fmt_price(r["mid"])),
+            t("အခြေအနေ", "Status"): (t("⚠️ Data မရ", "⚠️ Data unavailable")
+                                        if r.get("error") else crt_status_text(r)),
+        } for r in crt_results])
+        st.dataframe(crt_table, hide_index=True, use_container_width=True)
+        st.caption(t("အဆင့်တွေ: ⏳ Sweep စောင့် → 🟡 Sweep ပြီး 15m MSS စောင့် → ✅ MSS Confirm = Setup ပြည့်။ Data က ၅ မိနစ် Cache နဲ့ ပြတယ်။",
+                     "Stages: ⏳ waiting for sweep → 🟡 sweep done, waiting for 15m MSS → ✅ MSS confirmed = setup complete. Data is cached for 5 minutes."))
     st.subheader(t("✅ ကိုယ်တိုင်စစ်ရန် — App က အလိုလို မစစ်နိုင်တာတွေ", "✅ Check yourself — what the app cannot check"))
     st.write(t("• ကိုယ့် **S/R Zone** တွေ — ဈေးက Zone နားမှာ ရှိလား၊ Zone ကို ဖောက်ပြီးပြီလား\n• **Tab 2 သတင်း** — ဒီနေ့ CPI / FOMC / NFP လို အရေးကြီး Event ရှိလား\n• **Session အချိန်** — London / NY Killzone (ရာသီအလိုက် အချိန်ရွေ့တယ်) မှာ ဝင်မလား\n• **စိတ်အခြေအနေ** — စိတ်အေးနေလား၊ အရှုံးကို လက်ခံနိုင်လား (Tab 4 ကြည့်ပါ)",
                "• Your own **S/R zones** — is price at a zone, or has it broken one?\n• **Tab 2 news** — any high-impact event today (CPI / FOMC / NFP)?\n• **Session timing** — entering in the London / NY killzone (times shift with daylight saving)?\n• **Mindset** — calm, and able to accept a loss? (see Tab 4)"))
