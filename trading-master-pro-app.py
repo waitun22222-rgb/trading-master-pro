@@ -106,26 +106,9 @@ def save_whitelist(pairs, only=False):
     except Exception:
         pass
 
-st.sidebar.subheader("⭐ Pair Whitelist")
-st.sidebar.write(t("Pair ရွေးစရာမှာ ပေါ်စေချင်တဲ့ Pair တွေကို ရွေးပါ — မရွေးထားတဲ့ Pair တွေ မပေါ်ဘူး။",
-                   "Choose which pairs appear in the pair dropdown — unpicked pairs stay hidden."))
 if "whitelist" not in st.session_state:
     st.session_state["whitelist"], st.session_state["only_whitelist"] = load_whitelist()
-wl = st.sidebar.multiselect(t("Whitelist Pairs", "Whitelist Pairs"), ALL_PAIRS + FX_PAIRS,
-                            key="whitelist")
-only_wl = st.sidebar.checkbox(t("⭐ Whitelist Pair တွေပဲ ပြမယ်", "⭐ Show only whitelisted pairs"),
-                              key="only_whitelist")
-if st.sidebar.button(t("💾 Whitelist သိမ်းမယ်", "💾 Save Whitelist")):
-    save_whitelist(wl, only_wl)
-    st.sidebar.success(t("သိမ်းပြီးပါပြီ။", "Saved."))
-if st.sidebar.button(t("↩️ မူလ 11 ခု ပြန်ထား", "↩️ Reset to the original 11")):
-    st.session_state["whitelist"] = list(DEFAULT_PAIRS)
-    st.session_state["only_whitelist"] = False
-    save_whitelist(list(DEFAULT_PAIRS), False)
-    st.rerun()
-st.sidebar.caption(t("ပုံမှန်အားဖြင့် Pair ၈၆ ခု လုံး (Crypto 70 + Forex 16) ရွေးလို့ရပါတယ်။ အမှန်ခြစ်ထားမှ ရွေးထားတဲ့ Whitelist Pair တွေပဲ ပေါ်မယ်။ Whitelist ကို App ဖိုင်ထဲ သိမ်းထားပါတယ်။ App ပြန်တင်ရင် (redeploy) မူလ 11 ခု ပြန်ဖြစ်သွားနိုင်ပါတယ်။",
-                     "All 86 pairs (70 crypto + 16 Forex) are available by default. Tick the box to show only your whitelisted pairs. The whitelist is saved in a file next to the app and may reset to the original 11 on redeploy."))
-PA_PAIRS = wl if (only_wl and wl) else (ALL_PAIRS + FX_PAIRS)
+PA_PAIRS = ALL_PAIRS + FX_PAIRS
 
 _tab_labels = [
     t("📊 1. Technical Analysis", "📊 1. Technical Analysis"),
@@ -491,7 +474,6 @@ def chart_link_buttons(pair):
     is_fx = pair in FX_PAIRS
     tv_sym = f"FX:{pair}" if is_fx else TV_MAP.get(pair, f"BINANCE:{pair}")
     st.subheader(t("📈 Chart ဖွင့်ရန် — TradingView", "📈 Open Chart — TradingView"))
-    st.write(t("TradingView က Pair အတိုင်း တိုက်ရိုက်ဖွင့်ပေးပါတယ်။", "TradingView opens this pair directly."))
     st.link_button("📈 TradingView", f"https://www.tradingview.com/chart/?symbol={tv_sym}")
 
 @st.cache_data(ttl=300)
@@ -1657,10 +1639,34 @@ def show_crt_rules():
 
 with tabs[0]:
     st.header(t("📊 Technical Analysis", "📊 Technical Analysis"))
-    st.write(t("Chart ကို TradingView မှာ ဖွင့်ပါ — Pair အတိုင်း တိုက်ရိုက်ပွင့်ပါတယ်။", "Open the chart in TradingView — it opens this pair directly."))
-    if st.session_state.get("pa_pair") not in PA_PAIRS:
-        st.session_state["pa_pair"] = PA_PAIRS[0]
-    pa_pair = st.selectbox(t("Pair ရွေးပါ", "Select Pair"), PA_PAIRS, key="pa_pair")
+    STOCK_PAIRS = ["SNDKUSDT", "SPCXUSDT", "NVDAUSDT"]
+    PAIR_CATEGORIES = {
+        "All": ALL_PAIRS + FX_PAIRS,
+        "Stock": STOCK_PAIRS,
+        "Forex": FX_PAIRS,
+        "Crypto": [p for p in ALL_PAIRS if p not in STOCK_PAIRS],
+    }
+    pa_category = st.radio(t("အမျိုးအစား", "Category"), list(PAIR_CATEGORIES), horizontal=True, key="pa_category")
+    with st.expander("⭐ Pair Whitelist"):
+        wl = st.multiselect(t("Whitelist Pairs", "Whitelist Pairs"), ALL_PAIRS + FX_PAIRS, key="whitelist")
+        only_wl = st.checkbox(t("⭐ Whitelist Pair တွေပဲ ပြမယ်", "⭐ Show only whitelisted pairs"), key="only_whitelist")
+        _wl_c1, _wl_c2 = st.columns(2)
+        if _wl_c1.button(t("💾 Whitelist သိမ်းမယ်", "💾 Save Whitelist"), key="save_whitelist"):
+            save_whitelist(wl, only_wl)
+            st.success(t("သိမ်းပြီးပါပြီ။", "Saved."))
+        def _reset_whitelist():
+            st.session_state["whitelist"] = list(DEFAULT_PAIRS)
+            st.session_state["only_whitelist"] = False
+            save_whitelist(DEFAULT_PAIRS, False)
+        _wl_c2.button(t("↩️ မူလအတိုင်း ပြန်ထား", "↩️ Reset"), key="reset_whitelist", on_click=_reset_whitelist)
+    _category_pairs = PAIR_CATEGORIES[pa_category]
+    _pa_options = [p for p in _category_pairs if p in wl] if only_wl else _category_pairs
+    if not _pa_options:
+        _pa_options = _category_pairs
+    PA_PAIRS = wl if only_wl and wl else ALL_PAIRS + FX_PAIRS
+    if st.session_state.get("pa_pair") not in _pa_options:
+        st.session_state["pa_pair"] = _pa_options[0]
+    pa_pair = st.selectbox(t("Pair ရွေးပါ", "Select Pair"), _pa_options, key="pa_pair")
     chart_link_buttons(pa_pair)
 
     k1d = get_pair_klines(pa_pair, "1d", 250)
