@@ -1679,15 +1679,24 @@ with tabs[0]:
         save_whitelist(list(_cur_wl), False)
     if "_whitelist_prev" not in st.session_state:
         st.session_state["_whitelist_prev"] = list(st.session_state.get("whitelist", []))
+    def _pick_whitelist_pair():
+        _pair = st.session_state.get("wl_pick")
+        if _pair:
+            _sync_pair_from_whitelist(_pair)
     with _wl_col:
-        st.markdown("**⭐ Pair Whitelist**")
+        # Searchable whitelist dropdown (like the Pair selector); picking sets the main Pair.
         wl = list(st.session_state.get("whitelist", []))
         only_wl = False
         if not wl:
             st.caption(t("Whitelist ထဲမှာ Pair မရှိသေးပါ", "No pairs in the whitelist yet"))
-        for _wl_pair in wl:
-            st.button(_wl_pair, key=f"wl_pick_{_wl_pair}", use_container_width=True,
-                  type="primary" if st.session_state.get("pa_pair") == _wl_pair else "secondary", on_click=_sync_pair_from_whitelist, args=(_wl_pair,))
+        else:
+            if st.session_state.get("pa_pair") in wl:
+                st.session_state["wl_pick"] = st.session_state["pa_pair"]
+            elif st.session_state.get("wl_pick") not in wl:
+                st.session_state["wl_pick"] = wl[0]
+            st.selectbox(
+            t("⭐ Whitelist မှ Pair ရွေးပါ", "⭐ Select Pair from Whitelist"), wl, key="wl_pick",
+                  placeholder=t("Whitelist ရှာရန်…", "Search whitelist…"), on_change=_pick_whitelist_pair)
     with st.expander(t("Whitelist ပြင်ရန်", "Edit whitelist"), expanded=False):
             wl = st.multiselect(t("Whitelist Pairs", "Whitelist Pairs"), ALL_PAIRS + FX_PAIRS, key="whitelist", on_change=_sync_pair_from_whitelist)
     _category_pairs = PAIR_CATEGORIES[pa_category]
