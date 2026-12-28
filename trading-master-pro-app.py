@@ -1649,10 +1649,10 @@ with tabs[0]:
     _pair_col, _wl_col = st.columns(2)
     with _pair_col:
         pa_category = st.radio(t("အမျိုးအစား", "Category"), list(PAIR_CATEGORIES), horizontal=True, key="pa_category")
-    def _sync_pair_from_whitelist():
+    def _sync_pair_from_whitelist(_clicked=None):
         _prev_wl = st.session_state.get("_whitelist_prev", [])
         _cur_wl = st.session_state.get("whitelist", [])
-        _added = [p for p in _cur_wl if p not in _prev_wl]
+        _added = [_clicked] if _clicked else [p for p in _cur_wl if p not in _prev_wl]
         st.session_state["_whitelist_prev"] = list(_cur_wl)
         save_whitelist(list(_cur_wl), False)
         if _added:
@@ -1665,14 +1665,31 @@ with tabs[0]:
                 else:
                     st.session_state["pa_category"] = "All"
             st.session_state["pa_pair"] = _pair
+    def _toggle_whitelist_pair():
+        _pair = st.session_state.get("pa_pair")
+        if not _pair:
+            return
+        _cur_wl = list(st.session_state.get("whitelist", []))
+        if _pair in _cur_wl:
+            _cur_wl.remove(_pair)
+        else:
+            _cur_wl.append(_pair)
+        st.session_state["whitelist"] = _cur_wl
+        st.session_state["_whitelist_prev"] = list(_cur_wl)
+        save_whitelist(list(_cur_wl), False)
     if "_whitelist_prev" not in st.session_state:
         st.session_state["_whitelist_prev"] = list(st.session_state.get("whitelist", []))
     with _wl_col:
         st.markdown("**⭐ Pair Whitelist**")
-        wl = st.multiselect(t("Whitelist Pairs", "Whitelist Pairs"), ALL_PAIRS + FX_PAIRS, key="whitelist", on_change=_sync_pair_from_whitelist)
+        wl = list(st.session_state.get("whitelist", []))
         only_wl = False
+        if not wl:
+            st.caption(t("Whitelist ထဲမှာ Pair မရှိသေးပါ", "No pairs in the whitelist yet"))
         for _wl_pair in wl:
-            st.markdown(f"- {_wl_pair}")
+            st.button(_wl_pair, key=f"wl_pick_{_wl_pair}", use_container_width=True,
+                  type="primary" if st.session_state.get("pa_pair") == _wl_pair else "secondary", on_click=_sync_pair_from_whitelist, args=(_wl_pair,))
+    with st.expander(t("Whitelist ပြင်ရန်", "Edit whitelist"), expanded=False):
+            wl = st.multiselect(t("Whitelist Pairs", "Whitelist Pairs"), ALL_PAIRS + FX_PAIRS, key="whitelist", on_change=_sync_pair_from_whitelist)
     _category_pairs = PAIR_CATEGORIES[pa_category]
     _pa_options = [p for p in _category_pairs if p in wl] if only_wl else _category_pairs
     if not _pa_options:
@@ -1682,7 +1699,9 @@ with tabs[0]:
         st.session_state["pa_pair"] = _pa_options[0]
     with _pair_col:
         pa_pair = st.selectbox(t("Pair ရွေးပါ", "Select Pair"), _pa_options, key="pa_pair")
-    chart_link_buttons(pa_pair)
+        _in_wl = pa_pair in wl
+        st.button(t("⭐ Whitelist မှာ ရှိပြီး — ဖယ်ရန်" if _in_wl else "☆ Whitelist ထဲ ထည့်ရန်", "⭐ In whitelist — remove" if _in_wl else "☆ Add to whitelist"), key="wl_star_toggle", on_click=_toggle_whitelist_pair, type="primary" if _in_wl else "secondary")
+        chart_link_buttons(pa_pair)
 
     k1d = get_pair_klines(pa_pair, "1d", 250)
     k4h = get_pair_klines(pa_pair, "4h", 250)
