@@ -12,7 +12,7 @@ from datetime import datetime
 from statistics import median
 
 # --- App ၏ အပြင်အဆင် သတ်မှတ်ခြင်း ---
-st.set_page_config(page_title="Trading Master Pro", page_icon="📈", layout="wide")
+st.set_page_config(page_title="Trading Master Pro", page_icon="📈", layout="wide"); st.markdown("<style>div[data-baseweb='tab-list']{transform:rotateX(180deg);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;}div[data-baseweb='tab-list'] button[data-baseweb='tab']{transform:rotateX(180deg);}div[data-baseweb='tab-highlight']{top:0 !important;bottom:auto !important;}[data-testid='stHorizontalBlock']{align-items:flex-start;}[data-testid='stSelectbox'] div[data-baseweb='select']>div{min-height:2.5rem;height:2.5rem;align-items:center;}</style>", unsafe_allow_html=True)  # tab scrollbar at bottom (not top); even selectbox heights
 
 # Diary / Lot Size Calculator / Backtesting tabs are hidden for now
 # (Wai, 2026-12-18: too many tabs). Code is kept intact below.
@@ -1646,9 +1646,8 @@ with tabs[0]:
         "Forex": FX_PAIRS,
         "Crypto": [p for p in ALL_PAIRS if p not in STOCK_PAIRS],
     }
-    _pair_col, _wl_col = st.columns(2)
-    with _pair_col:
-        pa_category = st.radio(t("အမျိုးအစား", "Category"), list(PAIR_CATEGORIES), horizontal=True, key="pa_category")
+    pa_category = st.radio(t("အမျိုးအစား", "Category"), list(PAIR_CATEGORIES), horizontal=True, key="pa_category")
+    _pair_col, _wl_col = st.columns(2, vertical_alignment="top")  # Pair + Whitelist: same top alignment/height
     def _sync_pair_from_whitelist(_clicked=None):
         _prev_wl = st.session_state.get("_whitelist_prev", [])
         _cur_wl = st.session_state.get("whitelist", [])
@@ -1688,7 +1687,7 @@ with tabs[0]:
         wl = list(st.session_state.get("whitelist", []))
         only_wl = False
         if not wl:
-            st.caption(t("Whitelist ထဲမှာ Pair မရှိသေးပါ", "No pairs in the whitelist yet"))
+            st.selectbox(t("⭐ Select Pair from Whitelist", "⭐ Select Pair from Whitelist"), [], disabled=True, placeholder=t("Whitelist ထဲမှာ Pair မရှိသေးပါ", "No pairs in the whitelist yet"))  # same height as Pair selector when empty
         else:
             if st.session_state.get("pa_pair") in wl:
                 st.session_state["wl_pick"] = st.session_state["pa_pair"]
