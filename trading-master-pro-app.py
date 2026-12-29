@@ -4419,39 +4419,7 @@ _BN_ACCENT = "#F0B90B"
 with st.sidebar:
     st.divider()
     st.subheader(t("⚙️ ဆက်တင်များ", "⚙️ Settings"))
-    _row = st.columns([3, 2]); _row[0].markdown("🌗 **Theme**"); _dark = _row[1].toggle("Dark", value=True, key="bn_dark_toggle"); _bn_theme = "Dark" if _dark else "Light"; st.caption("Dark" if _dark else "Light"); st.divider(); _row = st.columns([3, 2]); _row[0].markdown("💵 **Currency**"); _row[1].selectbox("Currency", ["USD", "USDT", "MMK"], index=0, key="bn_currency", label_visibility="collapsed"); st.divider(); _sys = st.expander("⚙️ System Settings"); _sys.toggle("Auto refresh", value=False, key="bn_auto_refresh"); _sys.toggle("Compact view", value=False, key="bn_compact"); _sys.button("Clear cache", key="bn_clear_cache") and (st.cache_data.clear(), st.toast("Cache cleared", icon="🧹")); _trade = st.expander("📈 Trade Preference"); _trade.selectbox("Default category", ["All", "Stock", "Forex", "Crypto"], key="bn_trade_category"); _trade.number_input("Risk per trade (%)", min_value=0.1, max_value=10.0, value=1.0, step=0.1, key="bn_risk_pct"); _trade.toggle("Confirm before trade", value=True, key="bn_confirm_trade"); st.divider()
-    _row = st.columns([3, 2]); _row[0].markdown("🔔 **Notifications**"); _bn_notify = _row[1].toggle("On", value=True, key="bn_notifications")
-    if _bn_notify:
-        st.caption(t("🔔 အသိပေးချက်များ ဖွင့်ထားသည်", "🔔 Notifications are on"))
-        if st.button(t("အသိပေးချက် စမ်းသပ်ရန်", "Send test notification"), key="bn_test_notify", use_container_width=True):
-            st.toast(t("✅ အသိပေးချက်များ အလုပ်လုပ်နေပါသည်", "✅ Notifications are working"), icon="🔔")
-    else:
-        st.caption(t("🔕 အသိပေးချက်များ ပိတ်ထားသည်", "🔕 Notifications are off"))
-    st.divider(); _short = st.expander("⌨️ Shortcut"); _short.markdown("- **R** — Rerun app")
-    _short.markdown("- **C** — Clear cache")
-    _short.markdown("- **/** — Search pairs"); _reset = st.expander("🗑️ Reset App Data"); _reset.caption("Clears saved settings, watchlist state and cache in this session."); _reset_ok = _reset.checkbox("I understand", key="bn_reset_ok"); _reset.button("Reset App Data", key="bn_reset", disabled=not _reset_ok) and _reset_ok and (st.cache_data.clear(), [st.session_state.pop(_k, None) for _k in list(st.session_state)], st.rerun()); st.divider(); st.markdown("**🔄 Check for Updates**")
-    st.caption(t("လက်ရှိဗားရှင်း: ", "Current version: ") + _BN_VERSION)
-    if st.button(t("အပ်ဒိတ် စစ်ဆေးမည်", "Check for updates"), key="bn_check_update", use_container_width=True):
-        try:
-            _bn_resp = requests.get("https://api.github.com/repos/waitun22222-rgb/trading-master-pro/commits/main", headers={"Accept": "application/vnd.github+json"}, timeout=8)
-            _bn_resp.raise_for_status()
-            _bn_latest = _bn_resp.json()
-            _bn_sha = str(_bn_latest.get("sha", ""))[:7]
-            _bn_msg = str(_bn_latest.get("commit", {}).get("message", "")).splitlines()[0]
-            _bn_date = str(_bn_latest.get("commit", {}).get("author", {}).get("date", ""))[:10]
-            st.success(t("✅ နောက်ဆုံးဗားရှင်း စစ်ဆေးပြီးပါပြီ", "✅ Update check complete"))
-            st.caption(("Latest: " + _bn_sha + " · " + _bn_date + " " + _bn_msg).strip())
-            if _bn_notify:
-                st.toast(t("🔄 အပ်ဒိတ် စစ်ဆေးပြီးပါပြီ", "🔄 Update check complete"), icon="✅")
-        except Exception as _bn_err:
-            st.warning(t("⚠️ အပ်ဒိတ် စစ်ဆေး၍ မရပါ။ အင်တာနက် စစ်ဆေးပါ။", "⚠️ Could not check for updates. Check your connection."))
-            st.caption(str(_bn_err)[:160])
-    st.link_button(t("GitHub တွင် ကြည့်ရန်", "View on GitHub"), "https://github.com/waitun22222-rgb/trading-master-pro", use_container_width=True)
-    st.markdown(t("**💬 အကြံပြုချက် (Feedback)**", "**💬 Feedback**"))
-    _bn_feedback = st.text_area(t("သင့်အကြံပြုချက်ကို ရေးပါ", "Share your feedback"), key="bn_feedback", placeholder=t("အကြံပြုချက် / ပြဿနာ ရေးပါ…", "Ideas, bugs or requests…"), height=90)
-    _bn_issue_url = "https://github.com/waitun22222-rgb/trading-master-pro/issues/new?title=" + _bn_quote("Feedback: Trading Master Pro") + "&body=" + _bn_quote((_bn_feedback or "") + "\n\nVersion: " + _BN_VERSION)
-    st.link_button(t("📨 Feedback ပို့ရန် (GitHub Issue)", "📨 Send feedback (GitHub Issue)"), _bn_issue_url, use_container_width=True)
-    st.caption(t("Feedback သည် GitHub Issue အဖြစ် ပွင့်လာပါမည်။", "Feedback opens as a pre-filled GitHub issue."))
+    _row = st.columns([3, 2]); _row[0].markdown("🌗 **Theme**"); _dark = _row[1].toggle("Dark", value=True, key="bn_dark_toggle"); _bn_theme = "Dark" if _dark else "Light"; st.caption("Dark" if _dark else "Light"); st.divider(); _row = st.columns([3, 2]); _row[0].markdown("🔄 **Auto Refresh**"); _row[1].toggle("Auto refresh", value=False, key="bn_auto_refresh", label_visibility="collapsed")
 
 _BN_THEMES = {
     "Dark": {"bg": "#0B0E11", "panel": "#12161C", "card": "#1E2329", "card2": "#181D23", "border": "#2B3139", "text": "#EAECEF", "muted": "#848E9C"},
