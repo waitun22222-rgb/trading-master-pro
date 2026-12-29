@@ -3806,7 +3806,7 @@ with tabs[2]:
             for rank, r in enumerate(complete[:3], 1):
                 _sig_mm = "Long Signal (အတက်ဘက်)" if r["direction"] == "Long" else "Short Signal (အကျဘက်)"
                 _sig_en = "Long Signal" if r["direction"] == "Long" else "Short Signal"
-                st.markdown(t(f"### {rank}. {r['pair']} — 📡 {_sig_mm} · {r['pa_score']}/7 ✅",
+                _pct = int(r["pa_score"] / 7 * 100); _stars = "★" * round(r["pa_score"] / 7 * 5) + "☆" * (5 - round(r["pa_score"] / 7 * 5)); _col = "#22c55e" if r["direction"] == "Long" else "#ef4444"; _arr = "▲" if r["direction"] == "Long" else "▼"; _medal = ["🥇", "🥈", "🥉"][rank - 1] if rank <= 3 else "🏅"; st.markdown(f'<div style="border:1px solid {_col}66;border-left:6px solid {_col};border-radius:14px;padding:14px 16px;margin:10px 0;background:linear-gradient(135deg,{_col}26,transparent 65%)"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-size:1.35rem;font-weight:800">{_medal} #{rank} {r["pair"]}</span><span style="background:{_col};color:#fff;border-radius:999px;padding:3px 12px;font-weight:700">{_arr} {t(_sig_mm, _sig_en)}</span></div><div style="font-size:1.25rem;color:#f59e0b;letter-spacing:3px;margin:6px 0">{_stars} <span style="font-size:1rem;font-weight:700">{r["pa_score"]}/7 · {_pct}%</span></div><div style="height:10px;border-radius:999px;background:rgba(128,128,128,.25);overflow:hidden"><div style="height:100%;width:{_pct}%;border-radius:999px;background:linear-gradient(90deg,{_col},#f59e0b)"></div></div></div>', unsafe_allow_html=True); _unused_sig = t(f"### {rank}. {r['pair']} — 📡 {_sig_mm} · {r['pa_score']}/7 ✅",
                               f"### {rank}. {r['pair']} — 📡 {_sig_en} · {r['pa_score']}/7 ✅"))
                 # Trend-bias warning (Wai asked 2026-12-02): counter-trend
                 # setups get a warning; aligned setups get a green note.
@@ -3849,13 +3849,13 @@ with tabs[2]:
                         r = dict(r)
                         r["candles_h4"] = [tuple(x[:4])
                                            for x in closed_candles(_k)[-42:]]
-                _chart_svg = _setup_zone_chart_svg(r, _live_price)
+                _chart_svg = _setup_zones(r)
                 if _chart_svg:
-                    st.image("data:image/svg+xml;utf8," + quote(_chart_svg),
+                    _ez, _sz, _tz = _chart_svg; st.markdown('<div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">' + ''.join(f'<div style="flex:1 1 150px;border:1px solid {_zc}66;border-top:5px solid {_zc};border-radius:14px;padding:12px;text-align:center;background:linear-gradient(160deg,{_zc}26,transparent 70%)"><div style="font-size:1.4rem">{_zi}</div><div style="font-weight:800;color:{_zc}">{_zt}</div><div style="font-size:1.05rem;font-weight:700;margin-top:4px">{smc_fmt_price(_zv[0])} – {smc_fmt_price(_zv[1])}</div></div>' for _zi, _zt, _zv, _zc in [("🎯", "Entry Zone", _ez, "#3b82f6"), ("🛑", "Stop Loss Zone", _sz, "#ef4444"), ("🏆", "TP Zone", _tz, "#22c55e")]) + '</div>', unsafe_allow_html=True); chart_link_buttons(r["pair"]); _unused_img = dict(
                              use_container_width=True)
-                    st.caption(t("Candle တွေက Exchange က တကယ့် H4 Candle တွေ (ပိတ်ပြီးသား နောက်ဆုံး 36 လုံး) ပါ။ မျဉ်းပြတ် A = Plan အတိုင်း သွားမယ့် ခန့်မှန်းလမ်းကြောင်း၊ B = Plan ပျက်မယ့် လမ်းကြောင်း။ Entry Zone မှာ H4 Confirmation ရမှ ဝင်ဖို့ စဉ်းစားပါ။ Zone တွေက ရည်ညွှန်းနေရာပဲ၊ ဝင်ဖို့ အကြံပေးတာ မဟုတ်ပါ။",
+                    _unused_cap = t("Candle တွေက Exchange က တကယ့် H4 Candle တွေ (ပိတ်ပြီးသား နောက်ဆုံး 36 လုံး) ပါ။ မျဉ်းပြတ် A = Plan အတိုင်း သွားမယ့် ခန့်မှန်းလမ်းကြောင်း၊ B = Plan ပျက်မယ့် လမ်းကြောင်း။ Entry Zone မှာ H4 Confirmation ရမှ ဝင်ဖို့ စဉ်းစားပါ။ Zone တွေက ရည်ညွှန်းနေရာပဲ၊ ဝင်ဖို့ အကြံပေးတာ မဟုတ်ပါ။",
                                  "Candles are the actual closed H4 candles from the exchange feed (last 36). Dashed path A = projected plan path, B = plan-invalid path. Only consider entering after H4 confirmation in the entry zone. Zones are reference areas, not entry advice."))
-                st.write(t("**ဘာတွေ့ရလဲ:** ", "**What the chart shows:** ") +
+                _unused_what = t("**ဘာတွေ့ရလဲ:** ", "**What the chart shows:** ") +
                          (t(f"D1 Trend က {'အတက်' if r['d1_up'] else 'အကျ'} ဘက်မှာ ရှင်းတယ်။ H4 ကလည်း {'တူညီတဲ့ ဘက်' if r['h4_up'] == r['d1_up'] else 'ဆန့်ကျင်ဘက်'} မှာရှိတယ်။ Pattern: {r['pat_names']}။",
                             f"D1 trend is clearly {'up' if r['d1_up'] else 'down'}. H4 is on the {'same' if r['h4_up'] == r['d1_up'] else 'opposite'} side. Pattern: {r['pat_names']}.")))
                 st.write(t("**PA Checklist** (Tab 1 Rulebook အရ)", "**PA Checklist** (per Tab 1 rulebook)"))
@@ -3894,7 +3894,7 @@ with tabs[2]:
             t("D1 Bias", "D1 Bias"): (("📈 Up" if r.get("d1_bias") == "Up" else ("📉 Down" if r.get("d1_bias") == "Down" else "➖ Mixed"))
                                      + (" ⚠️" if (r["direction"] == "Long" and r.get("d1_bias") == "Down") or (r["direction"] == "Short" and r.get("d1_bias") == "Up") else "")),
         } for r in ranked])
-        st.dataframe(table, hide_index=True, use_container_width=True)
+        st.markdown(''.join(f'<div style="border:1px solid {"#22c55e" if r["direction"] == "Long" else "#ef4444"}66;border-left:6px solid {"#22c55e" if r["direction"] == "Long" else "#ef4444"};border-radius:14px;padding:12px 14px;margin:8px 0;background:linear-gradient(135deg,{"#22c55e" if r["direction"] == "Long" else "#ef4444"}1f,transparent 65%)"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><span style="font-size:1.15rem;font-weight:800">{["🥇", "🥈", "🥉"][_i - 1] if _i <= 3 else "🏅"} #{_i} {r["pair"]}</span><span style="background:{"#22c55e" if r["direction"] == "Long" else "#ef4444"};color:#fff;border-radius:999px;padding:2px 11px;font-weight:700">{"▲" if r["direction"] == "Long" else "▼"} {r["direction"]}</span><span style="border:1px solid rgba(128,128,128,.5);border-radius:999px;padding:2px 11px">D1 {"📈 Up" if r.get("d1_bias") == "Up" else "📉 Down" if r.get("d1_bias") == "Down" else "➖ Mixed"}{" ⚠️" if (r["direction"] == "Long" and r.get("d1_bias") == "Down") or (r["direction"] == "Short" and r.get("d1_bias") == "Up") else ""}</span></div><div style="color:#f59e0b;font-size:1.15rem;letter-spacing:3px;margin:5px 0">{"★" * round(r["pa_score"] / 7 * 5) + "☆" * (5 - round(r["pa_score"] / 7 * 5))} <span style="font-size:.95rem;font-weight:700">PA {r["pa_score"]}/7 · {int(r["pa_score"] / 7 * 100)}%</span></div><div style="height:9px;border-radius:999px;background:rgba(128,128,128,.25);overflow:hidden"><div style="height:100%;width:{int(r["pa_score"] / 7 * 100)}%;border-radius:999px;background:linear-gradient(90deg,{"#22c55e" if r["direction"] == "Long" else "#ef4444"},#f59e0b)"></div></div></div>' for _i, r in enumerate(ranked, 1)), unsafe_allow_html=True)
         # --- SMC Setup section (Wai asked 2026-12-18) ---
         # Separate strategy from the PA checklist above: H1 bias +
         # order block zone, M15 sweep/MSS status in words only.
