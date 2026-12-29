@@ -35,8 +35,8 @@ _is_mm = (language == "Myanmar (မြန်မာ)")
 _clock_locale = "my-MM" if _is_mm else "en-GB"
 _clock_numbering = "mymr" if _is_mm else "latn"
 _clock_label = "🕐 မြန်မာစံတော်ချိန်" if _is_mm else "🕐 Myanmar Time (Yangon)"
-_clock_html = f"""
-<div id="live-clock" style="font-size:20px; padding:2px 0 8px 0;">—</div>
+_clock_color = "#EAECEF" if st.session_state.get("bn_dark_toggle", True) else "#1E2329"; _clock_html = f"""
+<div id="live-clock" style="font-size:20px; font-weight:600; color:{_clock_color}; padding:2px 0 8px 0;">—</div>
 <script>
 function tickClock() {{
   var now = new Date();
@@ -53,9 +53,9 @@ components.html(_clock_html, height=45)
 st.markdown("---")
 
 # ==========================================
-# Pairs — 70 verified live on Binance Futures (2026-11-29).
-# SNDK/SPCX/NVDA/XAU are TRADIFI_PERPETUAL. PEPE/SHIB/BONK/EOS/TON/MKR
-# and TSLA/AAPL/MSFT etc. are NOT listed on Binance Futures — excluded.
+# Pairs — 116 USDT pairs: crypto + stock tokens (expanded 2026-12-29).
+# Stock tokens included; 1000x names where needed (1000PEPE/1000SHIB/1000BONK).
+# Categories kept: All / Stock / Forex / Crypto.
 # ==========================================
 DEFAULT_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "HYPEUSDT", "SUIUSDT",
                  "COMPUSDT", "SNDKUSDT", "SPCXUSDT", "NVDAUSDT", "XAUUSDT", "BNBUSDT"]
@@ -68,17 +68,17 @@ ALL_PAIRS = DEFAULT_PAIRS + ["AAVEUSDT", "ACTUSDT", "ADAUSDT", "AIXBTUSDT",
     "MANAUSDT", "MOVEUSDT", "NEARUSDT", "ONDOUSDT", "OPUSDT", "PENDLEUSDT",
     "PNUTUSDT", "RENDERUSDT", "SANDUSDT", "SEIUSDT", "STXUSDT", "TAOUSDT",
     "THETAUSDT", "TIAUSDT", "TRXUSDT", "UNIUSDT", "VETUSDT", "VIRTUALUSDT",
-    "WIFUSDT", "WLDUSDT", "XLMUSDT", "XMRUSDT", "XRPUSDT", "XTZUSDT", "ZECUSDT"]
-# Forex pairs — Binance has no Forex; data comes from Yahoo Finance.
+    "WIFUSDT", "WLDUSDT", "XLMUSDT", "XMRUSDT", "XRPUSDT", "XTZUSDT", "ZECUSDT",     "1000PEPEUSDT", "1000SHIBUSDT", "1000BONKUSDT", "CRVUSDT", "GALAUSDT", "APEUSDT",     "DYDXUSDT", "SNXUSDT", "1INCHUSDT", "ZILUSDT", "ROSEUSDT", "KAVAUSDT", "CELOUSDT",     "QTUMUSDT", "ICXUSDT", "ASTRUSDT", "SKLUSDT", "ANKRUSDT", "ZRXUSDT", "UMAUSDT",     "KSMUSDT", "NEOUSDT", "IOTAUSDT", "EGLDUSDT", "PYTHUSDT", "JTOUSDT", "WUSDT",     "ARKMUSDT", "GMTUSDT", "ETHFIUSDT",     "TSLAUSDT", "AAPLUSDT", "MSFTUSDT", "AMZNUSDT", "METAUSDT", "GOOGLUSDT", "AMDUSDT",     "AVGOUSDT", "PLTRUSDT", "NFLXUSDT", "MUUSDT", "COINUSDT", "MSTRUSDT", "HOODUSDT",     "CRCLUSDT", "INTCUSDT"]
+# Forex pairs (32) — data comes from Yahoo Finance.
 FX_PAIRS = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "NZDUSD", "USDCAD",
             "USDCHF", "EURJPY", "GBPJPY", "EURGBP", "AUDJPY", "EURAUD",
-            "GBPCHF", "EURCHF", "AUDNZD", "CADJPY"]
+            "GBPCHF", "EURCHF", "AUDNZD", "CADJPY", "CHFJPY", "NZDJPY", "GBPAUD", "GBPCAD", "GBPNZD", "EURCAD", "EURNZD", "AUDCHF", "AUDCAD", "NZDCHF", "NZDCAD", "CADCHF", "USDSGD", "USDHKD", "USDZAR", "USDMXN", "USDPLN", "USDSEK"]
 FX_YAHOO = {p: f"{p}=X" for p in FX_PAIRS}
 
 # Tab 2 pickers — US stocks, metals & oil (Yahoo Finance symbols).
 US_STOCKS = {"NVDA": "Nvidia", "SNDK": "SanDisk", "AAPL": "Apple", "MSFT": "Microsoft",
              "AMZN": "Amazon", "GOOGL": "Alphabet (Google)", "META": "Meta", "TSLA": "Tesla",
-             "AMD": "AMD", "NFLX": "Netflix", "AVGO": "Broadcom", "PLTR": "Palantir"}
+             "AMD": "AMD", "NFLX": "Netflix", "AVGO": "Broadcom", "PLTR": "Palantir", "MU": "Micron", "COIN": "Coinbase", "MSTR": "Strategy", "HOOD": "Robinhood", "CRCL": "Circle", "INTC": "Intel", "JPM": "JPMorgan", "V": "Visa", "MA": "Mastercard", "UNH": "UnitedHealth", "HD": "Home Depot", "PG": "Procter & Gamble", "JNJ": "Johnson & Johnson", "WMT": "Walmart", "BAC": "Bank of America", "XOM": "Exxon Mobil", "CVX": "Chevron", "COST": "Costco", "ORCL": "Oracle", "CRM": "Salesforce", "QCOM": "Qualcomm", "UBER": "Uber", "PYPL": "PayPal", "DIS": "Disney"}
 METALS = {"GC=F": "Gold (XAU/USD)", "SI=F": "Silver (XAG/USD)", "PL=F": "Platinum"}
 OILS = {"BZ=F": "Brent", "CL=F": "WTI"}
 WHITELIST_FILE = "pair_whitelist.json"
@@ -341,7 +341,7 @@ def fetch_binance_ticker(symbol):
 
 @st.cache_data(ttl=300)
 def fetch_futures_ticker(symbol):
-    """24h ticker for a Binance Futures pair — incl. stock/commodity perps
+    """24h ticker for a Futures pair — incl. stock/commodity perps
     (SNDK/SPCX/NVDA/XAU) that have no Spot pair: Futures endpoint first,
     Spot endpoint as fallback."""
     for url in (f"https://www.binance.com/fapi/v1/ticker/24hr?symbol={symbol}",
@@ -380,7 +380,7 @@ def fetch_coingecko_global():
 @st.cache_data(ttl=300)
 def fetch_funding_oi(symbol):
     """(funding rate per 8h as a fraction, open interest in USD) for a
-    Binance Futures pair, or (None, None)."""
+    Futures pair, or (None, None)."""
     try:
         r = requests.get(f"https://www.binance.com/fapi/v1/premiumIndex?symbol={symbol}", timeout=10)
         d = r.json()
@@ -478,7 +478,7 @@ def chart_link_buttons(pair):
 
 @st.cache_data(ttl=300)
 def fetch_klines(symbol, interval, limit=250):
-    """Binance Futures klines -> list of
+    """Futures klines -> list of
     (o, h, l, c, close_ms, quote_volume) or None."""
     for base in ("https://data-api.binance.vision", "https://www.binance.com"):
         try:
@@ -1639,7 +1639,7 @@ def show_crt_rules():
 
 with tabs[0]:
     st.header(t("📊 Technical Analysis", "📊 Technical Analysis"))
-    STOCK_PAIRS = ["SNDKUSDT", "SPCXUSDT", "NVDAUSDT"]
+    STOCK_PAIRS = ["SNDKUSDT", "SPCXUSDT", "NVDAUSDT", "TSLAUSDT", "AAPLUSDT", "MSFTUSDT", "AMZNUSDT", "METAUSDT", "GOOGLUSDT", "AMDUSDT", "AVGOUSDT", "PLTRUSDT", "NFLXUSDT", "MUUSDT", "COINUSDT", "MSTRUSDT", "HOODUSDT", "CRCLUSDT", "INTCUSDT"]
     PAIR_CATEGORIES = {
         "All": ALL_PAIRS + FX_PAIRS,
         "Stock": STOCK_PAIRS,
@@ -1788,8 +1788,8 @@ with tabs[1]:
     fc_price, fc_chg = fetch_futures_ticker(fund_crypto)
     fc1, _, _ = st.columns(3)
     show_metric(fc1, f"{fund_crypto} (24h)", fc_price, fc_chg, fmt=price_fmt(fc_price))
-    st.caption(t("Binance Futures ဈေး — 24 နာရီ အပြောင်းအလဲ။",
-                 "Binance Futures price — 24h change."))
+    st.caption(t("Futures ဈေး — 24 နာရီ အပြောင်းအလဲ။",
+                 "Futures price — 24h change."))
     st.write(t("₿ Crypto Market — Dominance & Funding", "₿ Crypto Market — Dominance & Funding"))
     btc_dom, eth_dom, total_mcap, mcap_chg = fetch_coingecko_global()
     d1, d2, d3 = st.columns(3)
@@ -3593,7 +3593,7 @@ def smc_status_from(h1, m15):
 
 @st.cache_data(ttl=300)
 def fetch_smc_klines(symbol, interval, limit):
-    """Binance Futures klines -> list of candle dicts (closed only) or None.
+    """Futures klines -> list of candle dicts (closed only) or None.
     www.binance.com first (fapi host returns 451 from some networks)."""
     step_ms = {"1h": 3600000, "15m": 900000}[interval]
     for base in ("https://www.binance.com", "https://fapi.binance.com",
@@ -4406,28 +4406,30 @@ if SHOW_EXTRA_TABS:  # hidden tab — set SHOW_EXTRA_TABS=True near top to re-en
 
 
 # ============================================================
-# Binance-style UI redesign (2026-12-29) + Settings
+# Dark UI redesign (2026-12-29) + Settings list menu
 # Presentation-only layer appended after the app logic above:
 # no trading, data, tab or calculation code is changed.
 # Dark theme, yellow accent #F0B90B, clean cards, modern type.
 # ============================================================
 from urllib.parse import quote as _bn_quote
 
-_BN_VERSION = "2026.12.29-binance-ui"
+_BN_VERSION = "2026.12.29-settings-list"
 _BN_ACCENT = "#F0B90B"
 
 with st.sidebar:
     st.divider()
     st.subheader(t("⚙️ ဆက်တင်များ", "⚙️ Settings"))
-    _bn_theme = st.selectbox(t("🎨 အပြင်အဆင် (Theme)", "🎨 Theme"), ["Binance Dark", "Midnight", "Light"], index=0, key="bn_theme")
-    _bn_notify = st.toggle(t("🔔 အသိပေးချက်များ (Notifications)", "🔔 Notifications"), value=True, key="bn_notifications")
+    _row = st.columns([3, 2]); _row[0].markdown("🌗 **Theme**"); _dark = _row[1].toggle("Dark", value=True, key="bn_dark_toggle"); _bn_theme = "Dark" if _dark else "Light"; st.caption("Dark" if _dark else "Light"); st.divider(); _row = st.columns([3, 2]); _row[0].markdown("💵 **Currency**"); _row[1].selectbox("Currency", ["USD", "USDT", "MMK"], index=0, key="bn_currency", label_visibility="collapsed"); st.divider(); _sys = st.expander("⚙️ System Settings"); _sys.toggle("Auto refresh", value=False, key="bn_auto_refresh"); _sys.toggle("Compact view", value=False, key="bn_compact"); _sys.button("Clear cache", key="bn_clear_cache") and (st.cache_data.clear(), st.toast("Cache cleared", icon="🧹")); _trade = st.expander("📈 Trade Preference"); _trade.selectbox("Default category", ["All", "Stock", "Forex", "Crypto"], key="bn_trade_category"); _trade.number_input("Risk per trade (%)", min_value=0.1, max_value=10.0, value=1.0, step=0.1, key="bn_risk_pct"); _trade.toggle("Confirm before trade", value=True, key="bn_confirm_trade"); st.divider()
+    _row = st.columns([3, 2]); _row[0].markdown("🔔 **Notifications**"); _bn_notify = _row[1].toggle("On", value=True, key="bn_notifications")
     if _bn_notify:
         st.caption(t("🔔 အသိပေးချက်များ ဖွင့်ထားသည်", "🔔 Notifications are on"))
         if st.button(t("အသိပေးချက် စမ်းသပ်ရန်", "Send test notification"), key="bn_test_notify", use_container_width=True):
             st.toast(t("✅ အသိပေးချက်များ အလုပ်လုပ်နေပါသည်", "✅ Notifications are working"), icon="🔔")
     else:
         st.caption(t("🔕 အသိပေးချက်များ ပိတ်ထားသည်", "🔕 Notifications are off"))
-    st.markdown(t("**🔄 အပ်ဒိတ် စစ်ဆေးရန် (Check update)**", "**🔄 Check update**"))
+    st.divider(); _short = st.expander("⌨️ Shortcut"); _short.markdown("- **R** — Rerun app")
+    _short.markdown("- **C** — Clear cache")
+    _short.markdown("- **/** — Search pairs"); _reset = st.expander("🗑️ Reset App Data"); _reset.caption("Clears saved settings, watchlist state and cache in this session."); _reset_ok = _reset.checkbox("I understand", key="bn_reset_ok"); _reset.button("Reset App Data", key="bn_reset", disabled=not _reset_ok) and _reset_ok and (st.cache_data.clear(), [st.session_state.pop(_k, None) for _k in list(st.session_state)], st.rerun()); st.divider(); st.markdown("**🔄 Check for Updates**")
     st.caption(t("လက်ရှိဗားရှင်း: ", "Current version: ") + _BN_VERSION)
     if st.button(t("အပ်ဒိတ် စစ်ဆေးမည်", "Check for updates"), key="bn_check_update", use_container_width=True):
         try:
@@ -4452,15 +4454,15 @@ with st.sidebar:
     st.caption(t("Feedback သည် GitHub Issue အဖြစ် ပွင့်လာပါမည်။", "Feedback opens as a pre-filled GitHub issue."))
 
 _BN_THEMES = {
-    "Binance Dark": {"bg": "#0B0E11", "panel": "#12161C", "card": "#1E2329", "card2": "#181D23", "border": "#2B3139", "text": "#EAECEF", "muted": "#848E9C"},
+    "Dark": {"bg": "#0B0E11", "panel": "#12161C", "card": "#1E2329", "card2": "#181D23", "border": "#2B3139", "text": "#EAECEF", "muted": "#848E9C"},
     "Midnight": {"bg": "#070B14", "panel": "#0B1220", "card": "#121C2E", "card2": "#0E1626", "border": "#22314D", "text": "#EAF0FF", "muted": "#8FA3C4"},
     "Light": {"bg": "#F5F5F5", "panel": "#FFFFFF", "card": "#FFFFFF", "card2": "#FAFAFA", "border": "#EAECEF", "text": "#1E2329", "muted": "#707A8A"},
 }
-_bn_c = _BN_THEMES.get(_bn_theme, _BN_THEMES["Binance Dark"])
+_bn_c = _BN_THEMES.get(_bn_theme, _BN_THEMES["Dark"])
 _BN_CSS = """<style>
 :root{--bn-accent:#F0B90B;--bn-green:#0ECB81;--bn-red:#F6465D}
 html,body,[class*="css"]{font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif!important}
-.stApp{background:__BG__!important;color:__TEXT__!important}
+.stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],.main{background:__BG__!important;color:__TEXT__!important} [data-testid="stMarkdownContainer"],[data-testid="stMarkdownContainer"] p,[data-testid="stMarkdownContainer"] li,[data-testid="stWidgetLabel"],label{color:__TEXT__!important} section[data-testid="stSidebar"],[data-testid="stSidebarContent"]{background:__PANEL__!important;color:__TEXT__!important} iframe{background:transparent!important}
 [data-testid="stHeader"]{background:transparent!important}
 .block-container{max-width:1440px;padding-top:1.2rem;padding-bottom:3rem}
 section[data-testid="stSidebar"]{background:__PANEL__!important;border-right:1px solid __BORDER__}
