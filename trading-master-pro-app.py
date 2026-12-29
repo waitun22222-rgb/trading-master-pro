@@ -4403,3 +4403,96 @@ if SHOW_EXTRA_TABS:  # hidden tab — set SHOW_EXTRA_TABS=True near top to re-en
                       "No signals found — try a different pair scope or day count."))
         st.caption(t("နည်းလမ်း: Signal က D1 ပိတ်ချိန် (06:30 Yangon) မှာ Tab 3 Checklist အတိုင်း စစ်တယ်။ Entry Mode ၂ မျိုး ရှိတယ် — Close (Market): Signal ထွက်တဲ့ H4 Close ဈေးနဲ့ ဝင်။ Limit 50%: Signal Candle ရဲ့ Range ထက်ဝက် ပြန်ဆုတ်တဲ့ဈေးမှာ Limit ထား (Long = Close − Range/2, Short = Close + Range/2)၊ 24 နာရီ (6 × 4H Candle) အတွင်း မထိရင် Order Cancel (No Fill — မရေတွက်)၊ Fill ဖြစ်မှ SL 1% / TP 2% စတွက်တယ်။ SL = Entry ရဲ့ 1% အောက်/အထက်၊ TP = Entry ရဲ့ 2% အပေါ်/အောက် — Risk 1% / Profit 2% (R:R 1:2) အတိအကျ။ စျေးကွက် ရလဒ်က နောက် 10 ရက် (60 × 4H Candle) အတွင်း TP / SL ထိမထိ စစ်တယ်။ TP နဲ့ SL နှစ်ခုလုံး တစ်ကင်ဒယ်ထဲ ထိရင် SL ထိတယ်လို့ ယူဆတယ် (conservative)။ Long vs Short ခွဲပြထားတယ် — ဘယ်ဘက်က ရှုံးနေလဲ ကြည့်လို့ရတယ်။ D1 Trend Bias (MA200 + Slope) နဲ့ ဆန့်ကျင်တဲ့ Setup ဆို Tab 3 မှာ ⚠️ သတိပေးစာ ပြတယ်။ Fee / Funding / Slippage မပါဘူး — တကယ့် Result က ဒီထက် နည်းနည်း ဆိုးနိုင်တယ်။ သမိုင်း Result က အနာဂတ်ကို အာမမခံဘူး။ Forex Pair တွေက 4H data 60 ရက်ပဲ ရလို့ 6 လ စမ်းရင် သူတို့ရဲ့ နောက် 60 ရက်ပိုင်းပဲ ပါမယ်။",
                     "Method: signals are checked at the D1 close (06:30 Yangon) with the Tab 3 checklist. Two entry modes — Close (Market): enter at the H4 close when the signal appears. Limit 50%: place a limit at half the signal candle's range back from the close (Long = close − range/2, Short = close + range/2); if price doesn't touch it within 24 hours (6 × 4H candles) the order is cancelled (No Fill — not counted), and SL 1% / TP 2% are measured from the fill. SL = 1% below/above entry, TP = 2% above/below entry — exactly Risk 1% / Profit 2% (R:R 1:2). The market result is whether TP or SL was hit within the next 10 days (60 × 4H candles). If one candle touches both TP and SL, SL counts as hit (conservative). Long and Short are shown separately, so you can see which side is losing. Tab 3 shows a ⚠️ warning on setups against the D1 trend bias (MA200 + slope). Fees, funding and slippage are excluded — real results would be slightly worse. Past results never guarantee the future. Forex pairs only have 60 days of 4H history, so a 6-month test covers only their last 60 days."))
+
+
+# ============================================================
+# Binance-style UI redesign (2026-12-29) + Settings
+# Presentation-only layer appended after the app logic above:
+# no trading, data, tab or calculation code is changed.
+# Dark theme, yellow accent #F0B90B, clean cards, modern type.
+# ============================================================
+from urllib.parse import quote as _bn_quote
+
+_BN_VERSION = "2026.12.29-binance-ui"
+_BN_ACCENT = "#F0B90B"
+
+with st.sidebar:
+    st.divider()
+    st.subheader(t("⚙️ ဆက်တင်များ", "⚙️ Settings"))
+    _bn_theme = st.selectbox(t("🎨 အပြင်အဆင် (Theme)", "🎨 Theme"), ["Binance Dark", "Midnight", "Light"], index=0, key="bn_theme")
+    _bn_notify = st.toggle(t("🔔 အသိပေးချက်များ (Notifications)", "🔔 Notifications"), value=True, key="bn_notifications")
+    if _bn_notify:
+        st.caption(t("🔔 အသိပေးချက်များ ဖွင့်ထားသည်", "🔔 Notifications are on"))
+        if st.button(t("အသိပေးချက် စမ်းသပ်ရန်", "Send test notification"), key="bn_test_notify", use_container_width=True):
+            st.toast(t("✅ အသိပေးချက်များ အလုပ်လုပ်နေပါသည်", "✅ Notifications are working"), icon="🔔")
+    else:
+        st.caption(t("🔕 အသိပေးချက်များ ပိတ်ထားသည်", "🔕 Notifications are off"))
+    st.markdown(t("**🔄 အပ်ဒိတ် စစ်ဆေးရန် (Check update)**", "**🔄 Check update**"))
+    st.caption(t("လက်ရှိဗားရှင်း: ", "Current version: ") + _BN_VERSION)
+    if st.button(t("အပ်ဒိတ် စစ်ဆေးမည်", "Check for updates"), key="bn_check_update", use_container_width=True):
+        try:
+            _bn_resp = requests.get("https://api.github.com/repos/waitun22222-rgb/trading-master-pro/commits/main", headers={"Accept": "application/vnd.github+json"}, timeout=8)
+            _bn_resp.raise_for_status()
+            _bn_latest = _bn_resp.json()
+            _bn_sha = str(_bn_latest.get("sha", ""))[:7]
+            _bn_msg = str(_bn_latest.get("commit", {}).get("message", "")).splitlines()[0]
+            _bn_date = str(_bn_latest.get("commit", {}).get("author", {}).get("date", ""))[:10]
+            st.success(t("✅ နောက်ဆုံးဗားရှင်း စစ်ဆေးပြီးပါပြီ", "✅ Update check complete"))
+            st.caption(("Latest: " + _bn_sha + " · " + _bn_date + " " + _bn_msg).strip())
+            if _bn_notify:
+                st.toast(t("🔄 အပ်ဒိတ် စစ်ဆေးပြီးပါပြီ", "🔄 Update check complete"), icon="✅")
+        except Exception as _bn_err:
+            st.warning(t("⚠️ အပ်ဒိတ် စစ်ဆေး၍ မရပါ။ အင်တာနက် စစ်ဆေးပါ။", "⚠️ Could not check for updates. Check your connection."))
+            st.caption(str(_bn_err)[:160])
+    st.link_button(t("GitHub တွင် ကြည့်ရန်", "View on GitHub"), "https://github.com/waitun22222-rgb/trading-master-pro", use_container_width=True)
+    st.markdown(t("**💬 အကြံပြုချက် (Feedback)**", "**💬 Feedback**"))
+    _bn_feedback = st.text_area(t("သင့်အကြံပြုချက်ကို ရေးပါ", "Share your feedback"), key="bn_feedback", placeholder=t("အကြံပြုချက် / ပြဿနာ ရေးပါ…", "Ideas, bugs or requests…"), height=90)
+    _bn_issue_url = "https://github.com/waitun22222-rgb/trading-master-pro/issues/new?title=" + _bn_quote("Feedback: Trading Master Pro") + "&body=" + _bn_quote((_bn_feedback or "") + "\n\nVersion: " + _BN_VERSION)
+    st.link_button(t("📨 Feedback ပို့ရန် (GitHub Issue)", "📨 Send feedback (GitHub Issue)"), _bn_issue_url, use_container_width=True)
+    st.caption(t("Feedback သည် GitHub Issue အဖြစ် ပွင့်လာပါမည်။", "Feedback opens as a pre-filled GitHub issue."))
+
+_BN_THEMES = {
+    "Binance Dark": {"bg": "#0B0E11", "panel": "#12161C", "card": "#1E2329", "card2": "#181D23", "border": "#2B3139", "text": "#EAECEF", "muted": "#848E9C"},
+    "Midnight": {"bg": "#070B14", "panel": "#0B1220", "card": "#121C2E", "card2": "#0E1626", "border": "#22314D", "text": "#EAF0FF", "muted": "#8FA3C4"},
+    "Light": {"bg": "#F5F5F5", "panel": "#FFFFFF", "card": "#FFFFFF", "card2": "#FAFAFA", "border": "#EAECEF", "text": "#1E2329", "muted": "#707A8A"},
+}
+_bn_c = _BN_THEMES.get(_bn_theme, _BN_THEMES["Binance Dark"])
+_BN_CSS = """<style>
+:root{--bn-accent:#F0B90B;--bn-green:#0ECB81;--bn-red:#F6465D}
+html,body,[class*="css"]{font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif!important}
+.stApp{background:__BG__!important;color:__TEXT__!important}
+[data-testid="stHeader"]{background:transparent!important}
+.block-container{max-width:1440px;padding-top:1.2rem;padding-bottom:3rem}
+section[data-testid="stSidebar"]{background:__PANEL__!important;border-right:1px solid __BORDER__}
+section[data-testid="stSidebar"] *{color:__TEXT__}
+.stApp h1{background:linear-gradient(120deg,__CARD__,__CARD2__);border:1px solid __BORDER__;border-left:6px solid #F0B90B;border-radius:16px;padding:20px 24px;margin-bottom:14px;font-size:2rem!important;font-weight:800!important;letter-spacing:-.02em;color:__TEXT__!important}
+.stApp h2,.stApp h3{color:__TEXT__!important;font-weight:700!important}
+.stApp p,.stApp li,.stApp label{color:__TEXT__}
+[data-testid="stCaptionContainer"],.stApp small{color:__MUTED__!important}
+.stApp a{color:#F0B90B!important;text-decoration:none}
+.stApp a:hover{text-decoration:underline}
+.stApp hr{border-color:__BORDER__!important}
+[data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stForm"]{background:__CARD__!important;border:1px solid __BORDER__!important;border-radius:14px!important;padding:14px 16px!important;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+[data-testid="stMetricLabel"]{color:__MUTED__!important;font-weight:600}
+[data-testid="stMetricValue"]{color:__TEXT__!important;font-weight:800}
+[data-testid="stTabs"] [role="tablist"]{background:__CARD__;border:1px solid __BORDER__;border-radius:12px;padding:6px;gap:4px;flex-wrap:wrap}
+[data-testid="stTabs"] button[role="tab"]{border-radius:8px!important;color:__MUTED__!important;font-weight:600;padding:8px 14px!important;border:none!important}
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"]{background:#F0B90B!important;color:#181A20!important}
+[data-testid="stTabs"] [data-baseweb="tab-highlight"]{display:none}
+.stButton>button,.stDownloadButton>button,[data-testid="stLinkButton"] a{border-radius:8px!important;font-weight:700!important;border:1px solid __BORDER__!important;background:__CARD__!important;color:__TEXT__!important;transition:filter .15s ease}
+.stButton>button:hover,.stDownloadButton>button:hover,[data-testid="stLinkButton"] a:hover{border-color:#F0B90B!important;color:#F0B90B!important;filter:brightness(1.08)}
+.stButton>button[kind="primary"],.stFormSubmitButton>button{background:#F0B90B!important;color:#181A20!important;border-color:#F0B90B!important}
+.stTextInput input,.stNumberInput input,.stTextArea textarea,[data-baseweb="select"]>div,[data-baseweb="input"]{background:__CARD__!important;color:__TEXT__!important;border:1px solid __BORDER__!important;border-radius:8px!important}
+.stTextInput input:focus,.stNumberInput input:focus,.stTextArea textarea:focus{border-color:#F0B90B!important;box-shadow:0 0 0 1px #F0B90B!important}
+[data-baseweb="popover"] ul,[role="listbox"]{background:__CARD__!important;color:__TEXT__!important}
+input[type="checkbox"],input[type="radio"]{accent-color:#F0B90B}
+[data-testid="stSlider"] [role="slider"]{background:#F0B90B!important}
+[data-testid="stDataFrame"],[data-testid="stTable"]{border:1px solid __BORDER__;border-radius:12px;overflow:hidden;background:__CARD__}
+[data-testid="stAlert"]{border-radius:12px!important;border:1px solid __BORDER__!important}
+[data-testid="stProgress"]>div>div{background:#F0B90B!important}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:__BORDER__;border-radius:8px}::-webkit-scrollbar-thumb:hover{background:#F0B90B}
+@media(max-width:640px){.block-container{padding-left:1rem;padding-right:1rem}.stApp h1{font-size:1.45rem!important;padding:16px;border-radius:12px}}
+</style>"""
+for _bn_key, _bn_val in (("__BG__", _bn_c["bg"]), ("__PANEL__", _bn_c["panel"]), ("__CARD2__", _bn_c["card2"]), ("__CARD__", _bn_c["card"]), ("__BORDER__", _bn_c["border"]), ("__TEXT__", _bn_c["text"]), ("__MUTED__", _bn_c["muted"])):
+    _BN_CSS = _BN_CSS.replace(_bn_key, _bn_val)
+st.markdown(_BN_CSS, unsafe_allow_html=True)
