@@ -1696,8 +1696,6 @@ with tabs[0]:
             st.selectbox(
             t("⭐ Whitelist မှ Pair ရွေးပါ", "⭐ Select Pair from Whitelist"), wl, key="wl_pick",
                   placeholder=t("Whitelist ရှာရန်…", "Search whitelist…"), on_change=_pick_whitelist_pair)
-    with st.expander(t("Whitelist ပြင်ရန်", "Edit whitelist"), expanded=False):
-            wl = st.multiselect(t("Whitelist Pairs", "Whitelist Pairs"), ALL_PAIRS + FX_PAIRS, key="whitelist", on_change=_sync_pair_from_whitelist)
     _category_pairs = PAIR_CATEGORIES[pa_category]
     _pa_options = [p for p in _category_pairs if p in wl] if only_wl else _category_pairs
     if not _pa_options:
@@ -1706,9 +1704,8 @@ with tabs[0]:
     if st.session_state.get("pa_pair") not in _pa_options:
         st.session_state["pa_pair"] = _pa_options[0]
     with _pair_col:
-        pa_pair = st.selectbox(t("Pair ရွေးပါ", "Select Pair"), _pa_options, key="pa_pair")
+        _sel_col, _star_col = st.columns([6, 1], vertical_alignment="bottom"); pa_pair = _sel_col.selectbox(t("Pair ရွေးပါ", "Select Pair"), _pa_options, key="pa_pair"); _in_wl = pa_pair in wl; _star_col.button("⭐" if _in_wl else "☆", key="wl_star_toggle", on_click=_toggle_whitelist_pair, type="primary" if _in_wl else "secondary", help=t("Whitelist မှ ဖယ်ရန်" if _in_wl else "Whitelist ထဲ ထည့်ရန်", "Remove from whitelist" if _in_wl else "Add to whitelist"))
         _in_wl = pa_pair in wl
-        st.button(t("⭐ Whitelist မှာ ရှိပြီး — ဖယ်ရန်" if _in_wl else "☆ Whitelist ထဲ ထည့်ရန်", "⭐ In whitelist — remove" if _in_wl else "☆ Add to whitelist"), key="wl_star_toggle", on_click=_toggle_whitelist_pair, type="primary" if _in_wl else "secondary")
         chart_link_buttons(pa_pair)
 
     k1d = get_pair_klines(pa_pair, "1d", 250)
@@ -1732,18 +1729,7 @@ with tabs[0]:
             votes.append(1 if p in ("Hammer", "Bullish Engulfing") else -1)
         s = sum(votes)
         bias = t("📈 Bullish", "📈 Bullish") if s > 0 else (t("📉 Bearish", "📉 Bearish") if s < 0 else t("➖ Neutral / Mixed", "➖ Neutral / Mixed"))
-        st.subheader(t(f"{pa_pair} — လက်ရှိအခြေအနေ", f"{pa_pair} — Current Picture"))
-        b1, b2, b3, b4 = st.columns(4)
-        b1.metric(t("လက်ရှိဈေး", "Price"), fmt_p(price))
-        if ma200_d1 is not None:
-            b2.metric("MA200 (D1)", fmt_p(ma200_d1), f"{(price / ma200_d1 - 1) * 100:+.1f}%")
-        else:
-            b2.metric("MA200 (D1)", "—")
-        if ma200_h4 is not None:
-            b3.metric("MA200 (H4)", fmt_p(ma200_h4), f"{(price / ma200_h4 - 1) * 100:+.1f}%")
-        else:
-            b3.metric("MA200 (H4)", "—")
-        b4.metric(t("Price Action Bias", "Price Action Bias"), bias)
+        k1h = get_pair_klines(pa_pair, "1h", 250); c1h = closed_candles(k1h) if k1h else []; ma200_h1 = sma([k[3] for k in c1h], 200); _tf = lambda _ma: ("📈 Bullish", "#16a34a") if _ma is not None and price > _ma else (("📉 Bearish", "#dc2626") if _ma is not None else ("➖ Neutral", "#6b7280")); (_d1, _d1c), (_h4, _h4c), (_h1, _h1c) = _tf(ma200_d1), _tf(ma200_h4), _tf(ma200_h1); _bc = "#16a34a" if s > 0 else ("#dc2626" if s < 0 else "#6b7280"); _res = min([k[1] for k in c4h[-100:] if k[1] > price], default=max(k[1] for k in c4h[-100:])); _sup = max([k[2] for k in c4h[-100:] if k[2] < price], default=min(k[2] for k in c4h[-100:])); st.markdown(f"<div style='border:1px solid rgba(128,128,128,.35);border-radius:16px;padding:16px 18px;margin:8px 0'><div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px'><div><div style='opacity:.7;font-size:.85rem'>{pa_pair} — {t('လက်ရှိအခြေအနေ', 'Current Picture')}</div><div style='font-size:2.4rem;font-weight:800;line-height:1.1'>{fmt_p(price)}</div></div><span style='background:{_bc};color:#fff;padding:6px 14px;border-radius:999px;font-weight:700'>{bias}</span></div><div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px'><span style='flex:1;min-width:100px;border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:8px 10px'><b>D1</b> <span style='color:{_d1c};font-weight:700'>{_d1}</span><br><small style='opacity:.7'>MA200 {fmt_p(ma200_d1) if ma200_d1 is not None else '—'}</small></span><span style='flex:1;min-width:100px;border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:8px 10px'><b>H4</b> <span style='color:{_h4c};font-weight:700'>{_h4}</span><br><small style='opacity:.7'>MA200 {fmt_p(ma200_h4) if ma200_h4 is not None else '—'}</small></span><span style='flex:1;min-width:100px;border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:8px 10px'><b>H1</b> <span style='color:{_h1c};font-weight:700'>{_h1}</span><br><small style='opacity:.7'>MA200 {fmt_p(ma200_h1) if ma200_h1 is not None else '—'}</small></span></div><div style='margin-top:12px;opacity:.7;font-size:.85rem'>{t('အဓိကအဆင့်များ', 'Key Levels')} (H4)</div><div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:4px'><span style='flex:1;min-width:140px;border-radius:12px;padding:8px 10px;background:rgba(220,38,38,.12)'><small>🔴 {t('Resistance', 'Key Resistance')}</small><br><b style='font-size:1.15rem'>{fmt_p(_res)}</b> <small>({(_res / price - 1) * 100:+.2f}%)</small></span><span style='flex:1;min-width:140px;border-radius:12px;padding:8px 10px;background:rgba(22,163,74,.12)'><small>🟢 {t('Support', 'Key Support')}</small><br><b style='font-size:1.15rem'>{fmt_p(_sup)}</b> <small>({(_sup / price - 1) * 100:+.2f}%)</small></span></div></div>", unsafe_allow_html=True)
         st.caption(t("Bias က MA200 (D1+H4) အပေါ်/အောက် + H4/D1 Pattern တွေကို ပေါင်းပြီး တွက်ထားတာပါ — Trade ဝင်ဖို့ အမိန့်မဟုတ်ပါ၊ ကိုယ့် Analysis နဲ့ အတည်ပြုပါ။",
                      "Bias combines price vs MA200 (D1+H4) and H4/D1 patterns — it is not a trade call; confirm with your own analysis."))
     ta_mode = st.radio(t("Analysis Mode ရွေးပါ", "Choose Analysis Mode"),
