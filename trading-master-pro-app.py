@@ -517,12 +517,12 @@ def fetch_fx_klines(pair, interval):
             if None in (o, h, l, c):
                 continue
             rows.append([ts[i], float(o), float(h), float(l), float(c)])
-        if interval != "1d":
+        if interval == "4h":
             df = pd.DataFrame(rows, columns=["ts", "o", "h", "l", "c"])
             df["dt"] = pd.to_datetime(df["ts"], unit="s", utc=True)
             df = df.set_index("dt").resample("4h").agg({"o": "first", "h": "max", "l": "min", "c": "last"}).dropna()
             rows = [[int(idx.timestamp()), float(rw["o"]), float(rw["h"]), float(rw["l"]), float(rw["c"])] for idx, rw in df.iterrows()]
-        step_s = 86400 if interval == "1d" else 14400
+        step_s = 86400 if interval == "1d" else (3600 if interval == "1h" else 14400)
         return [(o, h, l, c, (t + step_s) * 1000, None) for t, o, h, l, c in rows]
     except Exception:
         return None
