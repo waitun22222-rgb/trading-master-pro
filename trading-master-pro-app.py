@@ -35,13 +35,13 @@ _is_mm = (language == "Myanmar (မြန်မာ)")
 _clock_locale = "my-MM" if _is_mm else "en-GB"
 _clock_numbering = "mymr" if _is_mm else "latn"
 _clock_label = "🕐 မြန်မာစံတော်ချိန်" if _is_mm else "🕐 Myanmar Time (Yangon)"
-_clock_color = "#EAECEF" if st.session_state.get("bn_dark_toggle", True) else "#1E2329"; _clock_html = f"""
+_clock_tz = st.session_state.get("clock_timezone", "Asia/Yangon"); _clock_label = _clock_label if _clock_tz == "Asia/Yangon" else "Timezone: " + _clock_tz; _clock_color = "#FFFFFF" if st.session_state.get("bn_dark_toggle", True) else "#000000"; _clock_html = f"""
 <div id="live-clock" style="font-size:20px; font-weight:600; color:{_clock_color}; padding:2px 0 8px 0;">—</div>
 <script>
 function tickClock() {{
   var now = new Date();
-  var timeFmt = new Intl.DateTimeFormat("{_clock_locale}", {{timeZone: "Asia/Yangon", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, numberingSystem: "{_clock_numbering}"}});
-  var dateFmt = new Intl.DateTimeFormat("{_clock_locale}", {{timeZone: "Asia/Yangon", weekday: "long", year: "numeric", month: "long", day: "numeric", numberingSystem: "{_clock_numbering}"}});
+  var timeFmt = new Intl.DateTimeFormat("{_clock_locale}", {{timeZone: "{_clock_tz}", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, numberingSystem: "{_clock_numbering}"}});
+  var dateFmt = new Intl.DateTimeFormat("{_clock_locale}", {{timeZone: "{_clock_tz}", weekday: "long", year: "numeric", month: "long", day: "numeric", numberingSystem: "{_clock_numbering}"}});
   document.getElementById("live-clock").innerHTML = "<b>{_clock_label}:</b> " + timeFmt.format(now) + " &nbsp;•&nbsp; " + dateFmt.format(now);
 }}
 tickClock();
@@ -53,7 +53,7 @@ components.html(_clock_html, height=45)
 st.markdown("---")
 
 # ==========================================
-# Pairs — 116 USDT pairs: crypto + stock tokens (expanded 2026-12-29).
+# Pairs — 117 USDT pairs: crypto + stock tokens (expanded 2026-12-29).
 # Stock tokens included; 1000x names where needed (1000PEPE/1000SHIB/1000BONK).
 # Categories kept: All / Stock / Forex / Crypto.
 # ==========================================
@@ -66,7 +66,7 @@ ALL_PAIRS = DEFAULT_PAIRS + ["AAVEUSDT", "ACTUSDT", "ADAUSDT", "AIXBTUSDT",
     "FLOWUSDT", "GOATUSDT", "GRTUSDT", "HBARUSDT", "ICPUSDT", "IMXUSDT",
     "INJUSDT", "JUPUSDT", "KASUSDT", "LDOUSDT", "LINKUSDT", "LTCUSDT",
     "MANAUSDT", "MOVEUSDT", "NEARUSDT", "ONDOUSDT", "OPUSDT", "PENDLEUSDT",
-    "PNUTUSDT", "RENDERUSDT", "SANDUSDT", "SEIUSDT", "STXUSDT", "TAOUSDT",
+    "PNUTUSDT", "RENDERUSDT", "SANDUSDT", "SDBUSDT", "SEIUSDT", "STXUSDT", "TAOUSDT",
     "THETAUSDT", "TIAUSDT", "TRXUSDT", "UNIUSDT", "VETUSDT", "VIRTUALUSDT",
     "WIFUSDT", "WLDUSDT", "XLMUSDT", "XMRUSDT", "XRPUSDT", "XTZUSDT", "ZECUSDT",     "1000PEPEUSDT", "1000SHIBUSDT", "1000BONKUSDT", "CRVUSDT", "GALAUSDT", "APEUSDT",     "DYDXUSDT", "SNXUSDT", "1INCHUSDT", "ZILUSDT", "ROSEUSDT", "KAVAUSDT", "CELOUSDT",     "QTUMUSDT", "ICXUSDT", "ASTRUSDT", "SKLUSDT", "ANKRUSDT", "ZRXUSDT", "UMAUSDT",     "KSMUSDT", "NEOUSDT", "IOTAUSDT", "EGLDUSDT", "PYTHUSDT", "JTOUSDT", "WUSDT",     "ARKMUSDT", "GMTUSDT", "ETHFIUSDT",     "TSLAUSDT", "AAPLUSDT", "MSFTUSDT", "AMZNUSDT", "METAUSDT", "GOOGLUSDT", "AMDUSDT",     "AVGOUSDT", "PLTRUSDT", "NFLXUSDT", "MUUSDT", "COINUSDT", "MSTRUSDT", "HOODUSDT",     "CRCLUSDT", "INTCUSDT"]
 # Forex pairs (32) — data comes from Yahoo Finance.
@@ -4413,18 +4413,18 @@ if SHOW_EXTRA_TABS:  # hidden tab — set SHOW_EXTRA_TABS=True near top to re-en
 # ============================================================
 from urllib.parse import quote as _bn_quote
 
-_BN_VERSION = "2026.12.29-settings-list"
+_BN_VERSION = "2026.12.29-theme-tz-sdb"
 _BN_ACCENT = "#F0B90B"
 
 with st.sidebar:
     st.divider()
     st.subheader(t("⚙️ ဆက်တင်များ", "⚙️ Settings"))
-    _row = st.columns([3, 2]); _row[0].markdown("🌗 **Theme**"); _dark = _row[1].toggle("Dark", value=True, key="bn_dark_toggle"); _bn_theme = "Dark" if _dark else "Light"; st.caption("Dark" if _dark else "Light"); st.divider(); _row = st.columns([3, 2]); _row[0].markdown("🔄 **Auto Refresh**"); _row[1].toggle("Auto refresh", value=False, key="bn_auto_refresh", label_visibility="collapsed")
+    _row = st.columns([3, 2]); _row[0].markdown("🌗 **Theme**"); _dark = _row[1].toggle("Dark", value=True, key="bn_dark_toggle"); _bn_theme = "Dark" if _dark else "Light"; st.caption("Dark" if _dark else "Light"); st.divider(); _row = st.columns([3, 2]); _row[0].markdown("🕐 **Timezone**"); _row[1].selectbox("Timezone", ["Asia/Yangon", "UTC", "Asia/Bangkok", "Asia/Singapore", "Asia/Tokyo", "Asia/Dubai", "Europe/London", "America/New_York", "America/Los_Angeles", "Australia/Sydney"], index=0, key="clock_timezone", label_visibility="collapsed"); st.caption(st.session_state.get("clock_timezone", "Asia/Yangon")); st.divider(); _row = st.columns([3, 2]); _row[0].markdown("🔄 **Auto Refresh**"); _row[1].toggle("Auto refresh", value=False, key="bn_auto_refresh", label_visibility="collapsed")
 
 _BN_THEMES = {
-    "Dark": {"bg": "#0B0E11", "panel": "#12161C", "card": "#1E2329", "card2": "#181D23", "border": "#2B3139", "text": "#EAECEF", "muted": "#848E9C"},
-    "Midnight": {"bg": "#070B14", "panel": "#0B1220", "card": "#121C2E", "card2": "#0E1626", "border": "#22314D", "text": "#EAF0FF", "muted": "#8FA3C4"},
-    "Light": {"bg": "#F5F5F5", "panel": "#FFFFFF", "card": "#FFFFFF", "card2": "#FAFAFA", "border": "#EAECEF", "text": "#1E2329", "muted": "#707A8A"},
+    "Dark": {"bg": "#0B0E11", "panel": "#12161C", "card": "#1E2329", "card2": "#181D23", "border": "#2B3139", "text": "#FFFFFF", "muted": "#FFFFFF"},
+    "Midnight": {"bg": "#070B14", "panel": "#0B1220", "card": "#121C2E", "card2": "#0E1626", "border": "#22314D", "text": "#FFFFFF", "muted": "#FFFFFF"},
+    "Light": {"bg": "#F5F5F5", "panel": "#FFFFFF", "card": "#FFFFFF", "card2": "#FAFAFA", "border": "#EAECEF", "text": "#000000", "muted": "#000000"},
 }
 _bn_c = _BN_THEMES.get(_bn_theme, _BN_THEMES["Dark"])
 _BN_CSS = """<style>
@@ -4440,7 +4440,7 @@ section[data-testid="stSidebar"] *{color:__TEXT__}
 .stApp p,.stApp li,.stApp label{color:__TEXT__}
 [data-testid="stCaptionContainer"],.stApp small{color:__MUTED__!important}
 .stApp a{color:#F0B90B!important;text-decoration:none}
-.stApp a:hover{text-decoration:underline}
+.stApp a:hover{text-decoration:underline} .stApp,.stApp p,.stApp li,.stApp label,.stApp h1,.stApp h2,.stApp h3,.stApp h4,.stApp h5,.stApp h6,.stApp small,[data-testid="stMarkdownContainer"],[data-testid="stCaptionContainer"],[data-testid="stMetricLabel"],[data-testid="stMetricValue"],[data-testid="stExpander"] summary,[data-testid="stTabs"] button,[data-testid="stTable"] th,[data-testid="stTable"] td,section[data-testid="stSidebar"] *,[data-baseweb="popover"] *,[role="listbox"] *{color:__TEXT__!important} .stApp a{color:__TEXT__!important;text-decoration:underline} .stApp input,.stApp textarea,.stApp select{color:__TEXT__!important;-webkit-text-fill-color:__TEXT__!important} .stApp input::placeholder,.stApp textarea::placeholder{color:__TEXT__!important;opacity:1} [data-baseweb="popover"],[data-baseweb="popover"] ul,[role="listbox"]{background:__PANEL__!important}
 .stApp hr{border-color:__BORDER__!important}
 [data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stForm"]{background:__CARD__!important;border:1px solid __BORDER__!important;border-radius:14px!important;padding:14px 16px!important;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 [data-testid="stMetricLabel"]{color:__MUTED__!important;font-weight:600}
