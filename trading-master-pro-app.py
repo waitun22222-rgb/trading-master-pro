@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 from urllib.parse import quote
 from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from statistics import median
 
 # --- App ၏ အပြင်အဆင် သတ်မှတ်ခြင်း ---
@@ -3787,15 +3787,25 @@ with tabs[2]:
     if scope.startswith("All"):
         st.caption(t("All 86 Pairs စစ်ရင် ပထမအကြိမ် ၁ မိနစ်လောက် ကြာနိုင်ပါတယ် — နောက်အကြိမ်တွေက Cache ထဲက မြန်မြန်ရမယ်။",
                      "Scanning all 86 pairs can take about a minute the first time — later runs are fast from cache."))
-    need_scan = ("setup_results" not in st.session_state
-                 or st.session_state.get("setup_scope_saved") != scope)
-    if st.button(t("🔍 Scan လုပ်မယ် / Refresh", "🔍 Scan / Refresh"), key="setup_scan_btn") or need_scan:
+    _now_utc = datetime.now(timezone.utc)
+_h4_bucket = _now_utc.replace(hour=(_now_utc.hour // 4) * 4, minute=0, second=0, microsecond=0)
+_next_h4 = _h4_bucket + timedelta(hours=4)
+need_scan = ("setup_results" not in st.session_state
+                 or st.session_state.get("setup_scope_saved") != scope
+             or st.session_state.get("setup_h4_bucket") != _h4_bucket.isoformat())
+    _manual = st.button(t("🔍 Scan လုပ်မယ် / Refresh", "🔍 Scan / Refresh"), key="setup_scan_btn")
+if _manual or (need_scan and st.session_state.get("setup_h4_bucket") not in (None, _h4_bucket.isoformat())):
+    fetch_klines.clear()
+    fetch_fx_klines.clear()
+if _manual or need_scan:
         with st.spinner(t(f"Pair {len(scan_pairs)} ခု စစ်နေတယ်…", f"Scanning {len(scan_pairs)} pairs…")):
             res = [analyze_pair_setup(p) for p in scan_pairs]
             st.session_state["setup_results"] = [r for r in res if r]
             st.session_state["setup_scope_saved"] = scope
+    st.session_state["setup_h4_bucket"] = _h4_bucket.isoformat()
             st.session_state["setup_time"] = datetime.now(ZoneInfo("Asia/Yangon")).strftime("%d %b %Y, %H:%M")
-    results = st.session_state.get("setup_results", [])
+    st.caption(t(f"🕐 နောက်ဆုံး scan: {st.session_state.get('setup_time', '-')} (Asia/Yangon) • နောက် scan: {_next_h4.astimezone(ZoneInfo('Asia/Yangon')).strftime('%d %b %Y, %H:%M')} (Asia/Yangon) • 4 နာရီတိုင်း အလိုအလျောက် update (H4 candle close)", f"🕐 Last scan: {st.session_state.get('setup_time', '-')} (Asia/Yangon) • Next scan: {_next_h4.astimezone(ZoneInfo('Asia/Yangon')).strftime('%d %b %Y, %H:%M')} (Asia/Yangon) • Auto-updates every 4 hours (H4 candle close)"))
+results = st.session_state.get("setup_results", [])
     if results:
         st.caption(t(f"Scan အချိန်: {st.session_state.get('setup_time', '')} (Yangon) · Pair {len(results)} ခု စစ်ပြီး",
                      f"Scanned at: {st.session_state.get('setup_time', '')} (Yangon) · {len(results)} pairs scanned"))
