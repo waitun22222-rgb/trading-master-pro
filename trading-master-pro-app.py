@@ -3802,7 +3802,7 @@ with tabs[2]:
             res = [analyze_pair_setup(p) for p in scan_pairs]
             st.session_state["setup_results"] = [r for r in res if r]
             st.session_state["setup_scope_saved"] = scope
-        st.session_state["setup_h4_bucket"] = _h4_bucket.isoformat()
+            st.session_state["setup_h4_bucket"] = _h4_bucket.isoformat()
             st.session_state["setup_time"] = datetime.now(ZoneInfo("Asia/Yangon")).strftime("%d %b %Y, %H:%M")
     st.caption(t(f"🕐 နောက်ဆုံး scan: {st.session_state.get('setup_time', '-')} (Asia/Yangon) • နောက် scan: {_next_h4.astimezone(ZoneInfo('Asia/Yangon')).strftime('%d %b %Y, %H:%M')} (Asia/Yangon) • 4 နာရီတိုင်း အလိုအလျောက် update (H4 candle close)", f"🕐 Last scan: {st.session_state.get('setup_time', '-')} (Asia/Yangon) • Next scan: {_next_h4.astimezone(ZoneInfo('Asia/Yangon')).strftime('%d %b %Y, %H:%M')} (Asia/Yangon) • Auto-updates every 4 hours (H4 candle close)"))
     results = st.session_state.get("setup_results", [])
